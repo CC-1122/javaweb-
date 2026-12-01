@@ -23,12 +23,13 @@ logs/
 .DS_Store
 Thumbs.db
 
-# Local deploy helpers
+# Local deploy helpers (temporary, may contain passwords)
 *.py
 *.sh
-*.ps1
 *.txt
 deploy/
+!deploy.ps1
+!setup-ssh.ps1
 
 # build artifacts
 deploy-ubuntu.sh
