@@ -85,8 +85,12 @@ if (-not $SkipBuild) {
     Write-OK "跳过构建，使用已有 war"
 }
 
-# ─── 4. 上传 ───
-Write-Step "上传 war 到服务器"
+# ─── 4. 备份旧 war + 上传新 war ───
+Write-Step "备份旧 war + 上传新 war"
+$timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$backup_cmd = "if [ -f $REMOTE_WAR ]; then cp $REMOTE_WAR /opt/backup/war/${WAR_NAME}-$timestamp; echo '旧 war 已备份'; else echo '无旧 war 需要备份'; fi"
+ssh $SERVER $backup_cmd 2>&1 | Out-Host
+Write-Host "  > 上传新 war..." -ForegroundColor DarkGray
 scp $LOCAL_WAR "${SERVER}:${REMOTE_WAR}" 2>&1 | Out-Host
 if ($LASTEXITCODE -ne 0) { Write-Fail "上传失败，可能 SSH 免密没配好，跑 ./setup-ssh.ps1"; exit 1 }
 Write-OK "上传完成"
