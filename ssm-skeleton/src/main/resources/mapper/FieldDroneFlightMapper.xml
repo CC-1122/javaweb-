@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.FieldDroneFlightMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.FieldDroneFlight">
+        <id     column="flight_id"   property="flightId"/>
+        <result column="task_id"     property="taskId"/>
+        <result column="flight_no"   property="flightNo"/>
+        <result column="operator_id" property="operatorId"/>
+        <result column="started_at"  property="startedAt"/>
+        <result column="ended_at"    property="endedAt"/>
+        <result column="note"        property="note"/>
+        <result column="anomaly"     property="anomaly"/>
+        <result column="created_at"  property="createdAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM field_drone_flight
+        <where>
+            <if test="taskId != null">AND task_id = #{taskId}</if>
+            <if test="operatorId != null">AND operator_id = #{operatorId}</if>
+        </where>
+        ORDER BY flight_id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM field_drone_flight WHERE flight_id = #{flightId}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.FieldDroneFlight"
+            useGeneratedKeys="true" keyProperty="flightId">
+        INSERT INTO field_drone_flight (task_id, flight_no, operator_id, started_at, ended_at, note, anomaly)
+        VALUES (#{taskId}, #{flightNo}, #{operatorId}, #{startedAt}, #{endedAt}, #{note}, #{anomaly})
+    </insert>
+
+    <update id="update">
+        UPDATE field_drone_flight
+        <set>
+            <if test="startedAt != null">started_at = #{startedAt},</if>
+            <if test="endedAt != null">ended_at = #{endedAt},</if>
+            <if test="note != null">note = #{note},</if>
+            <if test="anomaly != null">anomaly = #{anomaly},</if>
+        </set>
+        WHERE flight_id = #{flightId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM field_drone_flight WHERE flight_id = #{flightId}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM field_drone_flight
+        <where>
+            <if test="taskId != null">AND task_id = #{taskId}</if>
+        </where>
+    </select>
+
+</mapper>

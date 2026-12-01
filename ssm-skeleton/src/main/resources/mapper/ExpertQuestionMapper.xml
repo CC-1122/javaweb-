@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.ExpertQuestionMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.ExpertQuestion">
+        <id     column="q_id"          property="qId"/>
+        <result column="question_no"   property="questionNo"/>
+        <result column="asker_id"      property="askerId"/>
+        <result column="expert_id"     property="expertId"/>
+        <result column="title"         property="title"/>
+        <result column="background"    property="background"/>
+        <result column="status"        property="status"/>
+        <result column="is_public"     property="isPublic"/>
+        <result column="assigned_at"   property="assignedAt"/>
+        <result column="closed_at"     property="closedAt"/>
+        <result column="created_at"    property="createdAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM expert_question
+        <where>
+            <if test="askerId != null">AND asker_id = #{askerId}</if>
+            <if test="expertId != null">AND expert_id = #{expertId}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+            <if test="isPublic != null">AND is_public = #{isPublic}</if>
+        </where>
+        ORDER BY q_id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM expert_question WHERE q_id = #{qId}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.ExpertQuestion"
+            useGeneratedKeys="true" keyProperty="qId">
+        INSERT INTO expert_question (question_no, asker_id, expert_id, title, background, status, is_public, assigned_at, closed_at)
+        VALUES (#{questionNo}, #{askerId}, #{expertId}, #{title}, #{background}, #{status}, #{isPublic}, #{assignedAt}, #{closedAt})
+    </insert>
+
+    <update id="update">
+        UPDATE expert_question
+        <set>
+            <if test="expertId != null">expert_id = #{expertId},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="background != null">background = #{background},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="assignedAt != null">assigned_at = #{assignedAt},</if>
+            <if test="closedAt != null">closed_at = #{closedAt},</if>
+        </set>
+        WHERE q_id = #{qId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM expert_question WHERE q_id = #{qId}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM expert_question
+        <where>
+            <if test="expertId != null">AND expert_id = #{expertId}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+        </where>
+    </select>
+
+    <!-- 按专家查询问题 -->
+    <select id="selectByExpertId" resultMap="BaseMap">
+        SELECT * FROM expert_question WHERE expert_id = #{expertId}
+        ORDER BY q_id DESC
+    </select>
+
+</mapper>

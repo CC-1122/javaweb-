@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.CommunityReportMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.CommunityReport">
+        <id     column="report_id"    property="reportId"/>
+        <result column="target_type"  property="targetType"/>
+        <result column="target_id"    property="targetId"/>
+        <result column="reporter_id"  property="reporterId"/>
+        <result column="reason"       property="reason"/>
+        <result column="status"       property="status"/>
+        <result column="handler_id"   property="handlerId"/>
+        <result column="handle_result" property="handleResult"/>
+        <result column="handled_at"   property="handledAt"/>
+        <result column="created_at"   property="createdAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM community_report
+        <where>
+            <if test="targetType != null and targetType != ''">AND target_type = #{targetType}</if>
+            <if test="targetId != null">AND target_id = #{targetId}</if>
+            <if test="reporterId != null">AND reporter_id = #{reporterId}</if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+        ORDER BY report_id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM community_report WHERE report_id = #{reportId}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.CommunityReport"
+            useGeneratedKeys="true" keyProperty="reportId">
+        INSERT INTO community_report (target_type, target_id, reporter_id, reason)
+        VALUES (#{targetType}, #{targetId}, #{reporterId}, #{reason})
+    </insert>
+
+    <update id="update">
+        UPDATE community_report
+        <set>
+            <if test="status != null">status = #{status},</if>
+            <if test="handlerId != null">handler_id = #{handlerId},</if>
+            <if test="handleResult != null">handle_result = #{handleResult},</if>
+            <if test="handledAt != null">handled_at = #{handledAt},</if>
+        </set>
+        WHERE report_id = #{reportId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM community_report WHERE report_id = #{reportId}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM community_report
+        <where>
+            <if test="targetType != null and targetType != ''">AND target_type = #{targetType}</if>
+            <if test="targetId != null">AND target_id = #{targetId}</if>
+        </where>
+    </select>
+
+</mapper>

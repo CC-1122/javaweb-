@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.BizObservationMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.BizObservation">
+        <id     column="obs_id"        property="obsId"/>
+        <result column="observer_id"   property="observerId"/>
+        <result column="org_id"        property="orgId"/>
+        <result column="task_id"       property="taskId"/>
+        <result column="area_id"       property="areaId"/>
+        <result column="sub_area_id"   property="subAreaId"/>
+        <result column="site_id"       property="siteId"/>
+        <result column="species_id"    property="speciesId"/>
+        <result column="tentative_name" property="tentativeName"/>
+        <result column="obs_date"      property="obsDate"/>
+        <result column="quantity"      property="quantity"/>
+        <result column="habitat"       property="habitat"/>
+        <result column="behavior"      property="behavior"/>
+        <result column="lng"           property="lng"/>
+        <result column="lat"           property="lat"/>
+        <result column="loc_source"    property="locSource"/>
+        <result column="loc_precision" property="locPrecision"/>
+        <result column="description"   property="description"/>
+        <result column="public_scope"  property="publicScope"/>
+        <result column="audit_status"  property="auditStatus"/>
+        <result column="deleted_flag"  property="deletedFlag"/>
+        <result column="created_at"    property="createdAt"/>
+        <result column="updated_at"    property="updatedAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM biz_observation
+        <where>
+            deleted_flag = 0
+            <if test="observerId != null">AND observer_id = #{observerId}</if>
+            <if test="orgId != null">AND org_id = #{orgId}</if>
+            <if test="taskId != null">AND task_id = #{taskId}</if>
+            <if test="speciesId != null">AND species_id = #{speciesId}</if>
+            <if test="auditStatus != null">AND audit_status = #{auditStatus}</if>
+        </where>
+        ORDER BY obs_id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM biz_observation WHERE obs_id = #{obsId} AND deleted_flag = 0
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.BizObservation"
+            useGeneratedKeys="true" keyProperty="obsId">
+        INSERT INTO biz_observation (observer_id, org_id, task_id, area_id, sub_area_id, site_id, species_id, tentative_name, obs_date, quantity, habitat, behavior, lng, lat, loc_source, loc_precision, description, public_scope, audit_status)
+        VALUES (#{observerId}, #{orgId}, #{taskId}, #{areaId}, #{subAreaId}, #{siteId}, #{speciesId}, #{tentativeName}, #{obsDate}, #{quantity}, #{habitat}, #{behavior}, #{lng}, #{lat}, #{locSource}, #{locPrecision}, #{description}, #{publicScope}, #{auditStatus})
+    </insert>
+
+    <update id="update">
+        UPDATE biz_observation
+        <set>
+            <if test="speciesId != null">species_id = #{speciesId},</if>
+            <if test="tentativeName != null">tentative_name = #{tentativeName},</if>
+            <if test="obsDate != null">obs_date = #{obsDate},</if>
+            <if test="quantity != null">quantity = #{quantity},</if>
+            <if test="habitat != null">habitat = #{habitat},</if>
+            <if test="behavior != null">behavior = #{behavior},</if>
+            <if test="lng != null">lng = #{lng},</if>
+            <if test="lat != null">lat = #{lat},</if>
+            <if test="locSource != null">loc_source = #{locSource},</if>
+            <if test="locPrecision != null">loc_precision = #{locPrecision},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="publicScope != null">public_scope = #{publicScope},</if>
+            <if test="auditStatus != null">audit_status = #{auditStatus},</if>
+            updated_at = NOW()
+        </set>
+        WHERE obs_id = #{obsId}
+    </update>
+
+    <update id="logicDelete">
+        UPDATE biz_observation SET deleted_flag = 1 WHERE obs_id = #{obsId}
+    </update>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM biz_observation
+        <where>
+            deleted_flag = 0
+            <if test="observerId != null">AND observer_id = #{observerId}</if>
+            <if test="taskId != null">AND task_id = #{taskId}</if>
+        </where>
+    </select>
+
+    <!-- 我的观察记录 -->
+    <select id="selectMyObservations" resultMap="BaseMap">
+        SELECT * FROM biz_observation
+        <where>
+            deleted_flag = 0
+            AND observer_id = #{userId}
+            <if test="taskId != null">AND task_id = #{taskId}</if>
+        </where>
+        ORDER BY obs_date DESC, obs_id DESC
+    </select>
+
+</mapper>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.OrgMemberMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.OrgMember">
+        <id     column="id"       property="id"/>
+        <result column="org_id"   property="orgId"/>
+        <result column="user_id"  property="userId"/>
+        <result column="duty"     property="duty"/>
+        <result column="status"   property="status"/>
+        <result column="joined_at" property="joinedAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM org_member
+        <where>
+            <if test="orgId != null">AND org_id = #{orgId}</if>
+            <if test="userId != null">AND user_id = #{userId}</if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM org_member WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.OrgMember"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO org_member (org_id, user_id, duty, status)
+        VALUES (#{orgId}, #{userId}, #{duty}, #{status})
+    </insert>
+
+    <update id="update">
+        UPDATE org_member
+        <set>
+            <if test="duty != null">duty = #{duty},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM org_member WHERE id = #{id}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM org_member
+        <where>
+            <if test="orgId != null">AND org_id = #{orgId}</if>
+            <if test="userId != null">AND user_id = #{userId}</if>
+        </where>
+    </select>
+
+</mapper>

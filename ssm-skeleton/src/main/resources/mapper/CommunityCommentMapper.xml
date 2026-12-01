@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.CommunityCommentMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.CommunityComment">
+        <id     column="comment_id" property="commentId"/>
+        <result column="post_id"    property="postId"/>
+        <result column="user_id"    property="userId"/>
+        <result column="content"    property="content"/>
+        <result column="status"     property="status"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM community_comment
+        <where>
+            <if test="postId != null">AND post_id = #{postId}</if>
+            <if test="userId != null">AND user_id = #{userId}</if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+        ORDER BY comment_id ASC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM community_comment WHERE comment_id = #{commentId}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.CommunityComment"
+            useGeneratedKeys="true" keyProperty="commentId">
+        INSERT INTO community_comment (post_id, user_id, content, status)
+        VALUES (#{postId}, #{userId}, #{content}, #{status})
+    </insert>
+
+    <update id="update">
+        UPDATE community_comment
+        <set>
+            <if test="content != null">content = #{content},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE comment_id = #{commentId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM community_comment WHERE comment_id = #{commentId}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM community_comment
+        <where>
+            <if test="postId != null">AND post_id = #{postId}</if>
+        </where>
+    </select>
+
+</mapper>

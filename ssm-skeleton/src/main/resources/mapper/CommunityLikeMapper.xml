@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.CommunityLikeMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.CommunityLike">
+        <id     column="id"         property="id"/>
+        <result column="post_id"    property="postId"/>
+        <result column="user_id"    property="userId"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM community_like
+        <where>
+            <if test="postId != null">AND post_id = #{postId}</if>
+            <if test="userId != null">AND user_id = #{userId}</if>
+        </where>
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM community_like WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.CommunityLike"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO community_like (post_id, user_id)
+        VALUES (#{postId}, #{userId})
+    </insert>
+
+    <update id="update">
+        UPDATE community_like
+        <set>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM community_like WHERE id = #{id}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM community_like
+        <where>
+            <if test="postId != null">AND post_id = #{postId}</if>
+            <if test="userId != null">AND user_id = #{userId}</if>
+        </where>
+    </select>
+
+</mapper>

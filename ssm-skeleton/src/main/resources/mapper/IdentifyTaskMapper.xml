@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.IdentifyTaskMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.IdentifyTask">
+        <id     column="task_id"      property="taskId"/>
+        <result column="submitter_id" property="submitterId"/>
+        <result column="media_type"   property="mediaType"/>
+        <result column="sub_type"     property="subType"/>
+        <result column="file_id"      property="fileId"/>
+        <result column="invoke_mode"  property="invokeMode"/>
+        <result column="status"       property="status"/>
+        <result column="started_at"   property="startedAt"/>
+        <result column="finished_at"  property="finishedAt"/>
+        <result column="error_msg"    property="errorMsg"/>
+        <result column="created_at"   property="createdAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM identify_task
+        <where>
+            <if test="submitterId != null">AND submitter_id = #{submitterId}</if>
+            <if test="mediaType != null and mediaType != ''">AND media_type = #{mediaType}</if>
+            <if test="subType != null and subType != ''">AND sub_type = #{subType}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+        </where>
+        ORDER BY task_id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM identify_task WHERE task_id = #{taskId}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.IdentifyTask"
+            useGeneratedKeys="true" keyProperty="taskId">
+        INSERT INTO identify_task (submitter_id, media_type, sub_type, file_id, invoke_mode, status)
+        VALUES (#{submitterId}, #{mediaType}, #{subType}, #{fileId}, #{invokeMode}, #{status})
+    </insert>
+
+    <update id="update">
+        UPDATE identify_task
+        <set>
+            <if test="status != null">status = #{status},</if>
+            <if test="startedAt != null">started_at = #{startedAt},</if>
+            <if test="finishedAt != null">finished_at = #{finishedAt},</if>
+            <if test="errorMsg != null">error_msg = #{errorMsg},</if>
+        </set>
+        WHERE task_id = #{taskId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM identify_task WHERE task_id = #{taskId}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM identify_task
+        <where>
+            <if test="submitterId != null">AND submitter_id = #{submitterId}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+        </where>
+    </select>
+
+    <!-- 查询成功的任务 -->
+    <select id="selectSuccessResult" resultMap="BaseMap">
+        SELECT * FROM identify_task WHERE task_id = #{taskId} AND status = 'SUCCESS'
+    </select>
+
+</mapper>

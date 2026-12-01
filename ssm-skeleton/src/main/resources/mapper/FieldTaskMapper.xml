@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.FieldTaskMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.FieldTask">
+        <id     column="task_id"      property="taskId"/>
+        <result column="project_id"   property="projectId"/>
+        <result column="area_id"      property="areaId"/>
+        <result column="sub_area_id"  property="subAreaId"/>
+        <result column="task_no"      property="taskNo"/>
+        <result column="name"         property="name"/>
+        <result column="exec_method"  property="execMethod"/>
+        <result column="target_id"    property="targetId"/>
+        <result column="survey_goal"  property="surveyGoal"/>
+        <result column="priority"     property="priority"/>
+        <result column="start_time"   property="startTime"/>
+        <result column="end_time"     property="endTime"/>
+        <result column="leader_id"    property="leaderId"/>
+        <result column="executor_id"  property="executorId"/>
+        <result column="scope_type"   property="scopeType"/>
+        <result column="scope_json"   property="scopeJson"/>
+        <result column="plan_version" property="planVersion"/>
+        <result column="material_req" property="materialReq"/>
+        <result column="status"       property="status"/>
+        <result column="cancel_reason" property="cancelReason"/>
+        <result column="deleted_flag" property="deletedFlag"/>
+        <result column="created_at"  property="createdAt"/>
+        <result column="updated_at"  property="updatedAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM field_task
+        <where>
+            deleted_flag = 0
+            <if test="projectId != null">AND project_id = #{projectId}</if>
+            <if test="areaId != null">AND area_id = #{areaId}</if>
+            <if test="executorId != null">AND executor_id = #{executorId}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+        </where>
+        ORDER BY task_id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM field_task WHERE task_id = #{taskId} AND deleted_flag = 0
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.FieldTask"
+            useGeneratedKeys="true" keyProperty="taskId">
+        INSERT INTO field_task (project_id, area_id, sub_area_id, task_no, name, exec_method, target_id, survey_goal, priority, start_time, end_time, leader_id, executor_id, scope_type, scope_json, plan_version, material_req, status, cancel_reason)
+        VALUES (#{projectId}, #{areaId}, #{subAreaId}, #{taskNo}, #{name}, #{execMethod}, #{targetId}, #{surveyGoal}, #{priority}, #{startTime}, #{endTime}, #{leaderId}, #{executorId}, #{scopeType}, #{scopeJson}, #{planVersion}, #{materialReq}, #{status}, #{cancelReason})
+    </insert>
+
+    <update id="update">
+        UPDATE field_task
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="surveyGoal != null">survey_goal = #{surveyGoal},</if>
+            <if test="priority != null">priority = #{priority},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="leaderId != null">leader_id = #{leaderId},</if>
+            <if test="executorId != null">executor_id = #{executorId},</if>
+            <if test="scopeJson != null">scope_json = #{scopeJson},</if>
+            <if test="planVersion != null">plan_version = #{planVersion},</if>
+            <if test="materialReq != null">material_req = #{materialReq},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="cancelReason != null">cancel_reason = #{cancelReason},</if>
+            updated_at = NOW()
+        </set>
+        WHERE task_id = #{taskId}
+    </update>
+
+    <update id="logicDelete">
+        UPDATE field_task SET deleted_flag = 1 WHERE task_id = #{taskId}
+    </update>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM field_task
+        <where>
+            deleted_flag = 0
+            <if test="executorId != null">AND executor_id = #{executorId}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+        </where>
+    </select>
+
+</mapper>

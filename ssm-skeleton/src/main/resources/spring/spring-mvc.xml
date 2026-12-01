@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  spring-mvc.xml —— MVC 容器：Controller / JSP / 拦截器 / 文件上传
+  组件扫描只扫 @Controller / @ControllerAdvice
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:mvc="http://www.springframework.org/schema/mvc"
+       xsi:schemaLocation="
+         http://www.springframework.org/schema/beans     http://www.springframework.org/schema/beans/spring-beans.xsd
+         http://www.springframework.org/schema/context   http://www.springframework.org/schema/context/spring-context.xsd
+         http://www.springframework.org/schema/mvc       http://www.springframework.org/schema/mvc/spring-mvc.xsd">
+
+  <!-- ============ 1. 属性文件 ============ -->
+  <context:property-placeholder location="classpath:db.properties" ignore-unresolvable="true"/>
+
+  <!-- ============ 2. 只扫 Controller ============ -->
+  <context:component-scan base-package="com.senzhi" use-default-filters="false">
+    <context:include-filter type="annotation" expression="org.springframework.stereotype.Controller"/>
+    <context:include-filter type="annotation" expression="org.springframework.web.bind.annotation.ControllerAdvice"/>
+  </context:component-scan>
+
+  <!-- ============ 2. 开启 MVC 注解驱动 ============ -->
+  <mvc:annotation-driven/>
+
+  <!-- ============ 3. 静态资源放行 ============ -->
+  <mvc:resources mapping="/css/**"    location="/static/css/"/>
+  <mvc:resources mapping="/js/**"     location="/static/js/"/>
+  <mvc:resources mapping="/images/**" location="/static/images/"/>
+  <mvc:resources mapping="/fonts/**"  location="/static/fonts/"/>
+  <mvc:resources mapping="/uploads/**" location="file:${upload.store.path}"/>
+
+  <!-- 默认 Servlet 兜底 -->
+  <mvc:default-servlet-handler/>
+
+  <!-- ============ 4. JSP 视图解析器 ============ -->
+  <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
+    <property name="prefix" value="/WEB-INF/views/"/>
+    <property name="suffix" value=".jsp"/>
+    <property name="contentType" value="text/html;charset=UTF-8"/>
+  </bean>
+
+  <!-- ============ 5. 文件上传 ============ -->
+  <bean id="multipartResolver" class="org.springframework.web.multipart.commons.CommonsMultipartResolver">
+    <property name="maxUploadSize" value="${upload.max.size}"/>
+    <property name="defaultEncoding" value="UTF-8"/>
+  </bean>
+
+  <!-- ============ 6. 拦截器 ============ -->
+  <mvc:interceptors>
+    <!-- 登录态+角色权限拦截（Controller 级） -->
+    <mvc:interceptor>
+      <mvc:mapping path="/api/**"/>
+      <mvc:mapping path="/manage/**"/>
+      <mvc:exclude-mapping path="/api/auth/**"/>
+      <bean class="com.senzhi.common.interceptor.AuthInterceptor"/>
+    </mvc:interceptor>
+    <!-- 操作日志拦截（Controller 层补充，AOP 层也有一层） -->
+    <mvc:interceptor>
+      <mvc:mapping path="/api/**"/>
+      <bean class="com.senzhi.common.interceptor.LogInterceptor"/>
+    </mvc:interceptor>
+  </mvc:interceptors>
+
+</beans>

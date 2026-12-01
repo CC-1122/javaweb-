@@ -1,0 +1,90 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.TaxonNodeMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.TaxonNode">
+        <id     column="taxon_id"   property="taxonId"/>
+        <result column="parent_id"  property="parentId"/>
+        <result column="cn_name"    property="cnName"/>
+        <result column="latin_name" property="latinName"/>
+        <result column="rank"       property="rank"/>
+        <result column="category"   property="category"/>
+        <result column="source"     property="source"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="has_species" property="hasSpecies"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM taxon_node
+        <where>
+            <if test="parentId != null">AND parent_id = #{parentId}</if>
+            <if test="rank != null and rank != ''">AND rank = #{rank}</if>
+            <if test="category != null and category != ''">AND category = #{category}</if>
+            <if test="cnName != null and cnName != ''">
+                AND cn_name LIKE CONCAT('%', #{cnName}, '%')
+            </if>
+        </where>
+        ORDER BY sort_order ASC, taxon_id ASC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM taxon_node WHERE taxon_id = #{taxonId}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.TaxonNode"
+            useGeneratedKeys="true" keyProperty="taxonId">
+        INSERT INTO taxon_node (parent_id, cn_name, latin_name, rank, category, source, sort_order, has_species)
+        VALUES (#{parentId}, #{cnName}, #{latinName}, #{rank}, #{category}, #{source}, #{sortOrder}, #{hasSpecies})
+    </insert>
+
+    <update id="update">
+        UPDATE taxon_node
+        <set>
+            <if test="parentId != null">parent_id = #{parentId},</if>
+            <if test="cnName != null">cn_name = #{cnName},</if>
+            <if test="latinName != null">latin_name = #{latinName},</if>
+            <if test="rank != null">rank = #{rank},</if>
+            <if test="category != null">category = #{category},</if>
+            <if test="source != null">source = #{source},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            <if test="hasSpecies != null">has_species = #{hasSpecies},</if>
+        </set>
+        WHERE taxon_id = #{taxonId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM taxon_node WHERE taxon_id = #{taxonId}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM taxon_node
+        <where>
+            <if test="parentId != null">AND parent_id = #{parentId}</if>
+            <if test="rank != null and rank != ''">AND rank = #{rank}</if>
+        </where>
+    </select>
+
+    <!-- 分类树懒加载 -->
+    <select id="selectChildren" resultMap="BaseMap">
+        SELECT * FROM taxon_node
+        <where>
+            parent_id = #{parentId}
+        </where>
+        ORDER BY sort_order ASC, taxon_id ASC
+    </select>
+
+    <!-- 查物种叶节点 -->
+    <select id="selectSpeciesLeaf" resultMap="BaseMap">
+        SELECT * FROM taxon_node WHERE has_species = 1
+        ORDER BY category ASC, cn_name ASC
+    </select>
+
+<!-- 模糊搜索 -->
+    <select id="selectByNameLike" resultMap="BaseMap">
+        SELECT * FROM taxon_node WHERE cn_name LIKE CONCAT('%', #{keyword}, '%') ORDER BY rank
+    </select>
+
+</mapper>
+
+

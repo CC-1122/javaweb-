@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.ExpertReplyMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.ExpertReply">
+        <id     column="reply_id"   property="replyId"/>
+        <result column="q_id"       property="qId"/>
+        <result column="author_id"  property="authorId"/>
+        <result column="content"    property="content"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM expert_reply
+        <where>
+            <if test="qId != null">AND q_id = #{qId}</if>
+            <if test="authorId != null">AND author_id = #{authorId}</if>
+        </where>
+        ORDER BY reply_id ASC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM expert_reply WHERE reply_id = #{replyId}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.ExpertReply"
+            useGeneratedKeys="true" keyProperty="replyId">
+        INSERT INTO expert_reply (q_id, author_id, content)
+        VALUES (#{qId}, #{authorId}, #{content})
+    </insert>
+
+    <update id="update">
+        UPDATE expert_reply
+        <set>
+            <if test="content != null">content = #{content},</if>
+        </set>
+        WHERE reply_id = #{replyId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM expert_reply WHERE reply_id = #{replyId}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM expert_reply
+        <where>
+            <if test="qId != null">AND q_id = #{qId}</if>
+        </where>
+    </select>
+
+</mapper>

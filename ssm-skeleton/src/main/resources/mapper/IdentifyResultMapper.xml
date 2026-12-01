@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.IdentifyResultMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.IdentifyResult">
+        <id     column="result_id"     property="resultId"/>
+        <result column="task_id"       property="taskId"/>
+        <result column="species_id"    property="speciesId"/>
+        <result column="individual_id" property="individualId"/>
+        <result column="score"         property="score"/>
+        <result column="rank_num"      property="rankNum"/>
+        <result column="annot_json"    property="annotJson"/>
+        <result column="source"        property="source"/>
+        <result column="created_at"    property="createdAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM identify_result
+        <where>
+            <if test="taskId != null">AND task_id = #{taskId}</if>
+            <if test="speciesId != null">AND species_id = #{speciesId}</if>
+        </where>
+        ORDER BY task_id ASC, rank_num ASC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM identify_result WHERE result_id = #{resultId}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.IdentifyResult"
+            useGeneratedKeys="true" keyProperty="resultId">
+        INSERT INTO identify_result (task_id, species_id, individual_id, score, rank_num, annot_json, source)
+        VALUES (#{taskId}, #{speciesId}, #{individualId}, #{score}, #{rankNum}, #{annotJson}, #{source})
+    </insert>
+
+    <update id="update">
+        UPDATE identify_result
+        <set>
+            <if test="speciesId != null">species_id = #{speciesId},</if>
+            <if test="score != null">score = #{score},</if>
+        </set>
+        WHERE result_id = #{resultId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM identify_result WHERE result_id = #{resultId}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM identify_result
+        <where>
+            <if test="taskId != null">AND task_id = #{taskId}</if>
+        </where>
+    </select>
+
+</mapper>

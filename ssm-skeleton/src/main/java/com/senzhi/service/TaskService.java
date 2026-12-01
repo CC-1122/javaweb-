@@ -1,0 +1,89 @@
+package com.senzhi.service;
+
+import com.github.pagehelper.PageInfo;
+import com.senzhi.entity.BizObservation;
+import com.senzhi.entity.FieldSurveySite;
+import com.senzhi.entity.FieldTask;
+
+import java.io.OutputStream;
+import java.math.BigDecimal;
+import java.util.List;
+
+/** 野外调查任务全流程 服务接口 */
+public interface TaskService {
+
+    // ==================== 基础 CRUD ====================
+
+    /** 创建任务（Controller 已注入属性 + userId 用于审计） */
+    FieldTask create(FieldTask task, Integer userId);
+
+    /** 分页查询任务列表（orgId / executorId / status 过滤） */
+    PageInfo<FieldTask> list(Integer orgId, Integer executorId, String status,
+                             int pageNum, int pageSize);
+
+    /** 查询任务详情 */
+    FieldTask getById(Integer taskId);
+
+    /** 更新任务（仅 DRAFT 状态可修改） */
+    void update(FieldTask task);
+
+    // ==================== 状态流转 ====================
+
+    /** 发布任务：DRAFT/TO_ACCEPT → TO_ACCEPT */
+    void publish(Integer taskId, Integer operatorId);
+
+    /** 执行人接单/指派：TO_ACCEPT → TO_START（executorId=执行人, userId=操作者） */
+    void accept(Integer taskId, Integer executorId, Integer userId);
+
+    /** 开始执行：TO_START → IN_PROGRESS */
+    void start(Integer taskId, Integer userId);
+
+    /** 提交成果：IN_PROGRESS / NEED_FIX → TO_ACCEPTANCE */
+    void submit(Integer taskId, Integer userId);
+
+    /** 取消任务：任意非终态 → CANCELLED */
+    void cancel(Integer taskId, String reason, Integer userId);
+
+    /** 验收通过：TO_ACCEPTANCE → COMPLETED */
+    void acceptResult(Integer taskId, Integer userId);
+
+    /** 验收驳回：TO_ACCEPTANCE → NEED_FIX */
+    void rejectResult(Integer taskId, String reason, Integer userId);
+
+    // ==================== 样点 / 样线 ====================
+
+    /** 新增样点（Controller 已注入 taskId 等属性） */
+    FieldSurveySite addSite(FieldSurveySite site);
+
+    /** 查询任务下所有样点 */
+    List<FieldSurveySite> listSites(Integer taskId);
+
+    /** GPS 校验（简化版：判断是否在作业区中心 5km 范围内） */
+    boolean checkGps(Integer taskId, BigDecimal lng, BigDecimal lat);
+
+    // ==================== 导出 ====================
+
+    /** 导出用任务列表（不分页） */
+    List<FieldTask> listForExport(Integer orgId, Integer executorId, String status);
+
+    /** 写出任务 CSV（UTF-8 BOM 由 Controller 写入） */
+    void writeTaskCsv(OutputStream os, List<FieldTask> tasks);
+
+    // ==================== 我的任务 / 观察记录 ====================
+
+    /** 我的任务（当前用户作为执行人） */
+    PageInfo<FieldTask> listMyTasks(Integer userId, String status, int pageNum, int pageSize);
+
+    /** 提交观察记录 */
+    BizObservation submitObservation(Integer taskId, Integer userId, BigDecimal lng, BigDecimal lat,
+                                     Integer speciesId, String tentativeName, String description);
+
+    /** 查看某任务的观察记录列表 */
+    List<BizObservation> listObservationsByTask(Integer taskId);
+
+    /** 导出用观察记录列表 */
+    List<BizObservation> listObservationsForExport(Integer taskId, Integer orgId);
+
+    /** 写出观察记录 CSV */
+    void writeObservationCsv(OutputStream os, List<BizObservation> obs);
+}

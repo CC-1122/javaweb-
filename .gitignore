@@ -1,0 +1,38 @@
+# Java / Maven
+target/
+*.class
+*.war
+*.jar
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+.project
+.classpath
+.settings/
+.vscode/
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local deploy helpers
+*.py
+*.sh
+*.ps1
+*.txt
+deploy/
+
+# build artifacts
+deploy-ubuntu.sh
+mysql-*.sql
+password-*.txt
+*.tar.gz
+*.zip

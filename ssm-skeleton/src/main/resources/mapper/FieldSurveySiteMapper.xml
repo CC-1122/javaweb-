@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.FieldSurveySiteMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.FieldSurveySite">
+        <id     column="site_id"      property="siteId"/>
+        <result column="task_id"      property="taskId"/>
+        <result column="parent_id"    property="parentId"/>
+        <result column="name"         property="name"/>
+        <result column="site_type"    property="siteType"/>
+        <result column="lng"          property="lng"/>
+        <result column="lat"          property="lat"/>
+        <result column="radius_m"     property="radiusM"/>
+        <result column="min_photo"    property="minPhoto"/>
+        <result column="required"     property="required"/>
+        <result column="survey_order" property="surveyOrder"/>
+        <result column="note"         property="note"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM field_survey_site
+        <where>
+            <if test="taskId != null">AND task_id = #{taskId}</if>
+            <if test="parentId != null">AND parent_id = #{parentId}</if>
+            <if test="siteType != null and siteType != ''">AND site_type = #{siteType}</if>
+        </where>
+        ORDER BY survey_order ASC, site_id ASC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM field_survey_site WHERE site_id = #{siteId}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.FieldSurveySite"
+            useGeneratedKeys="true" keyProperty="siteId">
+        INSERT INTO field_survey_site (task_id, parent_id, name, site_type, lng, lat, radius_m, min_photo, required, survey_order, note)
+        VALUES (#{taskId}, #{parentId}, #{name}, #{siteType}, #{lng}, #{lat}, #{radiusM}, #{minPhoto}, #{required}, #{surveyOrder}, #{note})
+    </insert>
+
+    <update id="update">
+        UPDATE field_survey_site
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="lng != null">lng = #{lng},</if>
+            <if test="lat != null">lat = #{lat},</if>
+            <if test="radiusM != null">radius_m = #{radiusM},</if>
+            <if test="minPhoto != null">min_photo = #{minPhoto},</if>
+            <if test="required != null">required = #{required},</if>
+            <if test="surveyOrder != null">survey_order = #{surveyOrder},</if>
+            <if test="note != null">note = #{note},</if>
+        </set>
+        WHERE site_id = #{siteId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM field_survey_site WHERE site_id = #{siteId}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM field_survey_site
+        <where>
+            <if test="taskId != null">AND task_id = #{taskId}</if>
+        </where>
+    </select>
+
+</mapper>

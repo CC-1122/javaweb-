@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.FieldProjectMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.FieldProject">
+        <id     column="project_id" property="projectId"/>
+        <result column="org_id"     property="orgId"/>
+        <result column="name"       property="name"/>
+        <result column="leader_id"  property="leaderId"/>
+        <result column="description" property="description"/>
+        <result column="start_date" property="startDate"/>
+        <result column="end_date"   property="endDate"/>
+        <result column="status"     property="status"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM field_project
+        <where>
+            <if test="orgId != null">AND org_id = #{orgId}</if>
+            <if test="leaderId != null">AND leader_id = #{leaderId}</if>
+            <if test="name != null and name != ''">
+                AND name LIKE CONCAT('%', #{name}, '%')
+            </if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+        ORDER BY project_id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM field_project WHERE project_id = #{projectId}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.FieldProject"
+            useGeneratedKeys="true" keyProperty="projectId">
+        INSERT INTO field_project (org_id, name, leader_id, description, start_date, end_date, status)
+        VALUES (#{orgId}, #{name}, #{leaderId}, #{description}, #{startDate}, #{endDate}, #{status})
+    </insert>
+
+    <update id="update">
+        UPDATE field_project
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="leaderId != null">leader_id = #{leaderId},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="startDate != null">start_date = #{startDate},</if>
+            <if test="endDate != null">end_date = #{endDate},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE project_id = #{projectId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM field_project WHERE project_id = #{projectId}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM field_project
+        <where>
+            <if test="orgId != null">AND org_id = #{orgId}</if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+    </select>
+
+</mapper>

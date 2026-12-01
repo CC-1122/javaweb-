@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.FieldWorkAreaMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.FieldWorkArea">
+        <id     column="area_id"      property="areaId"/>
+        <result column="org_id"       property="orgId"/>
+        <result column="name"         property="name"/>
+        <result column="type"         property="type"/>
+        <result column="habitat"      property="habitat"/>
+        <result column="admin_div"    property="adminDiv"/>
+        <result column="center_lng"   property="centerLng"/>
+        <result column="center_lat"   property="centerLat"/>
+        <result column="boundary_type" property="boundaryType"/>
+        <result column="boundary_json" property="boundaryJson"/>
+        <result column="version_no"   property="versionNo"/>
+        <result column="status"       property="status"/>
+        <result column="creator_id"   property="creatorId"/>
+        <result column="deleted_flag" property="deletedFlag"/>
+        <result column="created_at"   property="createdAt"/>
+        <result column="updated_at"   property="updatedAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM field_work_area
+        <where>
+            deleted_flag = 0
+            <if test="orgId != null">AND org_id = #{orgId}</if>
+            <if test="name != null and name != ''">
+                AND name LIKE CONCAT('%', #{name}, '%')
+            </if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+        ORDER BY area_id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM field_work_area WHERE area_id = #{areaId} AND deleted_flag = 0
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.FieldWorkArea"
+            useGeneratedKeys="true" keyProperty="areaId">
+        INSERT INTO field_work_area (org_id, name, type, habitat, admin_div, center_lng, center_lat, boundary_type, boundary_json, version_no, status, creator_id)
+        VALUES (#{orgId}, #{name}, #{type}, #{habitat}, #{adminDiv}, #{centerLng}, #{centerLat}, #{boundaryType}, #{boundaryJson}, #{versionNo}, #{status}, #{creatorId})
+    </insert>
+
+    <update id="update">
+        UPDATE field_work_area
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="type != null">type = #{type},</if>
+            <if test="habitat != null">habitat = #{habitat},</if>
+            <if test="adminDiv != null">admin_div = #{adminDiv},</if>
+            <if test="centerLng != null">center_lng = #{centerLng},</if>
+            <if test="centerLat != null">center_lat = #{centerLat},</if>
+            <if test="boundaryType != null">boundary_type = #{boundaryType},</if>
+            <if test="boundaryJson != null">boundary_json = #{boundaryJson},</if>
+            <if test="versionNo != null">version_no = #{versionNo},</if>
+            <if test="status != null">status = #{status},</if>
+            updated_at = NOW()
+        </set>
+        WHERE area_id = #{areaId}
+    </update>
+
+    <update id="logicDelete">
+        UPDATE field_work_area SET deleted_flag = 1 WHERE area_id = #{areaId}
+    </update>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM field_work_area
+        <where>
+            deleted_flag = 0
+            <if test="orgId != null">AND org_id = #{orgId}</if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+    </select>
+
+    <!-- 按单位查询作业区 -->
+    <select id="selectByOrgId" resultMap="BaseMap">
+        SELECT * FROM field_work_area WHERE org_id = #{orgId} AND deleted_flag = 0
+        ORDER BY name ASC
+    </select>
+
+</mapper>

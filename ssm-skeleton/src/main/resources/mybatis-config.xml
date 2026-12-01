@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  mybatis-config.xml —— MyBatis 全局配置
+-->
+<!DOCTYPE configuration PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-config.dtd">
+<configuration>
+
+  <!-- 驼峰映射: create_time -> createTime -->
+  <settings>
+    <setting name="mapUnderscoreToCamelCase" value="true"/>
+    <setting name="cacheEnabled" value="true"/>
+    <setting name="lazyLoadingEnabled" value="false"/>
+    <setting name="defaultScriptingLanguage" value="org.apache.ibatis.scripting.xmltags.XMLLanguageDriver"/>
+    <setting name="logImpl" value="SLF4J"/>
+  </settings>
+
+  <!-- 类型别名（实体类包自动扫描，这里留空） -->
+  <typeAliases>
+    <!-- 例如: <typeAlias type="com.senzhi.entity.User" alias="User"/> -->
+  </typeAliases>
+
+  <!-- 数据库厂商标识 -->
+  <databaseIdProvider type="DB_VENDOR">
+    <property name="MySQL" value="mysql"/>
+  </databaseIdProvider>
+
+</configuration>

@@ -1,0 +1,32 @@
+package com.senzhi.service;
+
+import com.github.pagehelper.PageInfo;
+import com.senzhi.entity.FieldSubArea;
+import com.senzhi.entity.FieldWorkArea;
+
+import java.util.List;
+
+/** 作业区 + 分区 服务接口 */
+public interface AreaService {
+
+    /** 创建作业区（Controller 已设置 creatorId） */
+    FieldWorkArea create(FieldWorkArea area);
+
+    /** 分页查询作业区列表（支持 orgId + keyword） */
+    PageInfo<FieldWorkArea> list(Integer orgId, String keyword, int pageNum, int pageSize);
+
+    /** 查询作业区详情 */
+    FieldWorkArea getById(Integer areaId);
+
+    /** 更新作业区（Controller 已设置 areaId） */
+    void update(FieldWorkArea area);
+
+    /** 停用作业区（逻辑删除） */
+    void deactivate(Integer areaId);
+
+    /** 创建作业区分区（Controller 已设置 areaId） */
+    FieldSubArea addSubArea(FieldSubArea subArea);
+
+    /** 查询作业区下的分区列表 */
+    List<FieldSubArea> listSubAreas(Integer areaId);
+}

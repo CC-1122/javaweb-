@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.BizFileMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.BizFile">
+        <id     column="file_id"       property="fileId"/>
+        <result column="original_name" property="originalName"/>
+        <result column="stored_path"   property="storedPath"/>
+        <result column="file_type"     property="fileType"/>
+        <result column="mime_type"     property="mimeType"/>
+        <result column="file_size"     property="fileSize"/>
+        <result column="uploader_id"   property="uploaderId"/>
+        <result column="created_at"    property="createdAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM biz_file
+        <where>
+            <if test="originalName != null and originalName != ''">
+                AND original_name LIKE CONCAT('%', #{originalName}, '%')
+            </if>
+            <if test="fileType != null and fileType != ''">AND file_type = #{fileType}</if>
+            <if test="uploaderId != null">AND uploader_id = #{uploaderId}</if>
+        </where>
+        ORDER BY file_id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM biz_file WHERE file_id = #{fileId}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.BizFile"
+            useGeneratedKeys="true" keyProperty="fileId">
+        INSERT INTO biz_file (original_name, stored_path, file_type, mime_type, file_size, uploader_id)
+        VALUES (#{originalName}, #{storedPath}, #{fileType}, #{mimeType}, #{fileSize}, #{uploaderId})
+    </insert>
+
+    <update id="update">
+        UPDATE biz_file
+        <set>
+            <if test="originalName != null">original_name = #{originalName},</if>
+            <if test="storedPath != null">stored_path = #{storedPath},</if>
+        </set>
+        WHERE file_id = #{fileId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM biz_file WHERE file_id = #{fileId}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM biz_file
+        <where>
+            <if test="fileType != null and fileType != ''">AND file_type = #{fileType}</if>
+            <if test="uploaderId != null">AND uploader_id = #{uploaderId}</if>
+        </where>
+    </select>
+
+</mapper>

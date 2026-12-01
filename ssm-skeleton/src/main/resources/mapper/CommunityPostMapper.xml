@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.CommunityPostMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.CommunityPost">
+        <id     column="post_id"      property="postId"/>
+        <result column="author_id"    property="authorId"/>
+        <result column="category"     property="category"/>
+        <result column="title"        property="title"/>
+        <result column="content"      property="content"/>
+        <result column="obs_id"       property="obsId"/>
+        <result column="status"       property="status"/>
+        <result column="audit_comment" property="auditComment"/>
+        <result column="published_at" property="publishedAt"/>
+        <result column="created_at"   property="createdAt"/>
+        <result column="updated_at"   property="updatedAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM community_post
+        <where>
+            <if test="authorId != null">AND author_id = #{authorId}</if>
+            <if test="category != null and category != ''">AND category = #{category}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+            <if test="title != null and title != ''">
+                AND title LIKE CONCAT('%', #{title}, '%')
+            </if>
+        </where>
+        ORDER BY post_id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM community_post WHERE post_id = #{postId}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.CommunityPost"
+            useGeneratedKeys="true" keyProperty="postId">
+        INSERT INTO community_post (author_id, category, title, content, obs_id, status)
+        VALUES (#{authorId}, #{category}, #{title}, #{content}, #{obsId}, #{status})
+    </insert>
+
+    <update id="update">
+        UPDATE community_post
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="category != null">category = #{category},</if>
+            <if test="obsId != null">obs_id = #{obsId},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="auditComment != null">audit_comment = #{auditComment},</if>
+            <if test="publishedAt != null">published_at = #{publishedAt},</if>
+            updated_at = NOW()
+        </set>
+        WHERE post_id = #{postId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM community_post WHERE post_id = #{postId}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM community_post
+        <where>
+            <if test="category != null and category != ''">AND category = #{category}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+        </where>
+    </select>
+
+    <!-- 查询已发布的帖子 -->
+    <select id="selectPublished" resultMap="BaseMap">
+        SELECT * FROM community_post WHERE status = 'PUBLISHED'
+        ORDER BY published_at DESC, post_id DESC
+    </select>
+
+</mapper>

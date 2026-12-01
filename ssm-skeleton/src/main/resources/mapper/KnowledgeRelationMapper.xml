@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.KnowledgeRelationMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.KnowledgeRelation">
+        <id     column="relation_id"   property="relationId"/>
+        <result column="subject_id"    property="subjectId"/>
+        <result column="subject_type"  property="subjectType"/>
+        <result column="relation_type" property="relationType"/>
+        <result column="object_id"     property="objectId"/>
+        <result column="object_type"   property="objectType"/>
+        <result column="source"        property="source"/>
+        <result column="audit_status"  property="auditStatus"/>
+        <result column="created_at"    property="createdAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM knowledge_relation
+        <where>
+            <if test="subjectId != null">AND subject_id = #{subjectId}</if>
+            <if test="subjectType != null and subjectType != ''">AND subject_type = #{subjectType}</if>
+            <if test="relationType != null and relationType != ''">AND relation_type = #{relationType}</if>
+            <if test="auditStatus != null">AND audit_status = #{auditStatus}</if>
+        </where>
+        ORDER BY relation_id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM knowledge_relation WHERE relation_id = #{relationId}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.KnowledgeRelation"
+            useGeneratedKeys="true" keyProperty="relationId">
+        INSERT INTO knowledge_relation (subject_id, subject_type, relation_type, object_id, object_type, source, audit_status)
+        VALUES (#{subjectId}, #{subjectType}, #{relationType}, #{objectId}, #{objectType}, #{source}, #{auditStatus})
+    </insert>
+
+    <update id="update">
+        UPDATE knowledge_relation
+        <set>
+            <if test="subjectId != null">subject_id = #{subjectId},</if>
+            <if test="subjectType != null">subject_type = #{subjectType},</if>
+            <if test="relationType != null">relation_type = #{relationType},</if>
+            <if test="objectId != null">object_id = #{objectId},</if>
+            <if test="objectType != null">object_type = #{objectType},</if>
+            <if test="source != null">source = #{source},</if>
+            <if test="auditStatus != null">audit_status = #{auditStatus},</if>
+        </set>
+        WHERE relation_id = #{relationId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM knowledge_relation WHERE relation_id = #{relationId}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM knowledge_relation
+        <where>
+            <if test="subjectId != null">AND subject_id = #{subjectId}</if>
+            <if test="subjectType != null and subjectType != ''">AND subject_type = #{subjectType}</if>
+        </where>
+    </select>
+
+</mapper>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.BizSpeciesMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.BizSpecies">
+        <id     column="species_id"   property="speciesId"/>
+        <result column="taxon_id"     property="taxonId"/>
+        <result column="cn_name"      property="cnName"/>
+        <result column="latin_name"   property="latinName"/>
+        <result column="category"     property="category"/>
+        <result column="habitat"      property="habitat"/>
+        <result column="morphology"   property="morphology"/>
+        <result column="description"  property="description"/>
+        <result column="protection"   property="protection"/>
+        <result column="source"       property="source"/>
+        <result column="cover_url"    property="coverUrl"/>
+        <result column="audit_status" property="auditStatus"/>
+        <result column="maintainer_id" property="maintainerId"/>
+        <result column="deleted_flag" property="deletedFlag"/>
+        <result column="created_at"   property="createdAt"/>
+        <result column="updated_at"   property="updatedAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM biz_species
+        <where>
+            deleted_flag = 0
+            <if test="taxonId != null">AND taxon_id = #{taxonId}</if>
+            <if test="category != null and category != ''">AND category = #{category}</if>
+            <if test="cnName != null and cnName != ''">
+                AND cn_name LIKE CONCAT('%', #{cnName}, '%')
+            </if>
+            <if test="auditStatus != null">AND audit_status = #{auditStatus}</if>
+        </where>
+        ORDER BY species_id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM biz_species WHERE species_id = #{speciesId} AND deleted_flag = 0
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.BizSpecies"
+            useGeneratedKeys="true" keyProperty="speciesId">
+        INSERT INTO biz_species (taxon_id, cn_name, latin_name, category, habitat, morphology, description, protection, source, cover_url, audit_status, maintainer_id)
+        VALUES (#{taxonId}, #{cnName}, #{latinName}, #{category}, #{habitat}, #{morphology}, #{description}, #{protection}, #{source}, #{coverUrl}, #{auditStatus}, #{maintainerId})
+    </insert>
+
+    <update id="update">
+        UPDATE biz_species
+        <set>
+            <if test="cnName != null">cn_name = #{cnName},</if>
+            <if test="latinName != null">latin_name = #{latinName},</if>
+            <if test="category != null">category = #{category},</if>
+            <if test="habitat != null">habitat = #{habitat},</if>
+            <if test="morphology != null">morphology = #{morphology},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="protection != null">protection = #{protection},</if>
+            <if test="source != null">source = #{source},</if>
+            <if test="coverUrl != null">cover_url = #{coverUrl},</if>
+            <if test="auditStatus != null">audit_status = #{auditStatus},</if>
+            <if test="maintainerId != null">maintainer_id = #{maintainerId},</if>
+            updated_at = NOW()
+        </set>
+        WHERE species_id = #{speciesId}
+    </update>
+
+    <update id="logicDelete">
+        UPDATE biz_species SET deleted_flag = 1 WHERE species_id = #{speciesId}
+    </update>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM biz_species
+        <where>
+            deleted_flag = 0
+            <if test="category != null and category != ''">AND category = #{category}</if>
+            <if test="auditStatus != null">AND audit_status = #{auditStatus}</if>
+        </where>
+    </select>
+
+    <select id="selectByTaxonId" resultMap="BaseMap">
+        SELECT * FROM biz_species WHERE taxon_id = #{taxonId} AND deleted_flag = 0
+    </select>
+
+</mapper>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.BizVerificationMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.BizVerification">
+        <id     column="verify_id"   property="verifyId"/>
+        <result column="target_type" property="targetType"/>
+        <result column="target_id"   property="targetId"/>
+        <result column="verifier_id" property="verifierId"/>
+        <result column="conclusion"  property="conclusion"/>
+        <result column="opinion"     property="opinion"/>
+        <result column="created_at"  property="createdAt"/>
+    </resultMap>
+
+    <select id="selectList" resultMap="BaseMap">
+        SELECT * FROM biz_verification
+        <where>
+            <if test="targetType != null and targetType != ''">AND target_type = #{targetType}</if>
+            <if test="targetId != null">AND target_id = #{targetId}</if>
+            <if test="verifierId != null">AND verifier_id = #{verifierId}</if>
+        </where>
+        ORDER BY verify_id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM biz_verification WHERE verify_id = #{verifyId}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.BizVerification"
+            useGeneratedKeys="true" keyProperty="verifyId">
+        INSERT INTO biz_verification (target_type, target_id, verifier_id, conclusion, opinion)
+        VALUES (#{targetType}, #{targetId}, #{verifierId}, #{conclusion}, #{opinion})
+    </insert>
+
+    <update id="update">
+        UPDATE biz_verification
+        <set>
+            <if test="conclusion != null">conclusion = #{conclusion},</if>
+            <if test="opinion != null">opinion = #{opinion},</if>
+        </set>
+        WHERE verify_id = #{verifyId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM biz_verification WHERE verify_id = #{verifyId}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM biz_verification
+        <where>
+            <if test="targetType != null and targetType != ''">AND target_type = #{targetType}</if>
+            <if test="targetId != null">AND target_id = #{targetId}</if>
+        </where>
+    </select>
+
+</mapper>
