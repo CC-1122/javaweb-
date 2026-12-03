@@ -116,8 +116,12 @@
         </div>
 
         <script src="${pageContext.request.contextPath}/js/senzhi-escape.js"></script>
-    <div class="post-list" id="list"><div class="loading">🔄 加载中...</div></div>
+        <div class="post-list" id="list"><div class="loading">🔄 加载中...</div></div>
         <div class="pager" id="pager"></div>
+        <% if (isAdmin) { %>
+        <div class="top-bar" style="margin-top:28px"><h2>待处理举报</h2></div>
+        <div class="post-list" id="reportList"></div>
+        <% } %>
     </div>
 
 <script>
@@ -221,7 +225,40 @@ function auditPost(event, postId, pass) {
     }).catch(function(){ alert('操作失败'); });
 }
 
+function loadReports() {
+    var box = document.getElementById('reportList');
+    if (!box) return;
+    fetch(ctx + '/api/community/post/report/list?status=0').then(function(r){ return r.json(); }).then(function(d){
+        var list = d.data || [];
+        if (!list.length) { box.innerHTML = '<div class="empty">没有待处理举报</div>'; return; }
+        box.innerHTML = list.map(function(item){
+            return '<div class="post-card"><div class="title">' + esc(item.reason) + '</div>'
+                + '<div class="meta"><span>' + esc(item.targetType) + ' #' + item.targetId + '</span></div>'
+                + '<div class="meta"><button class="btn btn-primary" onclick="handleReport(' + item.reportId + ',0)">记录处理</button>'
+                + '<button class="btn" style="background:#c62828;color:#fff" onclick="handleReport(' + item.reportId + ',1)">下架帖子</button></div></div>';
+        }).join('');
+    });
+}
+
+function handleReport(reportId, offline) {
+    var result = prompt(offline ? '下架原因' : '处理说明');
+    if (!result) return;
+    var body = new URLSearchParams();
+    body.set('result', result);
+    body.set('offline', String(offline));
+    fetch(ctx + '/api/community/post/report/' + reportId + '/handle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString()
+    }).then(function(r){ return r.json(); }).then(function(d){
+        if (d.code !== 0) { alert(d.msg || '处理失败'); return; }
+        loadReports();
+        loadList();
+    });
+}
+
 loadList();
+if (IS_ADMIN) loadReports();
 </script>
 </body>
 </html>
