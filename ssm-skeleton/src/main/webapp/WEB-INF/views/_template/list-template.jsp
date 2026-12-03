@@ -13,6 +13,7 @@
         .status-badge { font-size:11px; padding:3px 8px; border-radius:12px; }
         .toolbar { display:flex; gap:10px; margin-bottom:16px; align-items:center; flex-wrap:wrap; }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/site.css"/>
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>

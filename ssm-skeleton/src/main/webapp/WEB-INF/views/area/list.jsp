@@ -57,23 +57,10 @@
         .toggle-icon { transition:transform .2s; display:inline-block; font-size:10px; color:#2e7d32; }
         .toggle-icon.open { transform:rotate(90deg); }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/site.css"/>
 </head>
 <body>
-<header>
-    <div>
-        <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-        <a style="font-weight:700;color:#a5d6a7">🏢 作业区</a>
-    </div>
-    <div>
-        <% Object u = session.getAttribute("LOGIN_USER"); %>
-        <% if (u != null) { %>
-            👤 ${sessionScope.LOGIN_USER.realName}
-            <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-        <% } else { %>
-            <a href="${pageContext.request.contextPath}/page/login">登录</a>
-        <% } %>
-    </div>
-</header>
+<%@ include file="/WEB-INF/views/common/nav.jsp" %>
 
 <div class="container" style="max-width:1100px;margin:20px auto;padding:0 16px;">
     <div class="container-main">

@@ -19,17 +19,10 @@
         .bar-row .fill { height:100%; background:linear-gradient(90deg,#2e7d32,#66bb6a); border-radius:3px; transition:width .6s; }
         .bar-row .count { width:40px; text-align:right; color:#333; font-weight:600; }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/site.css"/>
 </head>
 <body>
-    <nav class="navbar navbar-dark">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="${pageContext.request.contextPath}/index.jsp">🌿 森知平台 - 管理概览</a>
-            <div>
-                👤 ${sessionScope.LOGIN_USER.realName} (超级管理员)
-                <a href="${pageContext.request.contextPath}/api/auth/logout" class="text-white-50 ms-3">退出</a>
-            </div>
-        </div>
-    </nav>
+    <%@ include file="/WEB-INF/views/common/nav.jsp" %>
 
     <div class="container mt-4">
         <!-- 统计卡片 -->

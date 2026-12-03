@@ -13,7 +13,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -65,18 +67,40 @@ public class AuthController extends BaseController {
 
     /** 注册（自动登录） */
     @PostMapping("/register")
-    public Result<SysUser> register(@RequestParam String username,
+    public Result<Map<String, Object>> register(@RequestParam String username,
                                     @RequestParam String password,
                                     @RequestParam String realName,
                                     @RequestParam(required = false) String email,
                                     HttpServletRequest req) {
         SysUser u = new SysUser();
         u.setUsername(username); u.setRealName(realName); u.setEmail(email);
-        userService.create(u, password);
-        // 自动登录
+        userService.registerPublic(u, password);
+        List<String> roleCodes = userService.getRoleCodesByUserId(u.getUserId());
+        List<SysRole> roleList = new java.util.ArrayList<SysRole>();
+        for (String code : roleCodes) {
+            SysRole role = new SysRole();
+            role.setRoleCode(code);
+            roleList.add(role);
+        }
+        u.setRoles(roleList);
         HttpSession session = req.getSession(true);
         SessionUtil.putUser(session, u);
-        return Result.ok(u);
+        session.setAttribute("LOGIN_ROLE", roleCodes.isEmpty() ? "USER" : roleCodes.get(0));
+        Map<String, Object> data = new HashMap<String, Object>();
+        data.put("userId", u.getUserId());
+        data.put("username", u.getUsername());
+        data.put("realName", u.getRealName());
+        data.put("roles", roleCodes);
+        return Result.ok(data);
+    }
+
+    /** 用注册邮箱核对后重置密码。核对失败不会改原密码。 */
+    @PostMapping("/reset-password")
+    public Result<?> resetPassword(@RequestParam String username,
+                                   @RequestParam String email,
+                                   @RequestParam String newPassword) {
+        userService.resetPasswordByEmail(username, email, newPassword);
+        return Result.ok();
     }
 
     /** 退出 */
@@ -88,9 +112,9 @@ public class AuthController extends BaseController {
 
     /** 退出（GET 重载，供 <a href> 按钮使用） */
     @GetMapping("/logout")
-    public String logoutAndRedirect(HttpSession session) {
+    public void logoutAndRedirect(HttpSession session, HttpServletRequest request, HttpServletResponse response) throws IOException {
         SessionUtil.logout(session);
-        return "redirect:/page/login";
+        response.sendRedirect(request.getContextPath() + "/page/login");
     }
 
     /** 当前登录用户 */

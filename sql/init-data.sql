@@ -16,19 +16,19 @@ INSERT INTO sys_role (role_code, role_name, description, is_super) VALUES
 
 -- ---------- 2. 用户 (密码 123456 -> BCrypt) ----------
 -- BCrypt hash of "123456" (rounds=10)
--- $2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy
+-- $2a$10$TN1C7BLz6cDOkvzKYojYy.G.sKEAUkqkUe7PutPgMS5rstDC9jq7S
 INSERT INTO sys_user (username, password_hash, real_name, email, status) VALUES
-('superadmin', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '超级管理员', 'super@senzhi.edu', 1),
-('admin',      '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '王管理',     'admin@senzhi.edu', 1),
-('expert1',    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '李专家',     'expert1@senzhi.edu', 1),
-('expert2',    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '张鸟类',     'expert2@senzhi.edu', 1),
-('orgmgr_a',   '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'A单位长',   'mgr_a@senzhi.edu', 1),
-('worker_a1',  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '作业小A1',   'w_a1@senzhi.edu', 1),
-('worker_a2',  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '作业小A2',   'w_a2@senzhi.edu', 1),
-('orgmgr_b',   '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'B单位长',   'mgr_b@senzhi.edu', 1),
-('worker_b1',  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '作业小B1',   'w_b1@senzhi.edu', 1),
-('user1',      '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '游客小明',   'user1@senzhi.edu', 1),
-('user2',      '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '观鸟小红',   'user2@senzhi.edu', 1);
+('superadmin', '$2a$10$TN1C7BLz6cDOkvzKYojYy.G.sKEAUkqkUe7PutPgMS5rstDC9jq7S', '超级管理员', 'super@senzhi.edu', 1),
+('admin',      '$2a$10$TN1C7BLz6cDOkvzKYojYy.G.sKEAUkqkUe7PutPgMS5rstDC9jq7S', '王管理',     'admin@senzhi.edu', 1),
+('expert1',    '$2a$10$TN1C7BLz6cDOkvzKYojYy.G.sKEAUkqkUe7PutPgMS5rstDC9jq7S', '李专家',     'expert1@senzhi.edu', 1),
+('expert2',    '$2a$10$TN1C7BLz6cDOkvzKYojYy.G.sKEAUkqkUe7PutPgMS5rstDC9jq7S', '张鸟类',     'expert2@senzhi.edu', 1),
+('orgmgr_a',   '$2a$10$TN1C7BLz6cDOkvzKYojYy.G.sKEAUkqkUe7PutPgMS5rstDC9jq7S', 'A单位长',   'mgr_a@senzhi.edu', 1),
+('worker_a1',  '$2a$10$TN1C7BLz6cDOkvzKYojYy.G.sKEAUkqkUe7PutPgMS5rstDC9jq7S', '作业小A1',   'w_a1@senzhi.edu', 1),
+('worker_a2',  '$2a$10$TN1C7BLz6cDOkvzKYojYy.G.sKEAUkqkUe7PutPgMS5rstDC9jq7S', '作业小A2',   'w_a2@senzhi.edu', 1),
+('orgmgr_b',   '$2a$10$TN1C7BLz6cDOkvzKYojYy.G.sKEAUkqkUe7PutPgMS5rstDC9jq7S', 'B单位长',   'mgr_b@senzhi.edu', 1),
+('worker_b1',  '$2a$10$TN1C7BLz6cDOkvzKYojYy.G.sKEAUkqkUe7PutPgMS5rstDC9jq7S', '作业小B1',   'w_b1@senzhi.edu', 1),
+('user1',      '$2a$10$TN1C7BLz6cDOkvzKYojYy.G.sKEAUkqkUe7PutPgMS5rstDC9jq7S', '游客小明',   'user1@senzhi.edu', 1),
+('user2',      '$2a$10$TN1C7BLz6cDOkvzKYojYy.G.sKEAUkqkUe7PutPgMS5rstDC9jq7S', '观鸟小红',   'user2@senzhi.edu', 1);
 
 -- ---------- 3. 用户-角色 ----------
 -- superadmin -> SUPER_ADMIN(1)

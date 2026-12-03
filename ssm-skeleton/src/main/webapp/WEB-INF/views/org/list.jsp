@@ -89,23 +89,10 @@
         .pager button:disabled { color:#bbb; cursor:not-allowed; }
         .pager button.active { background:#2e7d32; color:#fff; border-color:#2e7d32; }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/site.css"/>
 </head>
 <body>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a style="font-weight:700;color:#a5d6a7">🏛 组织管理</a>
-        </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
+    <%@ include file="/WEB-INF/views/common/nav.jsp" %>
 
     <div class="container">
         <div class="page-title">🏛 组织管理</div>

@@ -16,6 +16,7 @@
         .btn-primary { background:#2e7d32; color:#fff; border-color:#2e7d32; }
         .status { display:inline-block; padding:2px 8px; border-radius:10px; background:#fff3cd; color:#856404; font-size:12px; }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/site.css"/>
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>

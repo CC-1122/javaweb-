@@ -65,7 +65,7 @@
       <param-name>excludeUrls</param-name>
       <param-value>
         /page/login,/page/login.jsp,/page/register,/page/error/,
-        /api/auth/login,/api/auth/register,/api/auth/captcha,
+        /api/auth/login,/api/auth/register,/api/auth/reset-password,/api/auth/captcha,
         /css/,/js/,/images/,/fonts/,/static/,/error/
       </param-value>
     </init-param>

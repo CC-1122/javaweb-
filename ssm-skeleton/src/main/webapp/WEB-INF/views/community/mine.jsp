@@ -14,6 +14,7 @@
         .card a { color:#1e3a5f; font-weight:600; text-decoration:none; }
         .meta { color:#888; font-size:12px; margin-top:6px; }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/site.css"/>
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>

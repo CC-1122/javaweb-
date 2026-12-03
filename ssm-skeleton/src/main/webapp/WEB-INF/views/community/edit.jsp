@@ -17,6 +17,7 @@
         .primary { background:#2e7d32; color:#fff; border-color:#2e7d32; }
         .hint { color:#888; font-size:13px; }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/site.css"/>
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>

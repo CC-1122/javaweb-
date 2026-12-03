@@ -95,24 +95,11 @@
         .result-item { padding:6px 0; font-size:13px; }
         .result-item b { color:#1e3a5f; }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/site.css"/>
 </head>
 <body>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a href="${pageContext.request.contextPath}/page/identify/upload">📷 识图</a>
-            <a style="font-weight:700;color:#a5d6a7">📋 识图记录</a>
-        </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
+    <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+    <% Object u = session.getAttribute("LOGIN_USER"); %>
 
     <div class="wrap">
         <% if (u == null) { %>
@@ -180,7 +167,7 @@ function renderList(data) {
         var mediaType = t.mediaType || (t.fileId ? 'IMAGE' : 'OTHER');
         var typeText = mediaType === 'IMAGE' ? '🖼️ 图片' : mediaType === 'AUDIO' ? '🎵 音频' : mediaType === 'VIDEO' ? '🎬 视频' : '📦 其他';
         var statusClass = 'status-' + (t.status || 'PENDING');
-        var statusText = t.status === 'DONE' ? '✅ 完成' : t.status === 'FAILED' ? '❌ 失败' : t.status === 'PROCESSING' ? '⏳ 处理中' : '⏸ 等待中';
+        var statusText = (t.status === 'DONE' || t.status === 'SUCCESS') ? '✅ 完成' : t.status === 'FAILED' ? '❌ 失败' : t.status === 'PROCESSING' ? '⏳ 处理中' : '⏸ 等待中';
         var resultHtml = '';
         var results = t.results || [];
         if (results.length > 0) {
@@ -195,7 +182,7 @@ function renderList(data) {
             '<td><span class="type-badge type-' + mediaType + '">' + typeText + '</span></td>' +
             '<td class="' + statusClass + '">' + statusText + '</td>' +
             '<td>' + resultHtml + '</td>' +
-            '<td>' + (t.createTime || '-') + '</td>' +
+            '<td>' + (t.createTime || t.createdAt || '-') + '</td>' +
             '<td>' +
                 '<button class="btn btn-outline btn-sm" onclick="viewDetail(' + t.taskId + ')">查看</button>' +
                 '<button class="btn btn-primary btn-sm" onclick="convertObs(' + t.taskId + ')">转观察</button>' +

@@ -72,6 +72,7 @@
         .pager button:disabled { color:#bbb; cursor:not-allowed; }
         .pager button.active { background:#2e7d32; color:#fff; border-color:#2e7d32; }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/site.css"/>
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>

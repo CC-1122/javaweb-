@@ -52,8 +52,12 @@
     <!-- 登录态+角色权限拦截（Controller 级） -->
     <mvc:interceptor>
       <mvc:mapping path="/api/**"/>
+      <mvc:mapping path="/page/**"/>
       <mvc:mapping path="/manage/**"/>
       <mvc:exclude-mapping path="/api/auth/**"/>
+      <mvc:exclude-mapping path="/page/login"/>
+      <mvc:exclude-mapping path="/page/login.jsp"/>
+      <mvc:exclude-mapping path="/page/error/**"/>
       <bean class="com.senzhi.common.interceptor.AuthInterceptor"/>
     </mvc:interceptor>
     <!-- 操作日志拦截（Controller 层补充，AOP 层也有一层） -->

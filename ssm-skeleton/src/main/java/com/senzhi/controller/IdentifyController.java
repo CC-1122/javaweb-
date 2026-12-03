@@ -1,5 +1,6 @@
 package com.senzhi.controller;
 
+import com.github.pagehelper.PageInfo;
 import com.senzhi.common.result.Result;
 import com.senzhi.common.web.BaseController;
 import com.senzhi.common.web.SessionUtil;
@@ -50,6 +51,18 @@ public class IdentifyController extends BaseController {
         return Result.ok("观察记录已创建", obsId);
     }
 
+    /** 我的识别历史。路径必须写在 /task/{taskId} 前面，否则 list 会被当成任务编号 */
+    @GetMapping("/task/list")
+    public Result<PageInfo<IdentifyTask>> taskList(
+            @RequestParam(defaultValue = "1") int pageNum,
+            @RequestParam(defaultValue = "10") int pageSize,
+            @RequestParam(required = false) String status,
+            HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        List<IdentifyTask> tasks = identifyService.listByUser(user.getUserId(), status, pageNum, pageSize);
+        return Result.ok(new PageInfo<IdentifyTask>(tasks));
+    }
+
     /** 我的识别历史 */
     @GetMapping("/list")
     public Result<List<IdentifyTask>> myList(
@@ -62,7 +75,7 @@ public class IdentifyController extends BaseController {
     }
 
     /** 任务详情 + 结果 */
-    @GetMapping("/task/{taskId}")
+    @GetMapping("/task/{taskId:\\d+}")
     public Result<Map<String, Object>> detail(@PathVariable Integer taskId) {
         Map<String, Object> m = new HashMap<>();
         m.put("task", identifyService.getTask(taskId));
