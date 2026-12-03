@@ -88,10 +88,23 @@
         footer .links a { color:#a5d6a7; text-decoration:none; margin:0 10px; }
         footer .links a:hover { text-decoration:underline; }
 
+        .feed { max-width:1180px; margin:0 auto 30px; padding:0 30px; }
+        .feed h2 { font-size:18px; color:#1e3a5f; margin:8px 0 14px; }
+        .feed-list { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+        .feed-item { background:#fff; border-radius:10px; padding:16px 18px; text-decoration:none; color:inherit; box-shadow:0 2px 8px rgba(0,0,0,.05); }
+        .feed-item strong { display:block; color:#1e3a5f; margin-bottom:6px; }
+        .feed-item span { color:#777; font-size:13px; line-height:1.5; }
         @media (max-width:900px) {
-            .entry-cards { grid-template-columns:repeat(2,1fr); }
+            .entry-cards { grid-template-columns:repeat(2,1fr); padding:28px 16px; }
+            .hero { padding:48px 16px 40px; }
             .hero h1 { font-size:30px; }
-            header .menu { display:none; }
+            header { height:auto; flex-wrap:wrap; padding:12px 16px; gap:8px; }
+            header .menu { flex-wrap:wrap; }
+            .feed { padding:0 16px; }
+            .feed-list { grid-template-columns:1fr; }
+        }
+        @media (max-width:390px) {
+            .entry-cards { grid-template-columns:1fr; }
         }
     </style>
 </head>
@@ -101,16 +114,21 @@
     SysUser _loginUser = (SysUser) session.getAttribute("LOGIN_USER");
     boolean _isLogin = _loginUser != null;
     boolean _isAdmin = false;
+    boolean _isExpert = false;
     if (_isLogin && _loginUser.getRoles() != null) {
         for (SysRole r : _loginUser.getRoles()) {
             String code = r.getRoleCode();
             if ("ADMIN".equals(code) || "SUPER_ADMIN".equals(code)) {
-                _isAdmin = true; break;
+                _isAdmin = true;
+            }
+            if ("EXPERT".equals(code)) {
+                _isExpert = true;
             }
         }
     }
     pageContext.setAttribute("_isLogin", _isLogin);
     pageContext.setAttribute("_isAdmin", _isAdmin);
+    pageContext.setAttribute("_isExpert", _isExpert);
 %>
 
     <header>
@@ -119,19 +137,25 @@
             <a href="${pageContext.request.contextPath}/index.jsp" class="active">首页</a>
             <a href="${pageContext.request.contextPath}/page/species/list">图鉴</a>
             <a href="${pageContext.request.contextPath}/page/identify/upload">识图</a>
-            <c:if test="${_isLogin}">
-                <a href="${pageContext.request.contextPath}/page/community/list">社区</a>
-                <a href="${pageContext.request.contextPath}/page/expert/workbench">专家问答</a>
-                <a href="${pageContext.request.contextPath}/page/task/list">野外任务</a>
-            </c:if>
+            <a href="${pageContext.request.contextPath}/page/community/list">社区</a>
             <c:if test="${_isAdmin}">
-                <a href="${pageContext.request.contextPath}/page/overview">管理概览</a>
+                <a href="${pageContext.request.contextPath}/page/overview">概览</a>
             </c:if>
         </nav>
         <div class="user">
             <c:if test="${_isLogin}">
                 <span class="user-info">👤 ${sessionScope.LOGIN_USER.realName}</span>
-                <a href="${pageContext.request.contextPath}/page/user/profile">个人中心</a>
+                <c:choose>
+                    <c:when test="${_isAdmin}">
+                        <a href="${pageContext.request.contextPath}/page/overview">工作台</a>
+                    </c:when>
+                    <c:when test="${_isExpert}">
+                        <a href="${pageContext.request.contextPath}/page/expert/workbench">工作台</a>
+                    </c:when>
+                    <c:otherwise>
+                        <a href="${pageContext.request.contextPath}/page/user/profile">个人空间</a>
+                    </c:otherwise>
+                </c:choose>
                 <a href="${pageContext.request.contextPath}/api/auth/logout">退出</a>
             </c:if>
             <c:if test="${!_isLogin}">
@@ -167,29 +191,20 @@
             <h3>知道</h3>
             <p>自然知识智能问答与专家答疑</p>
         </a>
-        <a class="card" href="${pageContext.request.contextPath}/page/community/list">
-            <div class="icon">🌐</div>
-            <h3>社区</h3>
-            <p>观鸟爱好者交流与观察记录分享</p>
-        </a>
-        <a class="card" href="${pageContext.request.contextPath}/page/expert/workbench">
-            <div class="icon">🧠</div>
-            <h3>专家</h3>
-            <p>专家工作台与在线鉴定服务</p>
-        </a>
-        <a class="card" href="${pageContext.request.contextPath}/page/task/list">
-            <div class="icon">🏕️</div>
-            <h3>野外</h3>
-            <p>野外调查任务与样点管理</p>
-        </a>
-        <c:if test="${_isAdmin}">
-            <a class="card" href="${pageContext.request.contextPath}/page/overview">
-                <div class="icon">⚙️</div>
-                <h3>管理</h3>
-                <p>平台数据概览与运营管理</p>
-            </a>
-        </c:if>
     </main>
+
+    <section class="feed">
+        <h2>推荐物种</h2>
+        <div class="feed-list" id="speciesBox"><div class="feed-item">加载中...</div></div>
+    </section>
+    <section class="feed">
+        <h2>已发布科普</h2>
+        <div class="feed-list" id="scienceBox"><div class="feed-item">加载中...</div></div>
+    </section>
+    <section class="feed">
+        <h2>社区动态</h2>
+        <div class="feed-list" id="communityBox"><div class="feed-item">加载中...</div></div>
+    </section>
 
     <footer>
         <div class="links">
@@ -202,9 +217,29 @@
         </div>
     </footer>
 
+    <script src="${pageContext.request.contextPath}/js/senzhi-escape.js"></script>
     <script>
         var ctx = '${pageContext.request.contextPath}';
-        // 预留后续扩展：与 /api/auth/me 联动更新用户态
+        function fill(id, html) { document.getElementById(id).innerHTML = html; }
+        function speciesCard(s) {
+            return '<a class="feed-item" href="' + ctx + '/page/species/detail?speciesId=' + s.speciesId + '"><strong>'
+                + esc(s.cnName) + '</strong><span>' + esc(s.latinName || s.description || '') + '</span></a>';
+        }
+        function postCard(p) {
+            return '<a class="feed-item" href="' + ctx + '/page/community/detail?postId=' + p.postId + '"><strong>'
+                + esc(p.title) + '</strong><span>' + esc((p.content || '').slice(0, 80)) + '</span></a>';
+        }
+        fetch(ctx + '/api/home/feed').then(function(r){ return r.json(); }).then(function(d){
+            if (d.code !== 0) { fill('speciesBox', '<div class="feed-item">暂时无法读取首页数据</div>'); return; }
+            var species = (d.data && d.data.species) || [];
+            var science = (d.data && d.data.science) || [];
+            var community = (d.data && d.data.community) || [];
+            fill('speciesBox', species.length ? species.map(speciesCard).join('') : '<div class="feed-item">暂无推荐物种</div>');
+            fill('scienceBox', science.length ? science.map(postCard).join('') : '<div class="feed-item">暂无已发布科普</div>');
+            fill('communityBox', community.length ? community.map(postCard).join('') : '<div class="feed-item">暂无社区动态</div>');
+        }).catch(function(){
+            fill('speciesBox', '<div class="feed-item">暂时无法读取首页数据</div>');
+        });
     </script>
 </body>
 </html>

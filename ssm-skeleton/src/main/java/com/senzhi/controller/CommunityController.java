@@ -10,6 +10,7 @@ import com.senzhi.entity.CommunityPost;
 import com.senzhi.entity.CommunityReport;
 import com.senzhi.entity.SysUser;
 import com.senzhi.service.CommunityService;
+import com.senzhi.service.SysUserRoleService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,6 +25,7 @@ import java.util.Map;
 public class CommunityController extends BaseController {
 
     @Autowired private CommunityService communityService;
+    @Autowired private SysUserRoleService userRoleService;
 
     // ============== 帖子列表 / 详情 ==============
 
@@ -32,20 +34,42 @@ public class CommunityController extends BaseController {
     public Result<PageInfo<CommunityPost>> list(
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "1") int pageNum,
             @RequestParam(defaultValue = "10") int pageSize) {
-        PageInfo<CommunityPost> info = communityService.listPosts(category, status, pageNum, pageSize);
+        PageInfo<CommunityPost> info = communityService.listPosts(category, status, keyword, pageNum, pageSize);
         return Result.ok(info);
     }
 
-    /** 帖子详情 */
-    @GetMapping("/{postId}")
-    public Result<Map<String, Object>> detail(@PathVariable Integer postId) {
+    /** 我的帖子（草稿、待审、已发布） */
+    @GetMapping("/mine")
+    public Result<PageInfo<CommunityPost>> mine(
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "1") int pageNum,
+            @RequestParam(defaultValue = "10") int pageSize,
+            HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        return Result.ok(communityService.listMine(user.getUserId(), status, pageNum, pageSize));
+    }
+
+    /** 帖子详情。未发布内容只对作者和管理员可见，游客只看到已发布正文 */
+    @GetMapping("/{postId:\\d+}")
+    public Result<CommunityPost> detail(@PathVariable Integer postId, HttpServletRequest req) {
         CommunityPost p = communityService.getPost(postId);
-        // 评论列表在 Service 没提供 listComments 单方法，简单返回帖子本身
-        Map<String, Object> m = new HashMap<>();
-        m.put("post", p);
-        return Result.ok(m);
+        SysUser user = SessionUtil.getUser(req);
+        boolean owner = user != null && user.getUserId().equals(p.getAuthorId());
+        boolean staff = isStaff(user);
+        if (!"PUBLISHED".equals(p.getStatus()) && !owner && !staff) {
+            return Result.forbidden();
+        }
+        if (!owner && !staff) {
+            p.setPendingTitle(null);
+            p.setPendingContent(null);
+            p.setPendingCategory(null);
+        }
+        p.setLikeCount(communityService.countLikes(postId));
+        p.setLiked(user != null && communityService.hasLiked(postId, user.getUserId()));
+        return Result.ok(p);
     }
 
     /** 帖子评论列表 */
@@ -69,18 +93,19 @@ public class CommunityController extends BaseController {
     }
 
     /** 编辑（仅 DRAFT 状态可改） */
-    @PutMapping("/{postId}")
+    @PutMapping("/{postId:\\d+}")
     public Result<?> update(@PathVariable Integer postId,
+                             @RequestParam(required = false) String category,
                              @RequestParam(required = false) String title,
                              @RequestParam(required = false) String content,
                              HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
+        communityService.updatePost(postId, user.getUserId(), category, title, content);
         CommunityPost existing = communityService.getPost(postId);
-        if (existing == null || !existing.getAuthorId().equals(user.getUserId())) {
-            return Result.forbidden();
+        if ("PUBLISHED".equals(existing.getStatus()) && existing.getHasPending() != null && existing.getHasPending() == 1) {
+            return Result.ok("修改已保存为待审版本，通过后才会替换公开内容", null);
         }
-        communityService.updatePost(postId, user.getUserId(), title, content);
-        return Result.ok();
+        return Result.ok("已保存", null);
     }
 
     // ============== 提审 / 审核 / 发布 / 下线 ==============
@@ -169,5 +194,30 @@ public class CommunityController extends BaseController {
         SysUser user = SessionUtil.requireUser(req);
         CommunityReport r = communityService.report(postId, user.getUserId(), reason);
         return Result.ok("举报已提交", r);
+    }
+
+    /** 待处理举报 */
+    @GetMapping("/report/list")
+    @RequireRole({"ADMIN", "SUPER_ADMIN"})
+    public Result<List<CommunityReport>> reportList(@RequestParam(required = false) Integer status) {
+        return Result.ok(communityService.listReports(status));
+    }
+
+    /** 处理举报。offline=1 时同时下架帖子 */
+    @PostMapping("/report/{reportId}/handle")
+    @RequireRole({"ADMIN", "SUPER_ADMIN"})
+    public Result<?> handleReport(@PathVariable Integer reportId,
+                                   @RequestParam String result,
+                                   @RequestParam(defaultValue = "0") Integer offline,
+                                   HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        communityService.handleReport(reportId, user.getUserId(), result, offline != null && offline == 1);
+        return Result.ok("举报已处理");
+    }
+
+    private boolean isStaff(SysUser user) {
+        if (user == null) return false;
+        List<String> roles = userRoleService.getRoleCodesByUserId(user.getUserId());
+        return roles.contains("ADMIN") || roles.contains("SUPER_ADMIN");
     }
 }

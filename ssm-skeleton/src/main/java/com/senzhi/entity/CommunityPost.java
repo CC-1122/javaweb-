@@ -12,6 +12,13 @@ public class CommunityPost {
     private Integer obsId;
     private String  status;
     private String  auditComment;
+    private Integer auditorId;
+    private String  pendingCategory;
+    private String  pendingTitle;
+    private String  pendingContent;
+    private Integer hasPending;
+    private Integer likeCount;
+    private Boolean liked;
     private LocalDateTime publishedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -34,6 +41,20 @@ public class CommunityPost {
     public void setStatus(String status)       { this.status = status; }
     public String getAuditComment()            { return auditComment; }
     public void setAuditComment(String auditComment) { this.auditComment = auditComment; }
+    public Integer getAuditorId()              { return auditorId; }
+    public void setAuditorId(Integer auditorId) { this.auditorId = auditorId; }
+    public String getPendingCategory()         { return pendingCategory; }
+    public void setPendingCategory(String pendingCategory) { this.pendingCategory = pendingCategory; }
+    public String getPendingTitle()            { return pendingTitle; }
+    public void setPendingTitle(String pendingTitle) { this.pendingTitle = pendingTitle; }
+    public String getPendingContent()          { return pendingContent; }
+    public void setPendingContent(String pendingContent) { this.pendingContent = pendingContent; }
+    public Integer getHasPending()             { return hasPending; }
+    public void setHasPending(Integer hasPending) { this.hasPending = hasPending; }
+    public Integer getLikeCount()              { return likeCount; }
+    public void setLikeCount(Integer likeCount) { this.likeCount = likeCount; }
+    public Boolean getLiked()                  { return liked; }
+    public void setLiked(Boolean liked)        { this.liked = liked; }
     public LocalDateTime getPublishedAt()      { return publishedAt; }
     public void setPublishedAt(LocalDateTime publishedAt) { this.publishedAt = publishedAt; }
     public LocalDateTime getCreatedAt()        { return createdAt; }

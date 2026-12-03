@@ -43,6 +43,13 @@ public class AuthController extends BaseController {
         // 3. 写 Session + 查角色
         HttpSession session = req.getSession(true);
         List<String> roleCodes = userService.getRoleCodesByUserId(user.getUserId());
+        List<SysRole> roleList = new java.util.ArrayList<SysRole>();
+        for (String code : roleCodes) {
+            SysRole role = new SysRole();
+            role.setRoleCode(code);
+            roleList.add(role);
+        }
+        user.setRoles(roleList);
         SessionUtil.putUser(session, user);
         session.setAttribute("LOGIN_ROLE", roleCodes.isEmpty() ? "" : roleCodes.get(0));
 

@@ -1,3 +1,4 @@
+<%@ page pageEncoding="UTF-8" %>
 <%-- 公共导航栏片段，被所有 JSP include 使用 --%>
 <nav class="navbar navbar-expand-lg navbar-dark" style="background:#1e3a5f">
     <div class="container-fluid">

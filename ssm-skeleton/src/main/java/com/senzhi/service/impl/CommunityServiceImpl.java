@@ -12,6 +12,7 @@ import com.senzhi.mapper.CommunityLikeMapper;
 import com.senzhi.mapper.CommunityPostMapper;
 import com.senzhi.mapper.CommunityReportMapper;
 import com.senzhi.service.CommunityService;
+import com.senzhi.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ public class CommunityServiceImpl implements CommunityService {
     @Autowired private CommunityCommentMapper commentMapper;
     @Autowired private CommunityLikeMapper likeMapper;
     @Autowired private CommunityReportMapper reportMapper;
+    @Autowired private NotificationService notificationService;
 
     // ---- 帖子 ----
 
@@ -53,17 +55,26 @@ public class CommunityServiceImpl implements CommunityService {
 
     @Override
     @Transactional
-    public void updatePost(Integer postId, Integer authorId, String title, String content) {
+    public void updatePost(Integer postId, Integer authorId, String category, String title, String content) {
         CommunityPost post = postMapper.selectById(postId);
         if (post == null) throw new BusinessException("帖子不存在");
         if (!post.getAuthorId().equals(authorId)) {
             throw new BusinessException("无权修改该帖子");
         }
-        if (!"DRAFT".equals(post.getStatus())) {
-            throw new BusinessException("仅草稿状态可修改");
+        if ("PUBLISHED".equals(post.getStatus())) {
+            post.setPendingCategory(category == null ? post.getCategory() : category);
+            post.setPendingTitle(title == null ? post.getTitle() : title);
+            post.setPendingContent(content == null ? post.getContent() : content);
+            post.setHasPending(1);
+            postMapper.update(post);
+            return;
         }
-        post.setTitle(title);
-        post.setContent(content);
+        if (!"DRAFT".equals(post.getStatus()) && !"REJECTED".equals(post.getStatus()) && !"PENDING".equals(post.getStatus())) {
+            throw new BusinessException("当前状态不允许修改");
+        }
+        if (category != null) post.setCategory(category);
+        if (title != null) post.setTitle(title);
+        if (content != null) post.setContent(content);
         postMapper.update(post);
     }
 
@@ -84,12 +95,36 @@ public class CommunityServiceImpl implements CommunityService {
     }
 
     @Override
-    public PageInfo<CommunityPost> listPosts(String category, String status, int pageNum, int pageSize) {
-        // 游客不传 status 时默认仅查已发布
-        String effectiveStatus = (status == null) ? "PUBLISHED" : status;
+    public PageInfo<CommunityPost> listPosts(String category, String status, String keyword, int pageNum, int pageSize) {
+        String title = (keyword == null || keyword.trim().isEmpty()) ? null : keyword.trim();
         PageHelper.startPage(pageNum, pageSize);
-        List<CommunityPost> list = postMapper.selectList(null, category, effectiveStatus, null);
+        List<CommunityPost> list;
+        if (status != null && "REVIEW".equals(status.trim())) {
+            list = postMapper.selectReview(title);
+        } else {
+            String effectiveStatus = (status == null || status.trim().isEmpty()) ? "PUBLISHED" : status.trim();
+            list = postMapper.selectList(null, category, effectiveStatus, title);
+        }
         return new PageInfo<>(list);
+    }
+
+    @Override
+    public PageInfo<CommunityPost> listMine(Integer authorId, String status, int pageNum, int pageSize) {
+        String effectiveStatus = (status == null || status.trim().isEmpty()) ? null : status.trim();
+        PageHelper.startPage(pageNum, pageSize);
+        List<CommunityPost> list = postMapper.selectList(authorId, null, effectiveStatus, null);
+        return new PageInfo<>(list);
+    }
+
+    @Override
+    public int countLikes(Integer postId) {
+        return likeMapper.count(postId, null);
+    }
+
+    @Override
+    public boolean hasLiked(Integer postId, Integer userId) {
+        if (userId == null) return false;
+        return likeMapper.count(postId, userId) > 0;
     }
 
     @Override
@@ -104,23 +139,39 @@ public class CommunityServiceImpl implements CommunityService {
     public void auditPost(Integer postId, Integer operatorId, Integer auditStatus, String auditComment) {
         CommunityPost post = postMapper.selectById(postId);
         if (post == null) throw new BusinessException("帖子不存在");
-        if (!"PENDING".equals(post.getStatus())) {
-            throw new BusinessException("仅待审核状态可审核");
-        }
         if (auditStatus == null) throw new BusinessException("审核结果不能为空");
+        boolean pendingEdit = post.getHasPending() != null && post.getHasPending() == 1;
+        boolean pendingNew = "PENDING".equals(post.getStatus());
+        if (!pendingEdit && !pendingNew) {
+            throw new BusinessException("当前没有待审核内容");
+        }
+        post.setAuditorId(operatorId);
+        post.setAuditComment(auditComment);
 
         if (auditStatus == 1) {
-            // 通过
-            post.setStatus("PUBLISHED");
-            post.setPublishedAt(LocalDateTime.now());
+            if (pendingEdit) {
+                postMapper.applyPending(post);
+            }
+            if (pendingNew) {
+                post.setStatus("PUBLISHED");
+                post.setPublishedAt(LocalDateTime.now());
+                postMapper.update(post);
+            }
         } else if (auditStatus == 2) {
-            // 驳回
-            post.setStatus("REJECTED");
+            if (pendingEdit) {
+                postMapper.clearPending(post);
+            }
+            if (pendingNew) {
+                post.setStatus("REJECTED");
+                postMapper.update(post);
+            }
+            String reason = (auditComment == null || auditComment.trim().isEmpty()) ? "未填写原因" : auditComment.trim();
+            notificationService.send(post.getAuthorId(),
+                    "你的帖子《" + post.getTitle() + "》未通过审核：" + reason,
+                    "POST", post.getPostId());
         } else {
             throw new BusinessException("未知审核结果: " + auditStatus);
         }
-        post.setAuditComment(auditComment);
-        postMapper.update(post);
     }
 
     @Override
@@ -142,6 +193,7 @@ public class CommunityServiceImpl implements CommunityService {
         CommunityPost post = postMapper.selectById(postId);
         if (post == null) throw new BusinessException("帖子不存在");
         post.setStatus("OFFLINE");
+        post.setAuditorId(operatorId);
         postMapper.update(post);
     }
 
@@ -251,5 +303,28 @@ public class CommunityServiceImpl implements CommunityService {
         report.setCreatedAt(LocalDateTime.now());
         reportMapper.insert(report);
         return report;
+    }
+
+    @Override
+    @Transactional
+    public void handleReport(Integer reportId, Integer handlerId, String handleResult, boolean offline) {
+        CommunityReport report = reportMapper.selectById(reportId);
+        if (report == null) throw new BusinessException("举报不存在");
+        if (handleResult == null || handleResult.trim().isEmpty()) {
+            throw new BusinessException("处理说明不能为空");
+        }
+        report.setStatus(1);
+        report.setHandlerId(handlerId);
+        report.setHandleResult(handleResult.trim());
+        report.setHandledAt(LocalDateTime.now());
+        reportMapper.update(report);
+        if (offline && "POST".equals(report.getTargetType())) {
+            offlinePost(report.getTargetId(), handlerId);
+        }
+    }
+
+    @Override
+    public List<CommunityReport> listReports(Integer status) {
+        return reportMapper.selectList(null, null, null, status);
     }
 }

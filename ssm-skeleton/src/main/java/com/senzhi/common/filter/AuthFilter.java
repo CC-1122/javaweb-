@@ -52,7 +52,13 @@ public class AuthFilter implements Filter {
             return;
         }
 
-        // 3) 鉴权
+        // 3) 游客可读：首页、已发布科普与社区
+        if ("GET".equalsIgnoreCase(request.getMethod()) && isPublicRead(path)) {
+            chain.doFilter(req, resp);
+            return;
+        }
+
+        // 4) 鉴权
         HttpSession session = request.getSession(false);
         SysUser user = SessionUtil.getUser(session);
 
@@ -75,6 +81,15 @@ public class AuthFilter implements Filter {
         }
 
         chain.doFilter(req, resp);
+    }
+
+    private boolean isPublicRead(String path) {
+        if ("/".equals(path) || "/index.jsp".equals(path)) return true;
+        if (path.startsWith("/api/home/")) return true;
+        if (path.startsWith("/page/community/list") || path.startsWith("/page/community/detail")) return true;
+        if ("/api/community/post/list".equals(path)) return true;
+        return path.matches("/api/community/post/\\d+")
+                || path.matches("/api/community/post/\\d+/comments");
     }
 
     private boolean isExcluded(String path) {

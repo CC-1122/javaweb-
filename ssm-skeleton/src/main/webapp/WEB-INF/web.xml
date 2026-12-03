@@ -81,6 +81,14 @@
     <tracking-mode>COOKIE</tracking-mode>
   </session-config>
 
+  <!-- 所有 JSP（含被 include 的导航片段）按 UTF-8 编译，避免中文导航乱码 -->
+  <jsp-config>
+    <jsp-property-group>
+      <url-pattern>*.jsp</url-pattern>
+      <page-encoding>UTF-8</page-encoding>
+    </jsp-property-group>
+  </jsp-config>
+
   <!-- 默认欢迎页 -->
   <welcome-file-list>
     <welcome-file>index.jsp</welcome-file>

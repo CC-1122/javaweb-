@@ -108,6 +108,7 @@
     <div class="wrap">
         <a class="back-btn" href="${pageContext.request.contextPath}/page/community/list">← 返回列表</a>
 
+        <script src="${pageContext.request.contextPath}/js/senzhi-escape.js"></script>
         <div id="postArea"><div class="loading">🔄 加载中...</div></div>
 
         <div class="comments-panel">
@@ -144,7 +145,7 @@ function getQuery(name) {
 }
 
 function catLabel(cat) {
-    var map = { BOTANY:'🌿 植物学', ZOOLOGY:'🐾 动物学', ECOLOGY:'🌍 生态学', QUESTION:'❓ 提问', DISCUSSION:'💡 讨论' };
+    var map = { SCIENCE:'科普', NOTE:'动态', IDENTIFY_REQUEST:'求证' };
     return map[cat] || cat || '';
 }
 
@@ -170,17 +171,18 @@ function renderPost(post) {
     var area = document.getElementById('postArea');
     area.innerHTML =
         '<div class="post-card">' +
-            '<div class="title">' + post.title + '</div>' +
+            '<div class="title">' + esc(post.title) + '</div>' +
             '<div class="meta">' +
                 '<span class="cat-tag">' + (post.category ? catLabel(post.category) : '全部') + '</span>' +
-                '<span>👤 ' + (post.authorName || '匿名') + '</span>' +
-                '<span>🕐 ' + (post.createTime||'-') + '</span>' +
+                '<span>👤 作者 ' + esc(post.authorId) + '</span>' +
+                '<span>🕐 ' + esc(post.createdAt || post.createTime || '-') + '</span>' +
             '</div>' +
-            '<div class="content">' + (post.content || '') + '</div>' +
+            '<div class="content">' + esc(post.content || '') + '</div>' +
             '<div class="like-row">' +
                 '<button class="like-btn ' + (post.liked ? 'liked' : '') + '" id="likeBtn" onclick="toggleLike()">' +
-                    (post.liked ? '❤️' : '🤍') + ' 点赞' +
+                    (post.liked ? '已赞' : '点赞') + ' ' + (post.likeCount || 0) +
                 '</button>' +
+                '<button class="like-btn" onclick="reportPost()">举报</button>' +
                 '<div class="stat-tags">' +
                     '<span>👁 ' + (post.viewCount||0) + '</span>' +
                     '<span>💬 ' + (post.commentCount||0) + '</span>' +
@@ -192,17 +194,31 @@ function renderPost(post) {
 
 function toggleLike() {
     if (!IS_LOGIN) { alert('请先登录'); return; }
-    fetch(ctx + '/api/community/post/' + POST_ID + '/like', { method:'POST' })
+    var btn = document.getElementById('likeBtn');
+    var liked = btn.classList.contains('liked');
+    fetch(ctx + '/api/community/post/' + POST_ID + '/like', { method: liked ? 'DELETE' : 'POST' })
         .then(r=>r.json())
         .then(d=>{
-            if (d.code === 0) {
-                var btn = document.getElementById('likeBtn');
-                btn.classList.toggle('liked');
-                var isLiked = btn.classList.contains('liked');
-                btn.innerHTML = (isLiked ? '❤️' : '🤍') + ' 点赞';
-            } else alert('操作失败');
+            if (d.code === 0) location.reload();
+            else alert(d.msg || '操作失败');
         })
         .catch(()=>alert('操作失败'));
+}
+
+function reportPost() {
+    if (!IS_LOGIN) { alert('请先登录'); return; }
+    var reason = prompt('请填写举报原因');
+    if (!reason) return;
+    var body = new URLSearchParams();
+    body.set('postId', POST_ID);
+    body.set('reason', reason);
+    fetch(ctx + '/api/community/post/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString()
+    }).then(function(r){ return r.json(); }).then(function(d){
+        alert(d.code === 0 ? '举报已提交' : (d.msg || '举报失败'));
+    });
 }
 
 function loadComments() {
@@ -228,7 +244,7 @@ function renderComments(comments) {
                 '<span class="cmt-author">👤 ' + (c.authorName||'匿名') + '</span>' +
                 '<span class="cmt-time">' + (c.createTime||'-') + '</span>' +
             '</div>' +
-            '<div class="cmt-content">' + (c.content||'') + '</div>' +
+            '<div class="cmt-content">' + esc(c.content||'') + '</div>' +
         '</div>';
     }).join('');
 }

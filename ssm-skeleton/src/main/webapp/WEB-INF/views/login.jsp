@@ -89,7 +89,14 @@
             .then(r => r.json())
             .then(d => {
                 if (d.code === 0) {
-                    window.location.href = '${pageContext.request.contextPath}/index.jsp';
+                    var roles = (d.data && d.data.roles) || [];
+                    var next = '${pageContext.request.contextPath}/index.jsp';
+                    for (var i = 0; i < roles.length; i++) {
+                        if (roles[i] === 'SUPER_ADMIN') {
+                            next = '${pageContext.request.contextPath}/page/overview';
+                        }
+                    }
+                    window.location.href = next;
                 } else {
                     err.textContent = d.msg;
                 }
