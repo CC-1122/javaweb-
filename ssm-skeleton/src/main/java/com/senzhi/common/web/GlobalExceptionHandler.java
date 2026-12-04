@@ -12,6 +12,11 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
 import javax.servlet.http.HttpServletRequest;
 import java.util.stream.Collectors;
@@ -56,6 +61,25 @@ public class GlobalExceptionHandler {
         return Result.badRequest("缺少必填参数: " + e.getParameterName());
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    @ResponseBody
+    public Result<?> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return Result.badRequest("参数 " + e.getName() + " 格式不正确");
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ResponseBody
+    public Result<?> handleUnreadable() {
+        return Result.badRequest("请求 JSON 格式不正确或字段类型不匹配");
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    @ResponseBody
+    @ResponseStatus(HttpStatus.METHOD_NOT_ALLOWED)
+    public Result<?> handleMethodNotAllowed(HttpRequestMethodNotSupportedException e) {
+        return Result.fail(405, "该接口不支持 " + e.getMethod() + " 请求");
+    }
+
     /** 404 */
     @ExceptionHandler(NoHandlerFoundException.class)
     @ResponseBody
@@ -66,6 +90,6 @@ public class GlobalExceptionHandler {
     @ResponseBody
     public Result<?> handleOther(Exception e, HttpServletRequest req) {
         log.error("未处理异常 [{} {}]", req.getMethod(), req.getRequestURI(), e);
-        return Result.fail(500, "服务器内部错误: " + e.getMessage());
+        return Result.fail(500, "服务器暂时无法处理该请求，请稍后重试");
     }
 }

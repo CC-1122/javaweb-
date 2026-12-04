@@ -7,6 +7,9 @@ import java.util.List;
 
 /** 单位 Mapper */
 public interface OrgOrganizationMapper {
+    List<OrgOrganization> selectAccessible(@Param("name") String name,
+                                           @Param("userId") Integer userId,
+                                           @Param("admin") boolean admin);
     List<OrgOrganization> selectList(@Param("name") String name,
                                      @Param("status") Integer status);
 

@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 
 /** 专家认证资料实体 —— 对应 expert_profile 表 */
 public class ExpertProfile {
+    private String realName;
+    private String username;
     private Integer expertId;
     private Integer userId;
     private String  fieldDirection;
@@ -16,6 +18,11 @@ public class ExpertProfile {
     private LocalDateTime createdAt;
 
     public ExpertProfile() {}
+
+    public String getRealName() { return realName; }
+    public void setRealName(String realName) { this.realName = realName; }
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
 
     public Integer getExpertId()              { return expertId; }
     public void setExpertId(Integer expertId) { this.expertId = expertId; }

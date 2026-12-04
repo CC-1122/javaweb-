@@ -12,6 +12,18 @@ public interface FieldTaskMapper {
                                @Param("executorId") Integer executorId,
                                @Param("status") String status);
 
+    /** 按单位过滤（项目归属单位），SQL 内完成，避免内存分页错乱 */
+    List<FieldTask> selectListByOrg(@Param("executorId") Integer executorId,
+                                    @Param("status") String status,
+                                    @Param("orgId") Integer orgId);
+
+    List<FieldTask> selectAccessibleList(@Param("orgId") Integer orgId,
+                                         @Param("executorId") Integer executorId,
+                                         @Param("status") String status,
+                                         @Param("userId") Integer userId,
+                                         @Param("orgManager") boolean orgManager,
+                                         @Param("admin") boolean admin);
+
     FieldTask selectById(@Param("taskId") Integer taskId);
 
     int insert(FieldTask entity);

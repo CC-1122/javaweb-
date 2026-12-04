@@ -24,7 +24,7 @@
             <if test="category != null and category != ''">AND category = #{category}</if>
             <if test="status != null and status != ''">AND status = #{status}</if>
             <if test="title != null and title != ''">
-                AND title LIKE CONCAT('%', #{title}, '%')
+                AND (title LIKE CONCAT('%', #{title}, '%') OR content LIKE CONCAT('%', #{title}, '%'))
             </if>
         </where>
         ORDER BY post_id DESC
@@ -58,6 +58,10 @@
     <delete id="deleteById">
         DELETE FROM community_post WHERE post_id = #{postId}
     </delete>
+
+    <update id="clearAuditComment">
+        UPDATE community_post SET audit_comment = NULL WHERE post_id = #{postId}
+    </update>
 
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM community_post

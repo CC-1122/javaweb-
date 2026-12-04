@@ -1,5 +1,6 @@
 package com.senzhi.entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.LocalDateTime;
 
 /** 专家问题实体 —— 对应 expert_question 表 */
@@ -18,7 +19,9 @@ public class ExpertQuestion {
 
     public ExpertQuestion() {}
 
+    @JsonProperty("qId")
     public Integer getQId()                    { return qId; }
+    @JsonProperty("qId")
     public void setQId(Integer qId)            { this.qId = qId; }
     public String getQuestionNo()              { return questionNo; }
     public void setQuestionNo(String questionNo) { this.questionNo = questionNo; }

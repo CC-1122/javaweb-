@@ -25,7 +25,16 @@ public interface TaskService {
     FieldTask getById(Integer taskId);
 
     /** 更新任务（仅 DRAFT 状态可修改） */
-    void update(FieldTask task);
+    void update(FieldTask task, Integer userId);
+
+    /** 校验任务可见范围；manage=true 时还要求本单位管理权限。 */
+    void checkTaskAccess(Integer taskId, Integer userId, boolean manage);
+
+    void deleteTask(Integer taskId, Integer userId);
+
+    /** 将任务列表限制在当前账号的数据范围内。 */
+    PageInfo<FieldTask> listForUser(Integer orgId, Integer executorId, String status,
+                                    int pageNum, int pageSize, Integer userId);
 
     // ==================== 状态流转 ====================
 
@@ -53,7 +62,7 @@ public interface TaskService {
     // ==================== 样点 / 样线 ====================
 
     /** 新增样点（Controller 已注入 taskId 等属性） */
-    FieldSurveySite addSite(FieldSurveySite site);
+    FieldSurveySite addSite(FieldSurveySite site, Integer userId);
 
     /** 查询任务下所有样点 */
     List<FieldSurveySite> listSites(Integer taskId);
@@ -64,7 +73,7 @@ public interface TaskService {
     // ==================== 导出 ====================
 
     /** 导出用任务列表（不分页） */
-    List<FieldTask> listForExport(Integer orgId, Integer executorId, String status);
+    List<FieldTask> listForExport(Integer orgId, Integer executorId, String status, Integer userId);
 
     /** 写出任务 CSV（UTF-8 BOM 由 Controller 写入） */
     void writeTaskCsv(OutputStream os, List<FieldTask> tasks);
@@ -76,13 +85,14 @@ public interface TaskService {
 
     /** 提交观察记录 */
     BizObservation submitObservation(Integer taskId, Integer userId, BigDecimal lng, BigDecimal lat,
-                                     Integer speciesId, String tentativeName, String description);
+                                     Integer speciesId, String tentativeName, String description,
+                                     Integer siteId, String locSource, BigDecimal locPrecision);
 
     /** 查看某任务的观察记录列表 */
     List<BizObservation> listObservationsByTask(Integer taskId);
 
     /** 导出用观察记录列表 */
-    List<BizObservation> listObservationsForExport(Integer taskId, Integer orgId);
+    List<BizObservation> listObservationsForExport(Integer taskId, Integer orgId, Integer userId);
 
     /** 写出观察记录 CSV */
     void writeObservationCsv(OutputStream os, List<BizObservation> obs);

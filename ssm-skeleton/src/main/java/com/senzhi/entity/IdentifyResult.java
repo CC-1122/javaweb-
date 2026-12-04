@@ -14,6 +14,11 @@ public class IdentifyResult {
     private String  annotJson;
     private String  source;
     private LocalDateTime createdAt;
+    private String reviewStatus;
+    private String reviewBackground;
+    private LocalDateTime reviewRequestedAt;
+    private String speciesName;
+    private String latinName;
 
     public IdentifyResult() {}
 
@@ -35,4 +40,14 @@ public class IdentifyResult {
     public void setSource(String source)      { this.source = source; }
     public LocalDateTime getCreatedAt()       { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public String getReviewStatus() { return reviewStatus; }
+    public void setReviewStatus(String reviewStatus) { this.reviewStatus = reviewStatus; }
+    public String getReviewBackground() { return reviewBackground; }
+    public void setReviewBackground(String reviewBackground) { this.reviewBackground = reviewBackground; }
+    public LocalDateTime getReviewRequestedAt() { return reviewRequestedAt; }
+    public void setReviewRequestedAt(LocalDateTime reviewRequestedAt) { this.reviewRequestedAt = reviewRequestedAt; }
+    public String getSpeciesName() { return speciesName; }
+    public void setSpeciesName(String speciesName) { this.speciesName = speciesName; }
+    public String getLatinName() { return latinName; }
+    public void setLatinName(String latinName) { this.latinName = latinName; }
 }

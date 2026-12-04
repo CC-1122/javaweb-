@@ -7,6 +7,9 @@ import java.util.List;
 
 /** 调查项目 Mapper */
 public interface FieldProjectMapper {
+    List<FieldProject> selectAccessible(@Param("orgId") Integer orgId,
+                                        @Param("userId") Integer userId,
+                                        @Param("admin") boolean admin);
     List<FieldProject> selectList(@Param("orgId") Integer orgId,
                                   @Param("leaderId") Integer leaderId,
                                   @Param("name") String name,

@@ -1,4 +1,4 @@
-﻿-- =====================================================================
+-- =====================================================================
 -- 森知野生动植物识别与知识服务平台  数据库建表脚本
 -- 数据库: MySQL 8.x   字符集: utf8mb4
 -- 连接账号密码: root / 123456  (按任务书统一要求)
@@ -107,13 +107,13 @@ CREATE TABLE taxon_node (
   parent_id    INT DEFAULT NULL,
   cn_name      VARCHAR(128) NOT NULL,
   latin_name   VARCHAR(128) DEFAULT NULL,
-  rank         VARCHAR(16)  NOT NULL COMMENT 'KINGDOM/PHYLUM/CLASS/ORDER/FAMILY/GENUS/SPECIES',
+  `rank`       VARCHAR(16)  NOT NULL COMMENT 'KINGDOM/PHYLUM/CLASS/ORDER/FAMILY/GENUS/SPECIES',
   category     VARCHAR(16)  NOT NULL COMMENT 'ANIMAL / PLANT',
   source       VARCHAR(255) DEFAULT NULL COMMENT '分类体系来源',
   sort_order   INT          NOT NULL DEFAULT 0,
   has_species  TINYINT      NOT NULL DEFAULT 0 COMMENT '是否为物种叶节点',
   INDEX idx_parent (parent_id),
-  INDEX idx_rank (rank)
+  INDEX idx_rank (`rank`)
 ) ENGINE=InnoDB COMMENT='生物分类节点';
 
 -- 物种档案
@@ -231,6 +231,9 @@ CREATE TABLE identify_result (
   annot_json    TEXT DEFAULT NULL COMMENT '计数目标框坐标等',
   source        VARCHAR(64) NOT NULL DEFAULT 'MOCK',
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  review_status VARCHAR(20) NOT NULL DEFAULT 'NOT_REQUESTED' COMMENT 'NOT_REQUESTED / PENDING / COMPLETED',
+  review_background TEXT DEFAULT NULL COMMENT '用户提交的复核背景',
+  review_requested_at DATETIME DEFAULT NULL,
   INDEX idx_task (task_id),
   INDEX idx_species (species_id)
 ) ENGINE=InnoDB COMMENT='识别结果';

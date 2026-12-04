@@ -72,7 +72,8 @@ public class SysUserServiceImpl implements SysUserService {
             throw new BusinessException("原密码错误");
         }
         user.setPasswordHash(bpe.encode(newPwd));
-        return userMapper.update(user) > 0;
+        // update 语句不包含 password_hash，需单独更新
+        return userMapper.updatePassword(userId, user.getPasswordHash()) > 0;
     }
 
     @Override

@@ -1,208 +1,237 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8"/>
-    <title>识图 - 上传识别</title>
-    <style>
-        * { margin:0; padding:0; box-sizing:border-box; }
-        body { font-family:'Microsoft YaHei',sans-serif; background:#f5f7fa; }
-        header { background:#1e3a5f; color:#fff; padding:14px 28px; display:flex; justify-content:space-between; align-items:center; }
-        header a { color:#fff; text-decoration:none; margin-right:18px; font-size:14px; }
-        .wrap { max-width:900px; margin:30px auto; padding:0 20px; }
-
-        .panel { background:#fff; border-radius:10px; padding:26px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-bottom:20px; }
-        .panel h2 { font-size:17px; color:#1e3a5f; margin-bottom:18px; padding-bottom:10px; border-bottom:1px solid #eee; }
-
-        .tabs { display:flex; gap:6px; margin-bottom:18px; }
-        .tabs button { padding:8px 16px; border:1px solid #ddd; background:#fff; border-radius:5px; cursor:pointer; font-size:13px; }
-        .tabs button.active { background:#2e7d32; color:#fff; border-color:#2e7d32; }
-
-        .upload-area {
-            border:2px dashed #bbb; border-radius:8px; padding:50px; text-align:center;
-            cursor:pointer; transition:border .2s, background .2s;
-        }
-        .upload-area:hover { border-color:#2e7d32; background:#f1f8e9; }
-        .upload-area.has-file { border-style:solid; border-color:#2e7d32; background:#f1f8e9; }
-        .upload-area input { display:none; }
-        .upload-area .icon { font-size:42px; margin-bottom:10px; }
-        .upload-area p { color:#666; font-size:14px; }
-
-        .btn-submit { width:100%; padding:12px; background:#2e7d32; color:#fff; border:none; border-radius:5px; font-size:15px; cursor:pointer; margin-top:16px; }
-        .btn-submit:disabled { background:#bbb; cursor:not-allowed; }
-
-        .result-list { margin-top:20px; }
-        .result-item { display:flex; align-items:center; padding:12px; border:1px solid #eee; border-radius:6px; margin-bottom:8px; }
-        .result-item .rank { width:40px; font-weight:700; color:#2e7d32; }
-        .result-item .info { flex:1; }
-        .result-item .sp-name { font-weight:600; }
-        .result-item .score { color:#666; font-size:12px; }
-        .result-item .actions button { margin-left:6px; padding:5px 10px; font-size:12px; border:1px solid #ddd; border-radius:4px; cursor:pointer; background:#fff; }
-        .result-item .actions button.primary { background:#2e7d32; color:#fff; border-color:#2e7d32; }
-
-        .note { color:#888; font-size:12px; margin-top:10px; }
-        .loading { text-align:center; color:#2e7d32; padding:20px; }
-    </style>
-</head>
+<head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>识图知音 - 森知平台</title></head>
 <body>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a style="font-weight:700;color:#a5d6a7">📷 识图</a>
-            <a href="#">🎵 知音</a>
-        </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
-
-    <div class="wrap">
-        <% if (u == null) { %>
-            <div class="panel"><div style="text-align:center;color:#d32f2f;padding:20px">请先 <a href="${pageContext.request.contextPath}/page/login">登录</a></div></div>
-        <% } else { %>
-
-        <div class="panel">
-            <h2>选择识别任务类型</h2>
-            <div class="tabs">
-                <button data-type="PLANT" class="active">🌿 植物识别</button>
-                <button data-type="ANIMAL">🐾 动物识别</button>
-                <button data-type="INDIVIDUAL">👤 个体比对</button>
-                <button data-type="DRONE_COUNT">🛩️ 无人机计数</button>
-                <button data-type="BIRD_VOICE" style="display:none">🎵 鸟类知音</button>
-            </div>
-
-            <div class="upload-area" id="drop">
-                <input type="file" id="fileInput" accept="image/*,audio/*"/>
-                <div class="icon">📷</div>
-                <p>点击或拖拽文件到此处上传</p>
-                <p style="font-size:12px;color:#aaa">支持 JPG/PNG/WAV/MP3，最大 50MB</p>
-            </div>
-
-            <button class="btn-submit" id="submitBtn" disabled>开始识别</button>
-            <p class="note">📌 本平台识别结果为<b>模拟结果（MOCK）</b>，用于演示完整流程。</p>
-        </div>
-
-        <div class="panel" id="resultPanel" style="display:none">
-            <h2>识别结果</h2>
-            <div id="loadingArea" class="loading" style="display:none">🔄 识别中...</div>
-            <div id="resultList" class="result-list"></div>
-        </div>
-
-        <% } %>
+<%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<main id="mainContent" class="app-main page-shell">
+    <div class="page-heading">
+        <div><span class="eyebrow">MULTIMODAL IDENTIFICATION</span><h1>识图知音</h1><p>上传真实文件并保存任务，识别、观察和专家结论分别留痕。</p></div>
+        <div class="heading-actions"><a class="btn-app secondary" href="${pageContext.request.contextPath}/page/identify/list"><i data-lucide="history"></i>识别历史</a></div>
     </div>
+    <div class="identify-layout">
+        <section class="identify-form">
+            <h2>1. 选择任务与媒体</h2>
+            <div class="task-types" role="tablist" aria-label="识别任务类型">
+                <button class="task-type" data-type="PLANT" type="button"><i data-lucide="leaf"></i>植物识别</button>
+                <button class="task-type active" data-type="ANIMAL" type="button"><i data-lucide="paw-print"></i>动物识别</button>
+                <button class="task-type" data-type="INDIVIDUAL" type="button"><i data-lucide="scan-face"></i>个体比对</button>
+                <button class="task-type" data-type="DRONE_COUNT" type="button"><i data-lucide="plane"></i>目标计数</button>
+                <button class="task-type" data-type="BIRD_VOICE" type="button"><i data-lucide="audio-lines"></i>声音辨识</button>
+            </div>
+            <div class="upload-zone" id="uploadZone" role="button" tabindex="0" aria-label="选择或拖拽上传文件">
+                <input id="fileInput" type="file" accept="image/jpeg,image/png,image/gif,image/bmp"/>
+                <div id="uploadContent">
+                    <span class="upload-icon"><i data-lucide="upload-cloud"></i></span>
+                    <h3>点击选择或拖拽文件到这里</h3>
+                    <p id="uploadHint">JPG、PNG、GIF、BMP，单个文件不超过 50MB</p>
+                </div>
+            </div>
+            <div class="upload-file-row" id="fileMeta" hidden><span id="fileName"></span><button class="btn btn-sm btn-link" type="button" id="clearFile">重新选择</button></div>
+            <button class="btn-app identify-submit" id="submitButton" type="button" disabled><i data-lucide="scan-search"></i><span>2. 上传并开始识别</span></button>
+            <div class="field-error" id="uploadError" role="alert"></div>
+            <div class="notice-box"><i data-lucide="info"></i><span>当前调用模式为 <strong>MOCK 模拟接口</strong>。结果用于课程流程验证，不代表真实模型结论；上传识别本身不会新增物种样本。</span></div>
+        </section>
+        <section class="identify-results" aria-live="polite">
+            <h2>识别结果</h2>
+            <div id="resultBox"><div class="result-placeholder"><div><i data-lucide="scan-line"></i><p>完成上传后，候选物种和分值将在这里显示</p></div></div></div>
+        </section>
+    </div>
+</main>
+
+<div class="app-modal-mask" id="reviewModal">
+    <form class="app-modal" id="reviewForm">
+        <div class="app-modal-head"><h2>申请专家复核</h2><button type="button" data-close="reviewModal" aria-label="关闭"><i data-lucide="x"></i></button></div>
+        <div class="app-modal-body">
+            <input type="hidden" id="reviewResultId"/>
+            <div class="notice-box info"><i data-lucide="badge-check"></i><span>专家结论将单独保存，不覆盖机器候选和置信度。</span></div>
+            <div class="field" style="margin-top:16px"><label for="reviewBackground">观察背景</label><textarea id="reviewBackground" maxlength="2000" placeholder="请补充观察时间、生境、关键特征或不放心之处"></textarea></div>
+            <div class="field-error" id="reviewError"></div>
+            <button class="btn-app" type="submit"><i data-lucide="send"></i>提交复核申请</button>
+        </div>
+    </form>
+</div>
+
+<div class="app-modal-mask" id="observationModal">
+    <form class="app-modal" id="observationForm">
+        <div class="app-modal-head"><h2>保存为观察记录</h2><button type="button" data-close="observationModal" aria-label="关闭"><i data-lucide="x"></i></button></div>
+        <div class="app-modal-body">
+            <input type="hidden" id="observationResultId"/><input type="hidden" id="locSource" value="MANUAL"/>
+            <div class="row g-3">
+                <div class="col-md-6"><div class="field"><label for="obsDate">观察日期</label><input id="obsDate" type="date" required/></div></div>
+                <div class="col-md-6"><div class="field"><label>位置坐标系</label><input value="WGS84 十进制度" readonly/></div></div>
+                <div class="col-md-6"><div class="field"><label for="obsLng">经度 longitude</label><input id="obsLng" type="number" min="-180" max="180" step="0.000001" required placeholder="-180 至 180"/></div></div>
+                <div class="col-md-6"><div class="field"><label for="obsLat">纬度 latitude</label><input id="obsLat" type="number" min="-90" max="90" step="0.000001" required placeholder="-90 至 90"/></div></div>
+            </div>
+            <button class="btn-app secondary" id="gpsButton" type="button"><i data-lucide="locate-fixed"></i>使用当前 GPS</button>
+            <span class="field-hint" id="gpsStatus">也可手工填写位置，保存来源为手工输入。</span>
+            <input type="hidden" id="locPrecision"/>
+            <div class="field" style="margin-top:16px"><label for="obsHabitat">生境</label><input id="obsHabitat" maxlength="120" placeholder="例如：城市公园、阔叶林缘"/></div>
+            <div class="field"><label for="obsDescription">观察说明</label><textarea id="obsDescription" maxlength="2000" placeholder="数量、行为、形态特征及其他补充"></textarea></div>
+            <div class="notice-box"><i data-lucide="images"></i><span>保存观察时，本次媒体会关联为可追溯样本；同一附件不会重复计数。</span></div>
+            <div class="field-error" id="observationError"></div>
+            <button class="btn-app" type="submit"><i data-lucide="save"></i>保存观察与样本</button>
+        </div>
+    </form>
+</div>
 
 <script>
-var ctx = '${pageContext.request.contextPath}';
-var subType = 'PLANT';
-var fileId = null;
+document.addEventListener('DOMContentLoaded', function () {
+    var ctx = window.APP_CONTEXT || '';
+    var subType = 'ANIMAL', selectedFile = null, previewUrl = null, currentData = null, converted = {};
+    var imageExtensions = ['jpg','jpeg','png','gif','bmp'], audioExtensions = ['wav','mp3','ogg'];
+    var uploadZone = document.getElementById('uploadZone'), fileInput = document.getElementById('fileInput');
+    var queryType = new URLSearchParams(location.search).get('type');
+    if (['PLANT','ANIMAL','INDIVIDUAL','DRONE_COUNT','BIRD_VOICE'].indexOf(queryType) >= 0) subType = queryType;
 
-document.querySelectorAll('.tabs button').forEach(function(b){
-    b.onclick = function(){
-        document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));
-        b.classList.add('active');
-        subType = b.dataset.type;
-    };
-});
-
-// 拖放 + 点击
-var drop = document.getElementById('drop');
-drop.onclick = function(){ document.getElementById('fileInput').click(); };
-document.getElementById('fileInput').onchange = function(e){
-    if (e.target.files.length) handleFile(e.target.files[0]);
-};
-drop.ondragover = function(e){ e.preventDefault(); drop.classList.add('has-file'); };
-drop.ondragleave = function(){ drop.classList.remove('has-file'); };
-drop.ondrop = function(e){ e.preventDefault(); drop.classList.remove('has-file'); if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]); };
-
-function handleFile(file) {
-    var isAudio = subType === 'BIRD_VOICE' || file.type.startsWith('audio/');
-    var mediaType = isAudio ? 'AUDIO' : 'IMAGE';
-    // 1) 先上传文件
-    var fd = new FormData();
-    fd.append('file', file);
-    drop.innerHTML = '<div class="loading">上传中...</div>';
-    fetch(ctx + '/api/file/upload', { method:'POST', body:fd })
-        .then(r => r.json())
-        .then(d => {
-            if (d.code === 0) {
-                fileId = d.data;
-                drop.innerHTML = '<div class="icon">✅</div><p>已选择: ' + file.name + '</p>';
-                drop.classList.add('has-file');
-                document.getElementById('submitBtn').disabled = false;
-            } else {
-                drop.innerHTML = '<div class="icon">❌</div><p>上传失败: ' + d.msg + '</p>';
+    function iconRefresh() { if (window.lucide) window.lucide.createIcons(); }
+    function isAudio() { return subType === 'BIRD_VOICE'; }
+    function extension(name) { var i = name.lastIndexOf('.'); return i < 0 ? '' : name.substring(i + 1).toLowerCase(); }
+    function bytes(size) { return size > 1048576 ? (size / 1048576).toFixed(1) + ' MB' : Math.ceil(size / 1024) + ' KB'; }
+    function setType(type) {
+        subType = type;
+        document.querySelectorAll('.task-type').forEach(function (b) { b.classList.toggle('active', b.dataset.type === type); });
+        fileInput.accept = isAudio() ? 'audio/wav,audio/mpeg,audio/ogg,.wav,.mp3,.ogg' : 'image/jpeg,image/png,image/gif,image/bmp';
+        document.getElementById('uploadHint').textContent = isAudio() ? 'WAV、MP3、OGG，可试听，单个文件不超过 50MB' : 'JPG、PNG、GIF、BMP，单个文件不超过 50MB';
+        clearSelection();
+    }
+    function clearSelection() {
+        selectedFile = null; currentData = null; fileInput.value = '';
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+        document.getElementById('fileMeta').hidden = true;
+        document.getElementById('submitButton').disabled = true;
+        document.getElementById('uploadError').textContent = '';
+        document.getElementById('uploadContent').innerHTML = '<span class="upload-icon"><i data-lucide="upload-cloud"></i></span><h3>点击选择或拖拽文件到这里</h3><p>' + document.getElementById('uploadHint').textContent + '</p>';
+        document.getElementById('resultBox').innerHTML = '<div class="result-placeholder"><div><i data-lucide="scan-line"></i><p>完成上传后，候选物种和分值将在这里显示</p></div></div>';
+        iconRefresh();
+    }
+    function chooseFile(file) {
+        if (!file) return;
+        var allowed = isAudio() ? audioExtensions : imageExtensions;
+        var error = document.getElementById('uploadError');
+        if (allowed.indexOf(extension(file.name)) < 0) { error.textContent = '文件格式与当前任务不匹配'; return; }
+        if (file.size <= 0 || file.size > 50 * 1024 * 1024) { error.textContent = '文件不能为空且不能超过 50MB'; return; }
+        selectedFile = file; error.textContent = '';
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(file);
+        var content = document.getElementById('uploadContent'); content.innerHTML = '';
+        if (isAudio()) {
+            var audio = document.createElement('audio'); audio.controls = true; audio.src = previewUrl; audio.className = 'upload-preview'; content.appendChild(audio);
+        } else {
+            var img = document.createElement('img'); img.src = previewUrl; img.alt = '待识别图片预览'; img.className = 'upload-preview'; content.appendChild(img);
+        }
+        document.getElementById('fileName').textContent = file.name + ' · ' + bytes(file.size);
+        document.getElementById('fileMeta').hidden = false;
+        document.getElementById('submitButton').disabled = false;
+    }
+    function uploadAndIdentify() {
+        if (!selectedFile) return;
+        var button = document.getElementById('submitButton'), error = document.getElementById('uploadError');
+        button.disabled = true; button.querySelector('span').textContent = '正在上传文件...'; error.textContent = '';
+        document.getElementById('resultBox').innerHTML = '<div class="loading-state"><i data-lucide="loader-circle"></i> 正在保存媒体并执行模拟识别...</div>'; iconRefresh();
+        var data = new FormData(); data.append('file', selectedFile); data.append('bizType', 'IDENTIFY');
+        fetch(ctx + '/api/file/upload', { method: 'POST', body: data, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.json(); }).then(function (result) {
+                if (result.code !== 0) throw new Error(result.msg || '文件上传失败');
+                button.querySelector('span').textContent = '正在识别...';
+                return Senzhi.api('/api/identify/submit', { method: 'POST', data: { mediaType: isAudio() ? 'AUDIO' : 'IMAGE', subType: subType, fileId: result.data } });
+            }).then(function (data) {
+                currentData = data; renderResults(data); Senzhi.toast('识别任务已完成');
+            }).catch(function (e) {
+                error.textContent = e.message;
+                document.getElementById('resultBox').innerHTML = '<div class="notice-box error"><i data-lucide="circle-alert"></i><span></span></div>';
+                document.querySelector('#resultBox .notice-box span').textContent = e.message; iconRefresh();
+            }).finally(function () { button.disabled = false; button.querySelector('span').textContent = '重新识别'; });
+    }
+    function renderResults(data) {
+        var box = document.getElementById('resultBox'); box.innerHTML = '';
+        var note = document.createElement('div'); note.className = 'notice-box'; note.textContent = data.note || '模拟结果';
+        var taskInfo = document.createElement('p'); taskInfo.className = 'text-muted'; taskInfo.textContent = '任务 #' + data.task.taskId + ' · ' + Senzhi.dateText(data.task.finishedAt || data.task.createdAt);
+        box.appendChild(note); box.appendChild(taskInfo);
+        (data.results || []).forEach(function (result) {
+            var item = document.createElement('article'); item.className = 'candidate';
+            var top = document.createElement('div'); top.className = 'candidate-top';
+            var rank = document.createElement('span'); rank.className = 'candidate-rank'; rank.textContent = result.rankNum;
+            var name = document.createElement('div'); name.className = 'candidate-name';
+            var h3 = document.createElement('h3'); h3.textContent = result.speciesName || ('物种 #' + result.speciesId);
+            var latin = document.createElement('span'); latin.className = 'latin'; latin.textContent = result.latinName || '';
+            name.appendChild(h3); name.appendChild(latin);
+            var score = document.createElement('strong'); score.textContent = (Number(result.score || 0) * 100).toFixed(1) + '%';
+            top.appendChild(rank); top.appendChild(name); top.appendChild(score); item.appendChild(top);
+            var track = document.createElement('div'); track.className = 'score-track';
+            var fill = document.createElement('span'); fill.style.width = Math.min(100, Number(result.score || 0) * 100) + '%'; track.appendChild(fill); item.appendChild(track);
+            if (subType === 'DRONE_COUNT') {
+                var count = document.createElement('div'); count.className = 'drone-count'; count.innerHTML = '<strong></strong>模拟目标计数（坐标框数据已保存）'; count.querySelector('strong').textContent = result.individualId || '0'; item.appendChild(count);
             }
-        })
-        .catch(e => {
-            // file/upload 接口可能未实现，使用 mock：直接用 1 作为 fileId
-            fileId = 1;
-            drop.innerHTML = '<div class="icon">✅</div><p>已选择(Mock): ' + file.name + '</p>';
-            drop.classList.add('has-file');
-            document.getElementById('submitBtn').disabled = false;
+            var status = document.createElement('span'); status.className = 'status-pill ' + (result.reviewStatus === 'PENDING' ? 'pending' : '');
+            status.textContent = result.reviewStatus === 'COMPLETED' ? '专家已复核' : result.reviewStatus === 'PENDING' ? '等待专家复核' : '机器建议 · MOCK';
+            item.appendChild(status);
+            var actions = document.createElement('div'); actions.className = 'candidate-actions';
+            if (result.speciesId) {
+                var detail = document.createElement('a'); detail.className = 'btn-app secondary'; detail.href = ctx + '/page/species/detail?speciesId=' + result.speciesId; detail.textContent = '查看物种档案'; actions.appendChild(detail);
+            }
+            var convert = document.createElement('button'); convert.type = 'button'; convert.className = 'btn-app'; convert.textContent = converted[result.resultId] ? '已保存观察' : '转为观察记录'; convert.disabled = !!converted[result.resultId];
+            convert.addEventListener('click', function () { openObservation(result.resultId); }); actions.appendChild(convert);
+            var review = document.createElement('button'); review.type = 'button'; review.className = 'btn-app secondary'; review.textContent = result.reviewStatus === 'PENDING' ? '复核申请已提交' : result.reviewStatus === 'COMPLETED' ? '查看复核状态' : '请专家复核'; review.disabled = result.reviewStatus !== 'NOT_REQUESTED';
+            review.addEventListener('click', function () { openReview(result.resultId); }); actions.appendChild(review);
+            item.appendChild(actions); box.appendChild(item);
         });
-}
+    }
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function openReview(id) { document.getElementById('reviewResultId').value = id; document.getElementById('reviewError').textContent = ''; openModal('reviewModal'); }
+    function openObservation(id) {
+        document.getElementById('observationResultId').value = id;
+        document.getElementById('obsDate').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('observationError').textContent = ''; openModal('observationModal');
+    }
 
-document.getElementById('submitBtn').onclick = function(){
-    if (!fileId) return;
-    document.getElementById('resultPanel').style.display = 'block';
-    document.getElementById('loadingArea').style.display = 'block';
-    document.getElementById('resultList').innerHTML = '';
-    fetch(ctx + '/api/identify/submit', {
-        method: 'POST',
-        headers: { 'Content-Type':'application/x-www-form-urlencoded' },
-        body: 'mediaType=' + (subType==='BIRD_VOICE'?'AUDIO':'IMAGE')
-            + '&subType=' + subType
-            + '&fileId=' + fileId
-    })
-    .then(r => r.json())
-    .then(d => {
-        document.getElementById('loadingArea').style.display = 'none';
-        if (d.code !== 0) { document.getElementById('resultList').innerHTML = '<div class="loading" style="color:#d32f2f">❌ ' + d.msg + '</div>'; return; }
-        renderResults(d.data.results);
-    })
-    .catch(e => {
-        document.getElementById('loadingArea').style.display = 'none';
-        document.getElementById('resultList').innerHTML = '<div class="loading" style="color:#d32f2f">❌ 请求失败: ' + e.message + '</div>';
+    document.querySelectorAll('.task-type').forEach(function (b) { b.addEventListener('click', function () { setType(b.dataset.type); }); });
+    uploadZone.addEventListener('click', function () { fileInput.click(); });
+    uploadZone.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+    fileInput.addEventListener('change', function () { chooseFile(fileInput.files[0]); });
+    uploadZone.addEventListener('dragover', function (e) { e.preventDefault(); uploadZone.classList.add('dragging'); });
+    uploadZone.addEventListener('dragleave', function () { uploadZone.classList.remove('dragging'); });
+    uploadZone.addEventListener('drop', function (e) { e.preventDefault(); uploadZone.classList.remove('dragging'); chooseFile(e.dataTransfer.files[0]); });
+    document.getElementById('clearFile').addEventListener('click', function (e) { e.stopPropagation(); clearSelection(); });
+    document.getElementById('submitButton').addEventListener('click', uploadAndIdentify);
+    document.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { closeModal(b.dataset.close); }); });
+    document.querySelectorAll('.app-modal-mask').forEach(function (mask) { mask.addEventListener('click', function (e) { if (e.target === mask) closeModal(mask.id); }); });
+
+    document.getElementById('reviewForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var id = document.getElementById('reviewResultId').value;
+        Senzhi.api('/api/identify/result/' + id + '/request-verification', { method: 'POST', data: { background: document.getElementById('reviewBackground').value } })
+            .then(function () {
+                closeModal('reviewModal'); Senzhi.toast('复核申请已提交');
+                (currentData.results || []).forEach(function (r) { if (String(r.resultId) === String(id)) r.reviewStatus = 'PENDING'; }); renderResults(currentData);
+            }).catch(function (e2) { document.getElementById('reviewError').textContent = e2.message; });
     });
-};
-
-function renderResults(results) {
-    var box = document.getElementById('resultList');
-    box.innerHTML = (results||[]).map(function(r){
-        return '<div class="result-item">' +
-            '<div class="rank">#' + r.rankNum + '</div>' +
-            '<div class="info">' +
-                '<div class="sp-name">物种ID: ' + (r.speciesId||'-') + '</div>' +
-                '<div class="score">置信度: ' + (r.score*100).toFixed(1) + '% | ' + (r.source||'') + '</div>' +
-            '</div>' +
-            '<div class="actions">' +
-                '<button class="primary" onclick="convertToObs(' + r.resultId + ')">转为观察记录</button>' +
-                '<button onclick="alert(\'申请专家复核\')">请专家复核</button>' +
-            '</div>' +
-        '</div>';
-    }).join('');
-}
-
-function convertToObs(resultId) {
-    var lng = prompt('经度 (如 116.3456)', '116.3456');
-    if (!lng) return;
-    var lat = prompt('纬度 (如 40.0123)', '40.0123');
-    if (!lat) return;
-    fetch(ctx + '/api/identify/convert-observation', {
-        method:'POST',
-        headers:{'Content-Type':'application/x-www-form-urlencoded'},
-        body:'resultId='+resultId+'&obsDate='+new Date().toISOString().slice(0,10)+'&lng='+lng+'&lat='+lat
-    }).then(r=>r.json()).then(d=>{
-        if (d.code===0) alert('✅ 观察记录已创建 (ID='+d.data+')');
-        else alert('❌ ' + d.msg);
+    document.getElementById('gpsButton').addEventListener('click', function () {
+        var status = document.getElementById('gpsStatus');
+        if (!navigator.geolocation) { status.textContent = '当前环境不支持定位，请手工输入'; return; }
+        status.textContent = '正在请求设备定位...';
+        navigator.geolocation.getCurrentPosition(function (position) {
+            document.getElementById('obsLng').value = position.coords.longitude.toFixed(6);
+            document.getElementById('obsLat').value = position.coords.latitude.toFixed(6);
+            document.getElementById('locPrecision').value = position.coords.accuracy || '';
+            document.getElementById('locSource').value = 'GPS';
+            status.textContent = 'GPS 定位成功，精度约 ' + Math.round(position.coords.accuracy || 0) + ' 米';
+        }, function (error) { status.textContent = '定位失败：' + error.message + '。可保留草稿并手工输入。'; }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
     });
-}
+    document.getElementById('observationForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var id = document.getElementById('observationResultId').value;
+        var data = { resultId: id, obsDate: document.getElementById('obsDate').value, lng: document.getElementById('obsLng').value, lat: document.getElementById('obsLat').value,
+            habitat: document.getElementById('obsHabitat').value, description: document.getElementById('obsDescription').value,
+            locSource: document.getElementById('locSource').value, locPrecision: document.getElementById('locPrecision').value };
+        Senzhi.api('/api/identify/convert-observation', { method: 'POST', data: data }).then(function (obsId) {
+            converted[id] = obsId; closeModal('observationModal'); Senzhi.toast('观察记录与媒体样本已保存'); renderResults(currentData);
+        }).catch(function (e2) { document.getElementById('observationError').textContent = e2.message; });
+    });
+    setType(subType);
+});
 </script>
 </body>
 </html>

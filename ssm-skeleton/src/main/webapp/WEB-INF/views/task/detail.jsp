@@ -1,271 +1,119 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8"/>
-    <title>任务详情</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
-    <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        header {
-            background:#1e3a5f; color:#fff; padding:14px 28px;
-            display:flex; justify-content:space-between; align-items:center;
-        }
-        header a { color:#fff; text-decoration:none; margin-right:18px; font-size:14px; }
-        .container-main { background:#fff; border-radius:10px; padding:28px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:20px; }
-        .back-btn { display:inline-flex; align-items:center; color:#1e3a5f; text-decoration:none; font-size:13px; margin-bottom:16px; }
-        .back-btn:hover { color:#2e7d32; }
-
-        .status-badge { font-size:12px; padding:4px 12px; border-radius:14px; font-weight:500; }
-        .status-TODO { background:#e2e3e5; color:#383d41; }
-        .status-IN_PROGRESS { background:#cce5ff; color:#004085; }
-        .status-DONE { background:#d4edda; color:#155724; }
-        .status-CANCELLED { background:#f8d7da; color:#721c24; }
-
-        .detail-grid {
-            display:grid; grid-template-columns:1fr 1fr; gap:14px 24px;
-            background:#f8fafb; border-radius:8px; padding:18px 22px; margin-bottom:20px;
-        }
-        .detail-grid .field { font-size:13px; color:#555; }
-        .detail-grid .field .label { color:#888; font-size:12px; margin-bottom:4px; display:block; }
-        .detail-grid .field .value { font-weight:500; color:#1e3a5f; }
-        .full-width { grid-column:1/-1; }
-
-        .section-title {
-            font-size:15px; font-weight:600; color:#1e3a5f; margin:24px 0 14px;
-            padding-bottom:8px; border-bottom:1px solid #eef2f6;
-        }
-        .desc-block {
-            background:#fff; border:1px solid #eef2f6; border-radius:8px;
-            padding:16px 20px; line-height:1.8; color:#444; font-size:14px;
-            white-space:pre-wrap; word-break:break-word;
-        }
-
-        /* 参与人员 */
-        .member-list { display:flex; flex-wrap:wrap; gap:10px; }
-        .member-chip {
-            background:#f0f7ff; color:#1e3a5f; border:1px solid #cce0f5;
-            padding:6px 14px; border-radius:16px; font-size:13px;
-        }
-        .member-chip.leader { background:#e8f5e9; border-color:#a5d6a7; color:#2e7d32; }
-
-        /* 观察列表 */
-        .observe-item {
-            border:1px solid #e8ecf0; border-radius:8px; padding:16px 18px;
-            margin-bottom:12px; background:#fff;
-        }
-        .observe-head {
-            display:flex; align-items:center; gap:10px; margin-bottom:8px;
-            font-size:12px; color:#666;
-        }
-        .observe-head .observer { font-weight:600; color:#1e3a5f; }
-        .observe-head .coord { background:#f0f7ff; padding:2px 8px; border-radius:8px; color:#0d6efd; font-size:11px; }
-        .observe-head .time { margin-left:auto; color:#999; }
-        .observe-body { font-size:14px; color:#333; line-height:1.7; }
-        .observe-body .species-tag {
-            display:inline-block; background:#e8f5e9; color:#2e7d32;
-            padding:2px 10px; border-radius:10px; font-size:12px; font-weight:500; margin-right:8px;
-        }
-
-        /* 提交观察表单 */
-        .observe-form {
-            background:#f6fbf6; border:1px solid #d4e6d4; border-radius:8px; padding:20px;
-        }
-        .empty { text-align:center; color:#999; padding:50px 20px; font-size:13px; }
-        .section-meta { font-size:12px; color:#888; margin-left:8px; font-weight:400; }
-    </style>
-</head>
+<head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><link rel="stylesheet" href="${pageContext.request.contextPath}/static/vendor/leaflet/leaflet.css"/><script src="${pageContext.request.contextPath}/static/vendor/leaflet/leaflet.js"></script><%@ include file="/WEB-INF/views/common/map-config.jspf" %><title>任务详情 - 森知平台</title></head>
 <body>
-<header>
-    <div>
-        <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-        <a style="font-weight:700;color:#a5d6a7">📋 野外任务</a>
-    </div>
-    <div>
-        <% Object u = session.getAttribute("LOGIN_USER"); %>
-        <% if (u != null) { %>
-            👤 ${sessionScope.LOGIN_USER.realName}
-            <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-        <% } else { %>
-            <a href="${pageContext.request.contextPath}/page/login">登录</a>
-        <% } %>
-    </div>
-</header>
-
-<div class="container" style="max-width:960px;margin:20px auto;padding:0 16px;">
-    <a class="back-btn" onclick="history.back()" href="javascript:void(0)">← 返回任务列表</a>
-
-    <div class="container-main">
-        <div id="taskBox"><div class="empty">加载中...</div></div>
-
-        <!-- 参与人员 -->
-        <div id="memberArea"></div>
-
-        <!-- 观察列表 -->
-        <div id="observeArea"></div>
-
-        <!-- 提交观察表单 -->
-        <div id="submitArea"></div>
-    </div>
-</div>
-
+<%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<main id="mainContent" class="app-main page-shell">
+    <a class="btn-app secondary" href="${pageContext.request.contextPath}/page/task/list" style="margin-bottom:18px"><i data-lucide="arrow-left"></i>返回任务列表</a>
+    <div id="taskDetail"><div class="loading-state">正在读取任务、计划和成果...</div></div>
+</main>
 <script>
-var ctx = '${pageContext.request.contextPath}';
-var params = new URLSearchParams(location.search);
-var taskId = params.get('taskId');
-var isLoggedIn = <%= session.getAttribute("LOGIN_USER") != null %>;
+document.addEventListener('DOMContentLoaded',function(){
+    var ctx=window.APP_CONTEXT||'',taskId=new URLSearchParams(location.search).get('taskId'),task=null,sites=[],observations=[],area=null,siteMap=null,draftMarker=null;
+    var currentUser=Number('${sessionScope.LOGIN_USER.userId}'||0),canManage=${_szOrgManager or _szAdmin ? 'true':'false'},canWork=${_szWorker or _szAdmin ? 'true':'false'},isAdmin=${_szAdmin ? 'true':'false'};
+    var statusNames={DRAFT:'草稿',TO_ACCEPT:'待接收',TO_START:'待开始',IN_PROGRESS:'进行中',TO_ACCEPTANCE:'待验收',NEED_FIX:'需补正',COMPLETED:'已完成',CANCELLED:'已取消'};
+    if(!taskId||!/^\d+$/.test(taskId)){showError('缺少有效的任务编号');return;}load();
+    function load(){Senzhi.api('/api/task/'+taskId).then(function(t){task=t;return Promise.all([Senzhi.api('/api/task/'+taskId+'/sites'),Senzhi.api('/api/task/'+taskId+'/observations'),Senzhi.api('/api/area/'+task.areaId).catch(function(){return null;})]);}).then(function(values){sites=values[0]||[];observations=values[1]||[];area=values[2];render();}).catch(function(e){showError(e.message);});}
+    function showError(message){var box=document.getElementById('taskDetail');box.innerHTML='<div class="empty-state"><i data-lucide="circle-alert"></i><h3>无法查看任务</h3><p></p></div>';box.querySelector('p').textContent=message;if(window.lucide)window.lucide.createIcons();}
+    function render(){
+        var box=document.getElementById('taskDetail');box.innerHTML='';
+        var heading=document.createElement('div');heading.className='page-heading';var titleBox=document.createElement('div'),title=document.createElement('h1');title.textContent=task.name||task.taskNo;var sub=document.createElement('p');sub.textContent=task.taskNo+' · '+(task.execMethod==='DRONE'?'无人机巡查':'地面走查')+' · 计划版本 '+(task.planVersion||1);titleBox.appendChild(title);titleBox.appendChild(sub);var status=document.createElement('span');status.className='status-pill '+(task.status==='COMPLETED'?'':'pending');status.textContent=statusNames[task.status]||task.status;heading.appendChild(titleBox);heading.appendChild(status);box.appendChild(heading);
+        var actions=document.createElement('div');actions.className='heading-actions';actions.style.marginBottom='18px';
+        if(canManage&&task.status==='DRAFT')actions.appendChild(action('发布任务','publish',''));
+        if(task.status==='TO_ACCEPT'&&(canManage||canWork))actions.appendChild(action('接收任务','accept',''));
+        if(task.status==='TO_START'&&(isAdmin||task.executorId===currentUser))actions.appendChild(action('开始执行','start',''));
+        if(['IN_PROGRESS','NEED_FIX'].indexOf(task.status)>=0&&(isAdmin||task.executorId===currentUser))actions.appendChild(action('提交验收','submit',''));
+        if(canManage&&task.status==='TO_ACCEPTANCE'){actions.appendChild(action('验收通过','accept-result',''));actions.appendChild(action('退回补正','reject-result','',true));}
+        if(canManage&&['COMPLETED','CANCELLED'].indexOf(task.status)<0)actions.appendChild(action('取消任务','cancel','secondary',true));
+        if(canManage){var exportBtn=document.createElement('button');exportBtn.className='btn-app secondary';exportBtn.type='button';exportBtn.innerHTML='<i data-lucide="download"></i>导出观察 CSV';exportBtn.addEventListener('click',exportObservations);actions.appendChild(exportBtn);}
+        box.appendChild(actions);
+        var info=document.createElement('section');info.className='identify-form';var facts=document.createElement('div');facts.className='detail-facts';addFact(facts,'调查目标',task.surveyGoal);addFact(facts,'作业区',area?area.name:'作业区 #'+task.areaId);addFact(facts,'执行人 ID',task.executorId||'待分配');addFact(facts,'计划时间',Senzhi.dateText(task.startTime)+' 至 '+Senzhi.dateText(task.endTime));addFact(facts,'材料要求',task.materialReq);addFact(facts,'退回 / 取消原因',task.cancelReason);info.appendChild(facts);box.appendChild(info);
+        var plan=document.createElement('section');plan.className='detail-section';var planTitle=document.createElement('h2');planTitle.textContent='计划点位（'+sites.length+'）';plan.appendChild(planTitle);
+        var map=document.createElement('div');map.id='siteMap';map.style.height='340px';map.style.borderRadius='8px';map.style.marginBottom='16px';plan.appendChild(map);
+        var siteList=document.createElement('div');siteList.className='detail-facts';sites.forEach(function(site){var item=document.createElement('div');item.className='notice-box info';item.textContent=(site.surveyOrder||site.siteId)+'. '+site.name+(site.lat==null||site.lng==null?' · 样线资料（无单点坐标）':' · '+Number(site.lng).toFixed(6)+', '+Number(site.lat).toFixed(6)+' · 半径 '+site.radiusM+'m · 最少照片 '+site.minPhoto+' 张'+(site.required===1?' · 必到':' · 选到'));siteList.appendChild(item);});if(!sites.length)siteList.innerHTML='<div class="empty-state">尚未设计计划点位</div>';plan.appendChild(siteList);
+        if(canManage&&task.status==='DRAFT')plan.appendChild(siteForm());box.appendChild(plan);
+        var result=document.createElement('section');result.className='detail-section';var resultTitle=document.createElement('h2');resultTitle.textContent='现场观察（'+observations.length+'）';result.appendChild(resultTitle);
+        observations.forEach(function(o){var item=document.createElement('article');item.className='candidate';var strong=document.createElement('strong');strong.textContent=o.speciesName||o.tentativeName||'待鉴定';var meta=document.createElement('div');meta.className='text-muted';meta.textContent=Senzhi.dateText(o.obsDate||o.createdAt)+' · '+o.lng+', '+o.lat+' · '+(o.locSource||'MANUAL')+(o.locPrecision?' · 精度 '+o.locPrecision+'m':'');var desc=document.createElement('p');desc.textContent=o.description||'无补充说明';item.appendChild(strong);item.appendChild(meta);item.appendChild(desc);result.appendChild(item);});if(!observations.length)result.innerHTML+='<div class="empty-state">暂无现场观察</div>';box.appendChild(result);
+        if(['IN_PROGRESS','NEED_FIX'].indexOf(task.status)>=0&&(isAdmin||task.executorId===currentUser))box.appendChild(observationForm());
+        if(window.lucide)window.lucide.createIcons();setTimeout(initMap,0);
+    }
+    function addFact(grid,label,value){var fact=document.createElement('div');fact.className='fact';var l=document.createElement('label');l.textContent=label;var v=document.createElement('div');v.textContent=value||'未填写';fact.appendChild(l);fact.appendChild(v);grid.appendChild(fact);}
+    function action(label,endpoint,style,needReason){var b=document.createElement('button');b.type='button';b.className='btn-app '+style;b.textContent=label;b.addEventListener('click',function(){var reason='';if(needReason){reason=window.prompt('请填写具体原因（将保留在任务记录中）');if(reason===null)return;if(!reason.trim()){Senzhi.toast('必须填写具体原因','error');return;}}Senzhi.api('/api/task/'+taskId+'/'+endpoint,{method:'POST',data:reason?{reason:reason.trim()}:null}).then(function(){Senzhi.toast(label+'成功');load();}).catch(function(e){Senzhi.toast(e.message,'error');});});return b;}
+    function siteForm(){
+        var form=document.createElement('form');form.className='identify-form';form.style.marginTop='16px';form.innerHTML='<h2>新增计划点位</h2><div class="row g-3"><div class="col-md-4"><div class="field"><label>点位名称</label><input id="siteName" required maxlength="80" placeholder="例如 A01 西入口"/></div></div><div class="col-md-4"><div class="field"><label>经度</label><input id="siteLng" required type="number" min="-180" max="180" step="0.000001"/></div></div><div class="col-md-4"><div class="field"><label>纬度</label><input id="siteLat" required type="number" min="-90" max="90" step="0.000001"/></div></div><div class="col-md-4"><div class="field"><label>到达半径（米）</label><input id="siteRadius" required type="number" min="30" max="300" value="30"/></div></div><div class="col-md-4"><div class="field"><label>最低照片数</label><input id="sitePhoto" required type="number" min="0" max="20" value="1"/></div></div><div class="col-md-4"><div class="form-check" style="margin-top:38px"><input class="form-check-input" id="siteRequired" type="checkbox" checked/><label class="form-check-label" for="siteRequired">必到点</label></div></div></div><div class="field"><label>现场说明</label><textarea id="siteNote" maxlength="1000" placeholder="路线、标记物、采集要求"></textarea></div><div class="notice-box info">可在上方地图点击取点，或拖动“新点位”标记；输入坐标也会同步地图。</div><div class="field-error" id="siteError"></div><button class="btn-app" type="submit"><i data-lucide="map-pin-plus"></i>保存点位</button>';
+        form.addEventListener('submit',function(e){e.preventDefault();var data={name:document.getElementById('siteName').value.trim(),lng:Number(document.getElementById('siteLng').value),lat:Number(document.getElementById('siteLat').value),radiusM:Number(document.getElementById('siteRadius').value),minPhoto:Number(document.getElementById('sitePhoto').value),required:document.getElementById('siteRequired').checked?1:0,note:document.getElementById('siteNote').value.trim(),siteType:'POINT'};
+            Senzhi.api('/api/task/'+taskId+'/site',{method:'POST',headers:{'Content-Type':'application/json;charset=UTF-8'},body:JSON.stringify(data)}).then(function(){Senzhi.toast('点位已保存');load();}).catch(function(e2){document.getElementById('siteError').textContent=e2.message;});});return form;
+    }
+    function observationForm(){
+        var form=document.createElement('form');form.className='identify-form';form.style.marginTop='20px';var options=sites.map(function(s){return '<option value="'+s.siteId+'">'+Senzhi.esc(s.name)+'</option>';}).join('');form.innerHTML='<h2>提交现场观察</h2><div class="row g-3"><div class="col-md-6"><div class="field"><label>关联计划点</label><select id="obsSite" '+(sites.length?'required':'')+'><option value="">不关联具体点位</option>'+options+'</select></div></div><div class="col-md-6"><div class="field"><label>暂定物种</label><input id="obsSpecies" maxlength="100" placeholder="不确定时填写描述，物种保持待鉴定"/></div></div><div class="col-md-6"><div class="field"><label>经度</label><input id="obsLng" required type="number" min="-180" max="180" step="0.000001"/></div></div><div class="col-md-6"><div class="field"><label>纬度</label><input id="obsLat" required type="number" min="-90" max="90" step="0.000001"/></div></div></div><input type="hidden" id="obsLocSource" value="MANUAL"/><input type="hidden" id="obsPrecision"/><button class="btn-app secondary" id="obsGps" type="button"><i data-lucide="locate-fixed"></i>获取当前 GPS</button><span class="field-hint" id="gpsStatus">提交时服务端还会核验作业区及点位到达半径</span><div class="field" style="margin-top:15px"><label>观察说明</label><textarea id="obsDescription" required maxlength="2000" placeholder="数量、生境、行为、形态特征和人工补位原因"></textarea></div><div class="field-error" id="obsError"></div><button class="btn-app" type="submit"><i data-lucide="save"></i>保存观察</button>';
+        var siteSelect=form.querySelector('#obsSite');Array.prototype.slice.call(siteSelect.options).forEach(function(option){if(!option.value)return;var site=sites.find(function(s){return String(s.siteId)===option.value;});if(site&&(site.lat==null||site.lng==null||site.siteType==='TRANSECT_LINE'))option.remove();});siteSelect.required=siteSelect.options.length>1;
+        form.addEventListener('submit',submitObservation);setTimeout(function(){document.getElementById('obsGps').addEventListener('click',getGps);['obsLng','obsLat'].forEach(function(id){document.getElementById(id).addEventListener('input',function(){document.getElementById('obsLocSource').value='MANUAL';document.getElementById('obsPrecision').value='';});});},0);return form;
+    }
+    function getGps(){var status=document.getElementById('gpsStatus');if(!navigator.geolocation){status.textContent='当前环境不支持定位，请手工输入并说明原因';return;}status.textContent='正在请求定位...';navigator.geolocation.getCurrentPosition(function(p){document.getElementById('obsLng').value=p.coords.longitude.toFixed(6);document.getElementById('obsLat').value=p.coords.latitude.toFixed(6);document.getElementById('obsLocSource').value='GPS';document.getElementById('obsPrecision').value=p.coords.accuracy||'';status.textContent='定位成功，精度约 '+Math.round(p.coords.accuracy||0)+' 米';},function(e){status.textContent='定位失败：'+e.message+'，可手工输入并说明原因';},{enableHighAccuracy:true,timeout:10000,maximumAge:0});}
+    function submitObservation(e){e.preventDefault();var data={siteId:document.getElementById('obsSite').value||null,tentativeName:document.getElementById('obsSpecies').value.trim(),lng:document.getElementById('obsLng').value,lat:document.getElementById('obsLat').value,locSource:document.getElementById('obsLocSource').value,locPrecision:document.getElementById('obsPrecision').value,description:document.getElementById('obsDescription').value.trim()};Senzhi.api('/api/task/'+taskId+'/observe',{method:'POST',data:data}).then(function(){Senzhi.toast('观察已保存');load();}).catch(function(e2){document.getElementById('obsError').textContent=e2.message;});}
+    function initMap(){
+        if(!window.L||!document.getElementById('siteMap'))return;
+        if(siteMap){siteMap.remove();siteMap=null;}
 
-if (!taskId) {
-    document.getElementById('taskBox').innerHTML = '<div class="empty">缺少 taskId 参数</div>';
-} else {
-    loadTask();
-}
-
-function loadTask() {
-    fetch(ctx + '/api/task/' + taskId)
-        .then(r=>r.json())
-        .then(d=>{
-            if (d.code !== 0) { document.getElementById('taskBox').innerHTML = '<div class="empty">加载失败: '+(d.msg||'')+'</div>'; return; }
-            var t = d.data || {};
-            renderTask(t);
-            renderMembers(t.members || t.participants || []);
-            renderObservations(t.observations || t.observes || t.observeList || []);
-            renderSubmitForm(t);
+        var validSites=sites.filter(function(s){
+            return s.lat!=null&&s.lng!=null&&s.siteType!=='TRANSECT_LINE';
         });
-}
+        var wgsCenter=validSites.length
+            ?[Number(validSites[0].lng),Number(validSites[0].lat)]
+            :(area&&area.centerLng!=null&&area.centerLat!=null
+                ?[Number(area.centerLng),Number(area.centerLat)]
+                :[105,35]);
+        var displayCenter=SENZHI_MAP.toDisplay(wgsCenter[0],wgsCenter[1]);
 
-function renderTask(t) {
-    var statusLabel = { TODO:'待开始', IN_PROGRESS:'进行中', DONE:'已完成', CANCELLED:'已取消' }[t.status] || t.status || 'TODO';
-    var statusClass = 'status-' + (t.status || 'TODO');
-    document.getElementById('taskBox').innerHTML =
-        '<h3 style="color:#1e3a5f;margin-bottom:16px;">' + (t.title || '（无标题）') +
-            '<span class="status-badge ' + statusClass + '" style="margin-left:12px;">' + statusLabel + '</span>' +
-        '</h3>' +
-        '<div class="detail-grid">' +
-            '<div class="field"><span class="label">📍 所属作业区</span><span class="value">' + (t.areaName || t.area || '—') + '</span></div>' +
-            '<div class="field"><span class="label">👷 任务负责人</span><span class="value">' + (t.leaderName || t.leader || '—') + '</span></div>' +
-            '<div class="field"><span class="label">📅 开始日期</span><span class="value">' + (t.startDate || t.startTime || '—') + '</span></div>' +
-            '<div class="field"><span class="label">📅 结束日期</span><span class="value">' + (t.endDate || t.endTime || '—') + '</span></div>' +
-            '<div class="field"><span class="label">🏢 组织</span><span class="value">' + (t.orgName || t.organization || '—') + '</span></div>' +
-            '<div class="field"><span class="label">👥 参与人数</span><span class="value">' + (t.participantCount != null ? t.participantCount : '—') + ' 人</span></div>' +
-        '</div>' +
-        '<div class="section-title">📝 任务描述</div>' +
-        '<div class="desc-block">' + (t.description || '（无描述）') + '</div>';
-}
+        siteMap=L.map('siteMap').setView(displayCenter,validSites.length||area?14:4);
+        SENZHI_MAP.createTileLayer({
+            onTileError:function(){
+                if(window.Senzhi)Senzhi.toast('高德底图加载失败，点位仍可编辑','error');
+            }
+        }).addTo(siteMap);
 
-function renderMembers(members) {
-    var area = document.getElementById('memberArea');
-    if (!members || !members.length) return;
+        var bounds=[];
+        validSites.forEach(function(s){
+            var display=SENZHI_MAP.toDisplay(s.lng,s.lat);
+            L.marker(display).addTo(siteMap)
+                .bindPopup(String(s.name)+'<br/>半径 '+s.radiusM+'m');
+            bounds.push(display);
+        });
+        if(bounds.length)siteMap.fitBounds(bounds,{padding:[25,25]});
 
-    var html = '<div class="section-title">👥 参与人员 <span class="section-meta">('+members.length+')</span></div>';
-    html += '<div class="member-list">';
-    members.forEach(function(m){
-        var name = m.realName || m.name || m.userName || '—';
-        var isLeader = m.isLeader === true || m.role === 'LEADER';
-        html += '<span class="member-chip ' + (isLeader ? 'leader' : '') + '">' +
-            (isLeader ? '👷 ' : '👤 ') + name + (m.role ? ' <small style="color:#999">('+m.role+')</small>' : '') +
-        '</span>';
-    });
-    html += '</div>';
-    area.innerHTML = html;
-}
+        if(canManage&&task.status==='DRAFT'){
+            draftMarker=L.marker(displayCenter,{draggable:true}).addTo(siteMap).bindPopup('新点位');
+            draftMarker.on('dragend',function(){
+                var p=draftMarker.getLatLng();
+                var wgs=SENZHI_MAP.fromDisplay(p.lat,p.lng);
+                setSiteInputs(wgs[1],wgs[0]);
+            });
+            siteMap.on('click',function(e){
+                draftMarker.setLatLng(e.latlng);
+                var wgs=SENZHI_MAP.fromDisplay(e.latlng.lat,e.latlng.lng);
+                setSiteInputs(wgs[1],wgs[0]);
+            });
+            ['siteLng','siteLat'].forEach(function(id){
+                var input=document.getElementById(id);
+                if(!input)return;
+                input.addEventListener('change',function(){
+                    var lat=Number(document.getElementById('siteLat').value);
+                    var lng=Number(document.getElementById('siteLng').value);
+                    if(isFinite(lat)&&isFinite(lng)){
+                        var display=SENZHI_MAP.toDisplay(lng,lat);
+                        draftMarker.setLatLng(display);
+                        siteMap.setView(display);
+                    }
+                });
+            });
+        }
 
-function renderObservations(list) {
-    var area = document.getElementById('observeArea');
-    var html = '<div class="section-title">🔍 已提交观察 <span class="section-meta">('+list.length+')</span></div>';
-    if (!list.length) {
-        html += '<div class="empty">暂无观察记录</div>';
-        area.innerHTML = html; return;
+        setTimeout(function(){siteMap.invalidateSize();},50);
     }
-    html += list.map(function(o){
-        return '<div class="observe-item">' +
-            '<div class="observe-head">' +
-                '<span class="observer">👤 ' + (o.observerName || o.userName || o.realName || '—') + '</span>' +
-                (o.lng != null && o.lat != null ? '<span class="coord">📍 ' + Number(o.lng).toFixed(5) + ', ' + Number(o.lat).toFixed(5) + '</span>' : '') +
-                '<span class="time">🕐 ' + (o.createdAt || o.createTime || '—') + '</span>' +
-            '</div>' +
-            '<div class="observe-body">' +
-                (o.speciesName ? '<span class="species-tag">🌿 ' + o.speciesName + '</span>' : '') +
-                (o.content || o.remark || o.description || '') +
-            '</div>' +
-        '</div>';
-    }).join('');
-    area.innerHTML = html;
-}
-
-function renderSubmitForm(t) {
-    var area = document.getElementById('submitArea');
-    if (!isLoggedIn) {
-        area.innerHTML = '<div class="section-title">➕ 提交观察</div>' +
-            '<div class="empty">🔒 登录后才能提交观察 <a href="'+ctx+'/page/login">去登录</a></div>';
-        return;
-    }
-    if (t.status === 'DONE' || t.status === 'CANCELLED') {
-        area.innerHTML = '<div class="section-title">➕ 提交观察</div>' +
-            '<div class="empty">当前任务已结束，无法提交观察</div>';
-        return;
-    }
-    area.innerHTML =
-        '<div class="section-title">➕ 提交观察</div>' +
-        '<div class="observe-form">' +
-            '<div class="row g-3">' +
-                '<div class="col-md-6">' +
-                    '<label class="form-label">经度 (Lng)</label>' +
-                    '<input type="number" step="0.000001" class="form-control" id="f_lng" placeholder="例: 116.397428"/>' +
-                '</div>' +
-                '<div class="col-md-6">' +
-                    '<label class="form-label">纬度 (Lat)</label>' +
-                    '<input type="number" step="0.000001" class="form-control" id="f_lat" placeholder="例: 39.90923"/>' +
-                '</div>' +
-                '<div class="col-md-12">' +
-                    '<label class="form-label">观察物种</label>' +
-                    '<input type="text" class="form-control" id="f_species" placeholder="物种中文名或学名"/>' +
-                '</div>' +
-                '<div class="col-12">' +
-                    '<label class="form-label">备注内容</label>' +
-                    '<textarea class="form-control" id="f_content" rows="3" placeholder="描述你的观察，例如数量、生境、行为..."></textarea>' +
-                '</div>' +
-                '<div class="col-12 text-end">' +
-                    '<button class="btn btn-sm btn-outline-secondary" onclick="useGps()">📍 使用当前GPS（模拟）</button>' +
-                    '<button class="btn btn-sm btn-success ms-2" onclick="submitObserve()">提交观察</button>' +
-                '</div>' +
-            '</div>' +
-        '</div>';
-}
-
-function useGps() {
-    // 课程设计简化版：模拟定位
-    var lng = (110 + Math.random() * 20).toFixed(6);
-    var lat = (25 + Math.random() * 15).toFixed(6);
-    document.getElementById('f_lng').value = lng;
-    document.getElementById('f_lat').value = lat;
-}
-
-function submitObserve() {
-    var lng = document.getElementById('f_lng').value.trim();
-    var lat = document.getElementById('f_lat').value.trim();
-    var species = document.getElementById('f_species').value.trim();
-    var content = document.getElementById('f_content').value.trim();
-
-    if (!lng || !lat) { alert('请填写经纬度（或点击"使用当前GPS"）'); return; }
-    if (!content) { alert('请填写备注内容'); return; }
-
-    var body = new URLSearchParams();
-    body.set('lng', lng);
-    body.set('lat', lat);
-    if (species) body.set('speciesName', species);
-    body.set('content', content);
-
-    fetch(ctx + '/api/task/' + taskId + '/observe', {
-        method:'POST',
-        headers:{'Content-Type':'application/x-www-form-urlencoded'},
-        body: body.toString()
-    }).then(r=>r.json()).then(d=>{
-        if (d.code !== 0) { alert(d.msg || '提交失败'); return; }
-        alert('观察提交成功！');
-        loadTask();
-    });
-}
+    function setSiteInputs(lat,lng){var la=document.getElementById('siteLat'),ln=document.getElementById('siteLng');if(la)la.value=lat.toFixed(6);if(ln)ln.value=lng.toFixed(6);}
+    function exportObservations(){fetch(ctx+'/api/task/export/observation',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},body:'taskId='+taskId}).then(function(r){if(!r.ok)throw new Error('导出失败');return r.blob();}).then(function(blob){var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='任务-'+taskId+'-观察记录.csv';a.click();URL.revokeObjectURL(url);}).catch(function(e){Senzhi.toast(e.message,'error');});}
+});
 </script>
 </body>
 </html>

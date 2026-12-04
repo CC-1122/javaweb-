@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.AnswerReferenceMapper">
+    <resultMap id="BaseMap" type="com.senzhi.entity.AnswerReference">
+        <id column="ref_id" property="refId"/>
+        <result column="msg_id" property="msgId"/>
+        <result column="ref_type" property="refType"/>
+        <result column="ref_id_value" property="refIdValue"/>
+        <result column="note" property="note"/>
+    </resultMap>
+    <select id="selectByMsgId" resultMap="BaseMap">
+        SELECT * FROM answer_reference WHERE msg_id = #{msgId} ORDER BY ref_id
+    </select>
+    <insert id="insert" parameterType="com.senzhi.entity.AnswerReference"
+            useGeneratedKeys="true" keyProperty="refId">
+        INSERT INTO answer_reference (msg_id, ref_type, ref_id_value, note)
+        VALUES (#{msgId}, #{refType}, #{refIdValue}, #{note})
+    </insert>
+    <delete id="deleteByMsgId">
+        DELETE FROM answer_reference WHERE msg_id = #{msgId}
+    </delete>
+</mapper>

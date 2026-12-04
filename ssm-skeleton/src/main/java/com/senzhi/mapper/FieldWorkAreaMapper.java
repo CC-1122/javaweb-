@@ -13,9 +13,15 @@ public interface FieldWorkAreaMapper {
 
     FieldWorkArea selectById(@Param("areaId") Integer areaId);
 
+    List<FieldWorkArea> selectAccessible(@Param("orgId") Integer orgId,
+                                         @Param("name") String name,
+                                         @Param("userId") Integer userId,
+                                         @Param("admin") boolean admin);
+
     int insert(FieldWorkArea entity);
     int update(FieldWorkArea entity);
     int logicDelete(@Param("areaId") Integer areaId);
+    int deactivate(@Param("areaId") Integer areaId);
     int count(@Param("orgId") Integer orgId,
               @Param("status") Integer status);
 

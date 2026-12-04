@@ -3,6 +3,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8"/>
+    <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>帖子详情</title>
     <style>
         * { margin:0; padding:0; box-sizing:border-box; }
@@ -89,6 +90,7 @@
     </style>
 </head>
 <body>
+    <%@ include file="/WEB-INF/views/common/nav.jsp" %>
     <header>
         <div>
             <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
@@ -165,18 +167,28 @@ if (!POST_ID) {
     loadComments();
 }
 
+/** HTML 转义：帖子与评论内容不能直接拼进 innerHTML */
+function esc(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function renderPost(post) {
     if (!post) { document.getElementById('postArea').innerHTML = '<div class="empty">帖子不存在</div>'; return; }
     var area = document.getElementById('postArea');
     area.innerHTML =
         '<div class="post-card">' +
-            '<div class="title">' + post.title + '</div>' +
+            '<div class="title">' + esc(post.title) + '</div>' +
             '<div class="meta">' +
-                '<span class="cat-tag">' + (post.category ? catLabel(post.category) : '全部') + '</span>' +
-                '<span>👤 ' + (post.authorName || '匿名') + '</span>' +
-                '<span>🕐 ' + (post.createTime||'-') + '</span>' +
+                '<span class="cat-tag">' + esc(post.category ? catLabel(post.category) : '全部') + '</span>' +
+                '<span>👤 ' + esc(post.authorName || '匿名') + '</span>' +
+                '<span>🕐 ' + esc(post.createTime||'-') + '</span>' +
             '</div>' +
-            '<div class="content">' + (post.content || '') + '</div>' +
+            '<div class="content">' + esc(post.content || '') + '</div>' +
             '<div class="like-row">' +
                 '<button class="like-btn ' + (post.liked ? 'liked' : '') + '" id="likeBtn" onclick="toggleLike()">' +
                     (post.liked ? '❤️' : '🤍') + ' 点赞' +
@@ -225,10 +237,10 @@ function renderComments(comments) {
     document.getElementById('cmtList').innerHTML = list.map(function(c){
         return '<div class="cmt-item">' +
             '<div class="cmt-head">' +
-                '<span class="cmt-author">👤 ' + (c.authorName||'匿名') + '</span>' +
-                '<span class="cmt-time">' + (c.createTime||'-') + '</span>' +
+                '<span class="cmt-author">👤 ' + esc(c.authorName||'匿名') + '</span>' +
+                '<span class="cmt-time">' + esc(c.createTime||'-') + '</span>' +
             '</div>' +
-            '<div class="cmt-content">' + (c.content||'') + '</div>' +
+            '<div class="cmt-content">' + esc(c.content||'') + '</div>' +
         '</div>';
     }).join('');
 }

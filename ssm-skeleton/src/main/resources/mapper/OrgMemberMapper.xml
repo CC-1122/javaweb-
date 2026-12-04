@@ -10,16 +10,20 @@
         <result column="duty"     property="duty"/>
         <result column="status"   property="status"/>
         <result column="joined_at" property="joinedAt"/>
+        <result column="real_name" property="realName"/>
+        <result column="username" property="username"/>
     </resultMap>
 
     <select id="selectList" resultMap="BaseMap">
-        SELECT * FROM org_member
+        SELECT m.*, u.real_name, u.username
+        FROM org_member m
+        LEFT JOIN sys_user u ON u.user_id = m.user_id
         <where>
-            <if test="orgId != null">AND org_id = #{orgId}</if>
-            <if test="userId != null">AND user_id = #{userId}</if>
-            <if test="status != null">AND status = #{status}</if>
+            <if test="orgId != null">AND m.org_id = #{orgId}</if>
+            <if test="userId != null">AND m.user_id = #{userId}</if>
+            <if test="status != null">AND m.status = #{status}</if>
         </where>
-        ORDER BY id DESC
+        ORDER BY m.id DESC
     </select>
 
     <select id="selectById" resultMap="BaseMap">
