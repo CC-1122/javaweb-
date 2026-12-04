@@ -3,7 +3,8 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8"/>
-    <title>识图 - 上传识别</title>
+    <% boolean voice = "voice".equals(request.getParameter("type")); %>
+    <title><%= voice ? "知音 - 鸟类叫声识别" : "识图 - 上传识别" %></title>
     <style>
         * { margin:0; padding:0; box-sizing:border-box; }
         body { font-family:'Microsoft YaHei',sans-serif; background:#f5f7fa; }
@@ -43,24 +44,11 @@
         .note { color:#888; font-size:12px; margin-top:10px; }
         .loading { text-align:center; color:#2e7d32; padding:20px; }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/site.css"/>
 </head>
 <body>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a style="font-weight:700;color:#a5d6a7">📷 识图</a>
-            <a href="#">🎵 知音</a>
-        </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
+    <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+    <% Object u = session.getAttribute("LOGIN_USER"); %>
 
     <div class="wrap">
         <% if (u == null) { %>
@@ -68,20 +56,24 @@
         <% } else { %>
 
         <div class="panel">
+            <% if (voice) { %>
+            <h2>上传鸟类叫声</h2>
+            <p class="note" style="margin-top:0;margin-bottom:16px">上传一段鸟鸣，识别物种并做声纹比对。这里只处理声音，不识别图片。</p>
+            <% } else { %>
             <h2>选择识别任务类型</h2>
             <div class="tabs">
                 <button data-type="PLANT" class="active">🌿 植物识别</button>
                 <button data-type="ANIMAL">🐾 动物识别</button>
                 <button data-type="INDIVIDUAL">👤 个体比对</button>
                 <button data-type="DRONE_COUNT">🛩️ 无人机计数</button>
-                <button data-type="BIRD_VOICE" style="display:none">🎵 鸟类知音</button>
             </div>
+            <% } %>
 
             <div class="upload-area" id="drop">
-                <input type="file" id="fileInput" accept="image/*,audio/*"/>
-                <div class="icon">📷</div>
+                <input type="file" id="fileInput" accept="<%= voice ? "audio/*,.wav,.mp3,.ogg" : "image/*" %>"/>
+                <div class="icon"><%= voice ? "🎵" : "📷" %></div>
                 <p>点击或拖拽文件到此处上传</p>
-                <p style="font-size:12px;color:#aaa">支持 JPG/PNG/WAV/MP3，最大 50MB</p>
+                <p style="font-size:12px;color:#aaa"><%= voice ? "支持 WAV/MP3，最大 50MB" : "支持 JPG/PNG，最大 50MB" %></p>
             </div>
 
             <button class="btn-submit" id="submitBtn" disabled>开始识别</button>
@@ -99,7 +91,8 @@
 
 <script>
 var ctx = '${pageContext.request.contextPath}';
-var subType = 'PLANT';
+var voiceMode = <%= voice ? "true" : "false" %>;
+var subType = voiceMode ? 'BIRD_VOICE' : 'PLANT';
 var fileId = null;
 
 document.querySelectorAll('.tabs button').forEach(function(b){
@@ -121,8 +114,7 @@ drop.ondragleave = function(){ drop.classList.remove('has-file'); };
 drop.ondrop = function(e){ e.preventDefault(); drop.classList.remove('has-file'); if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]); };
 
 function handleFile(file) {
-    var isAudio = subType === 'BIRD_VOICE' || file.type.startsWith('audio/');
-    var mediaType = isAudio ? 'AUDIO' : 'IMAGE';
+    var mediaType = voiceMode ? 'AUDIO' : 'IMAGE';
     // 1) 先上传文件
     var fd = new FormData();
     fd.append('file', file);
@@ -156,7 +148,7 @@ document.getElementById('submitBtn').onclick = function(){
     fetch(ctx + '/api/identify/submit', {
         method: 'POST',
         headers: { 'Content-Type':'application/x-www-form-urlencoded' },
-        body: 'mediaType=' + (subType==='BIRD_VOICE'?'AUDIO':'IMAGE')
+        body: 'mediaType=' + (voiceMode ? 'AUDIO' : 'IMAGE')
             + '&subType=' + subType
             + '&fileId=' + fileId
     })

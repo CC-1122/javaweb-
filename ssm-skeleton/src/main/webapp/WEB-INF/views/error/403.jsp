@@ -27,6 +27,7 @@
         }
         .btn:hover { background:#1b5e20; }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/site.css"/>
 </head>
 <body>
     <div class="err-box">

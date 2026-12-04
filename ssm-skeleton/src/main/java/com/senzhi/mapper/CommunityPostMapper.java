@@ -12,10 +12,14 @@ public interface CommunityPostMapper {
                                    @Param("status") String status,
                                    @Param("title") String title);
 
+    List<CommunityPost> selectReview(@Param("title") String title);
+
     CommunityPost selectById(@Param("postId") Integer postId);
 
     int insert(CommunityPost entity);
     int update(CommunityPost entity);
+    int clearPending(CommunityPost entity);
+    int applyPending(CommunityPost entity);
     int deleteById(@Param("postId") Integer postId);
     int count(@Param("category") String category,
               @Param("status") String status);

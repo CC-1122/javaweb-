@@ -49,24 +49,11 @@
         .tip { font-size:12px; color:#888; margin-top:5px; }
         .err { color:#d32f2f; font-size:12px; margin-top:5px; display:none; }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/site.css"/>
 </head>
 <body>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a href="${pageContext.request.contextPath}/page/community/list">💬 社区</a>
-            <a style="font-weight:700;color:#a5d6a7">✍️ 发帖</a>
-        </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
+    <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+    <% Object u = session.getAttribute("LOGIN_USER"); %>
 
     <div class="wrap">
         <% if (u == null) { %>
@@ -80,11 +67,9 @@
                 <label>选择分类</label>
                 <select id="category">
                     <option value="">-- 请选择 --</option>
-                    <option value="BOTANY">🌿 植物学</option>
-                    <option value="ZOOLOGY">🐾 动物学</option>
-                    <option value="ECOLOGY">🌍 生态学</option>
-                    <option value="QUESTION">❓ 提问</option>
-                    <option value="DISCUSSION">💡 讨论</option>
+                    <option value="NOTE">社区动态</option>
+                    <option value="SCIENCE">科普</option>
+                    <option value="IDENTIFY_REQUEST">识别求证</option>
                 </select>
             </div>
             <div class="form-row">
@@ -100,7 +85,8 @@
                 <div class="err" id="contentErr">正文不能为空</div>
             </div>
             <div class="actions">
-                <button class="btn btn-primary" id="submitBtn" onclick="doPost()">发布帖子</button>
+                <button class="btn btn-outline" id="draftBtn" onclick="doPost(false)">保存草稿</button>
+                <button class="btn btn-primary" id="submitBtn" onclick="doPost(true)">提交审核</button>
                 <a class="btn btn-outline" href="${pageContext.request.contextPath}/page/community/list">取消</a>
             </div>
         </div>
@@ -119,8 +105,8 @@ if (titleInput) {
     };
 }
 
-function doPost() {
-    var cat = document.getElementById('category').value;
+function doPost(submit) {
+    var cat = document.getElementById('category').value || 'NOTE';
     var title = document.getElementById('title').value.trim();
     var content = document.getElementById('content').value.trim();
 
@@ -129,8 +115,8 @@ function doPost() {
     if (!content) { document.getElementById('contentErr').style.display='block'; ok=false; }
     if (!ok) return;
 
-    var btn = document.getElementById('submitBtn');
-    btn.disabled = true; btn.textContent = '发布中...';
+    var btn = submit ? document.getElementById('submitBtn') : document.getElementById('draftBtn');
+    btn.disabled = true;
     fetch(ctx + '/api/community/post', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -138,18 +124,26 @@ function doPost() {
             + '&title=' + encodeURIComponent(title)
             + '&content=' + encodeURIComponent(content)
     })
-    .then(r => r.json())
-    .then(d => {
-        btn.disabled = false; btn.textContent = '发布帖子';
-        if (d.code === 0) {
-            alert('✅ 发布成功！');
-            location.href = ctx + '/page/community/detail?postId=' + d.data;
-        } else {
-            alert('❌ ' + (d.msg || '发布失败'));
+    .then(function(r){ return r.json(); })
+    .then(function(d) {
+        if (d.code !== 0) { btn.disabled = false; alert(d.msg || '保存失败'); return; }
+        var postId = d.data && d.data.postId;
+        if (!submit) {
+            alert('草稿已保存');
+            location.href = ctx + '/page/community/mine?status=DRAFT';
+            return;
         }
+        fetch(ctx + '/api/community/post/' + postId + '/submit', { method: 'POST' })
+            .then(function(res){ return res.json(); })
+            .then(function(s){
+                btn.disabled = false;
+                if (s.code !== 0) { alert(s.msg || '提交审核失败'); return; }
+                alert('已提交审核，通过后才会出现在公开列表');
+                location.href = ctx + '/page/community/mine?status=PENDING';
+            });
     })
-    .catch(() => {
-        btn.disabled = false; btn.textContent = '发布帖子';
+    .catch(function() {
+        btn.disabled = false;
         alert('操作失败');
     });
 }

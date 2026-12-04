@@ -50,6 +50,10 @@
         SELECT * FROM sys_user WHERE username = #{username}
     </select>
 
+    <select id="selectByEmail" resultMap="BaseMap">
+        SELECT * FROM sys_user WHERE email = #{email} LIMIT 1
+    </select>
+
     <!-- 插入 -->
     <insert id="insert" parameterType="com.senzhi.entity.SysUser"
             useGeneratedKeys="true" keyProperty="userId">
@@ -69,6 +73,7 @@
             <if test="bio != null">       bio         = #{bio},</if>
             <if test="avatarUrl != null"> avatar_url  = #{avatarUrl},</if>
             <if test="status != null">    status      = #{status},</if>
+            <if test="passwordHash != null"> password_hash = #{passwordHash},</if>
             updated_at = NOW()
         </set>
         WHERE user_id = #{userId}

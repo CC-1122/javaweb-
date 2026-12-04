@@ -17,6 +17,7 @@
         .table thead th { background:#f0f4f8; color:#1e3a5f; font-size:13px; }
         .table tbody td { font-size:13px; vertical-align:middle; }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/site.css"/>
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>

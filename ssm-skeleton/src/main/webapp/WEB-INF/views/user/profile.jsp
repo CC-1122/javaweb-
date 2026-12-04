@@ -87,6 +87,11 @@
         .btn-primary:disabled { background:#a5d6a7; cursor:not-allowed; }
         .btn-default { background:#f5f5f5; color:#666; }
         .btn-default:hover { background:#e8e8e8; }
+        .logout-bar { margin-top:36px; padding-bottom:48px; }
+        .btn-logout {
+            background:#171a20; color:#fff; min-width:220px;
+        }
+        .btn-logout:hover { background:#393c41; }
 
         .tips { font-size:12px; color:#999; margin-top:4px; }
 
@@ -98,23 +103,10 @@
         .toast.show { opacity:1; }
         .toast.error { background:#d32f2f; }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/site.css"/>
 </head>
 <body>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a style="font-weight:700;color:#a5d6a7">👤 个人中心</a>
-        </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
+    <%@ include file="/WEB-INF/views/common/nav.jsp" %>
 
     <div class="container">
         <div class="page-title">👤 个人中心</div>
@@ -193,6 +185,10 @@
                     </div>
                 </div>
             </div>
+        </div>
+
+        <div class="logout-bar">
+            <button class="btn btn-logout" type="button" onclick="logoutAccount()">退出系统</button>
         </div>
     </div>
 
@@ -276,6 +272,11 @@ function saveProfile() {
     .catch(function(e){ showToast('网络错误', true); });
 }
 
+function logoutAccount() {
+    fetch(ctx + '/api/auth/logout', { method: 'POST' })
+        .finally(function(){ window.location.href = ctx + '/page/login'; });
+}
+
 function changePwd() {
     var oldP = document.getElementById('p-old').value;
     var newP = document.getElementById('p-new').value;
@@ -294,9 +295,7 @@ function changePwd() {
     .then(function(d){
         if (d.code === 0) {
             showToast('✅ 密码修改成功，请重新登录');
-            setTimeout(function(){
-                window.location.href = ctx + '/api/auth/logout';
-            }, 1500);
+            setTimeout(logoutAccount, 1500);
         } else {
             showToast(d.msg || '修改失败', true);
         }

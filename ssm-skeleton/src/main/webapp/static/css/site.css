@@ -1,0 +1,55 @@
+/* 森知全站界面：参照特斯拉官网的白底、细导航、低对比分区，不使用其图片与代码 */
+body {
+    background:#fff !important;
+    color:#171a20 !important;
+    font-family:"PingFang SC","Microsoft YaHei",Arial,sans-serif !important;
+}
+a { color:#171a20; }
+header, .navbar {
+    background:#fff !important;
+    color:#171a20 !important;
+    box-shadow:none !important;
+    border-bottom:1px solid #e5e5e5;
+}
+header a, header .nav-link, .navbar .nav-link, .navbar-brand {
+    color:#171a20 !important;
+    font-weight:500;
+}
+.wrap, .container-main, .panel, .post-card, .card, .t-card, .comments-panel {
+    background:#fff !important;
+    box-shadow:none !important;
+    border:none !important;
+    border-radius:0 !important;
+}
+.btn, button, .btn-primary, .btn-success, .btn-outline-primary {
+    border-radius:4px !important;
+}
+.btn-primary, .btn-success, button.btn-primary {
+    background:#171a20 !important;
+    border-color:#171a20 !important;
+    color:#fff !important;
+}
+.btn-primary:hover, .btn-success:hover { background:#393c41 !important; }
+.cat-tabs button.active, .tab-bar .tab.active, .pager button.active {
+    background:#171a20 !important;
+    border-color:#171a20 !important;
+    color:#fff !important;
+}
+h1, h2, h3, h4, h5 { font-weight:500 !important; color:#171a20; }
+.table thead th { background:#f4f4f4 !important; color:#171a20 !important; }
+input, select, textarea {
+    border-radius:4px !important;
+    border-color:#d0d1d2 !important;
+}
+input:focus, select:focus, textarea:focus {
+    border-color:#171a20 !important;
+    outline:none;
+    box-shadow:none !important;
+}
+.sidebar { background:#171a20 !important; }
+.wrap { padding-top:28px; }
+.top-bar h2, .section-title { font-size:28px !important; font-weight:500 !important; letter-spacing:0; color:#171a20 !important; }
+.search-bar button { background:#171a20 !important; color:#fff !important; border:none !important; }
+.stat-card .num { color:#171a20 !important; font-weight:500 !important; }
+.bar-row .fill { background:#171a20 !important; }
+.navbar-dark { background:#fff !important; }

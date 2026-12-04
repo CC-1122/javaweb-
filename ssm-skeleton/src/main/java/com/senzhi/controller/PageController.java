@@ -79,6 +79,16 @@ public class PageController {
         return "community/detail";
     }
 
+    @GetMapping("/community/edit")
+    public String communityEdit() {
+        return "community/edit";
+    }
+
+    @GetMapping("/community/mine")
+    public String communityMine() {
+        return "community/mine";
+    }
+
     // ============ 专家问答 ============
 
     @GetMapping("/expert/workbench")

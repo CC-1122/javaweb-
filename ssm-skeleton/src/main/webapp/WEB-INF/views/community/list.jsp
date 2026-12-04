@@ -1,4 +1,5 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" language="java" %>
+<%@ page import="com.senzhi.entity.SysUser, com.senzhi.entity.SysRole" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -71,28 +72,29 @@
         .pager button:disabled { color:#bbb; cursor:not-allowed; }
         .pager button.active { background:#2e7d32; color:#fff; border-color:#2e7d32; }
     </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/site.css"/>
 </head>
 <body>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a style="font-weight:700;color:#a5d6a7">💬 生态社区</a>
-        </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
+<%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%
+    SysUser loginUser = (SysUser) session.getAttribute("LOGIN_USER");
+    boolean isAdmin = false;
+    if (loginUser != null && loginUser.getRoles() != null) {
+        for (SysRole role : loginUser.getRoles()) {
+            String code = role.getRoleCode();
+            if ("ADMIN".equals(code) || "SUPER_ADMIN".equals(code)) {
+                isAdmin = true;
+                break;
+            }
+        }
+    }
+%>
 
     <div class="wrap">
         <div class="top-bar">
             <h2>💬 生态社区</h2>
-            <% if (u != null) { %>
+            <% if (loginUser != null) { %>
+                <a class="btn btn-primary" href="${pageContext.request.contextPath}/page/community/mine">我的帖子</a>
                 <a class="btn btn-primary" href="${pageContext.request.contextPath}/page/community/post">✍️ 发帖</a>
             <% } else { %>
                 <a class="btn btn-primary" href="${pageContext.request.contextPath}/page/login">登录后发帖</a>
@@ -106,31 +108,46 @@
 
         <div class="cat-tabs" id="catTabs">
             <button data-cat="" class="active" onclick="switchCat(this,'')">全部</button>
-            <button data-cat="BOTANY" onclick="switchCat(this,'BOTANY')">🌿 植物学</button>
-            <button data-cat="ZOOLOGY" onclick="switchCat(this,'ZOOLOGY')">🐾 动物学</button>
-            <button data-cat="ECOLOGY" onclick="switchCat(this,'ECOLOGY')">🌍 生态学</button>
-            <button data-cat="QUESTION" onclick="switchCat(this,'QUESTION')">❓ 提问</button>
-            <button data-cat="DISCUSSION" onclick="switchCat(this,'DISCUSSION')">💡 讨论</button>
+            <button data-cat="SCIENCE" onclick="switchCat(this,'SCIENCE')">科普</button>
+            <button data-cat="NOTE" onclick="switchCat(this,'NOTE')">动态</button>
+            <button data-cat="IDENTIFY_REQUEST" onclick="switchCat(this,'IDENTIFY_REQUEST')">求证</button>
+            <% if (isAdmin) { %>
+            <button data-cat="REVIEW" onclick="switchAudit(this)">📝 待审核</button>
+            <% } %>
         </div>
 
+        <script src="${pageContext.request.contextPath}/js/senzhi-escape.js"></script>
         <div class="post-list" id="list"><div class="loading">🔄 加载中...</div></div>
         <div class="pager" id="pager"></div>
+        <% if (isAdmin) { %>
+        <div class="top-bar" style="margin-top:28px"><h2>待处理举报</h2></div>
+        <div class="post-list" id="reportList"></div>
+        <% } %>
     </div>
 
 <script>
 var ctx = '${pageContext.request.contextPath}';
 var CATEGORY = '';
+var STATUS = '';
 var PAGE = 1, PAGESIZE = 10;
+var IS_ADMIN = <%= isAdmin ? "true" : "false" %>;
 
 function switchCat(btn, cat) {
-    CATEGORY = cat; PAGE = 1;
+    CATEGORY = cat; STATUS = ''; PAGE = 1;
+    document.querySelectorAll('#catTabs button').forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
+    loadList();
+}
+
+function switchAudit(btn) {
+    CATEGORY = ''; STATUS = 'REVIEW'; PAGE = 1;
     document.querySelectorAll('#catTabs button').forEach(function(b){ b.classList.remove('active'); });
     btn.classList.add('active');
     loadList();
 }
 
 function catLabel(cat) {
-    var map = { BOTANY:'🌿 植物学', ZOOLOGY:'🐾 动物学', ECOLOGY:'🌍 生态学', QUESTION:'❓ 提问', DISCUSSION:'💡 讨论' };
+    var map = { SCIENCE:'科普', NOTE:'动态', IDENTIFY_REQUEST:'求证' };
     return map[cat] || cat || '全部';
 }
 function catClass(cat) {
@@ -140,6 +157,7 @@ function catClass(cat) {
 function loadList() {
     var url = ctx + '/api/community/post/list?pageNum=' + PAGE + '&pageSize=' + PAGESIZE
         + '&category=' + encodeURIComponent(CATEGORY || '')
+        + '&status=' + encodeURIComponent(STATUS || '')
         + '&keyword=' + encodeURIComponent(document.getElementById('keyword').value);
     fetch(url).then(r=>r.json()).then(d=>{
         if (d.code === 0) renderList(d.data);
@@ -155,19 +173,23 @@ function renderList(data) {
         return;
     }
     box.innerHTML = data.list.map(function(p) {
+        var auditBtns = (IS_ADMIN && STATUS === 'REVIEW')
+            ? '<div class="meta"><button class="btn btn-primary" onclick="auditPost(event,' + p.postId + ',1)">通过</button>'
+              + '<button class="btn" style="background:#c62828;color:#fff" onclick="auditPost(event,' + p.postId + ',2)">驳回</button></div>'
+            : '';
         return '<div class="post-card" onclick="location.href=\'' + ctx + '/page/community/detail?postId=' + p.postId + '\'">' +
             '<div class="title-row">' +
-                '<div class="title">' + p.title + '</div>' +
+                '<div class="title">' + esc(p.title) + '</div>' +
                 (p.category ? '<span class="cat-tag ' + catClass(p.category) + '">' + catLabel(p.category) + '</span>' : '') +
             '</div>' +
-            '<div class="excerpt">' + (p.content || '').slice(0, 160) + '</div>' +
+            '<div class="excerpt">' + esc((p.content || '').slice(0, 160)) + '</div>' +
             '<div class="meta">' +
                 '<span class="author">👤 ' + (p.authorName || '匿名') + '</span>' +
                 '<span>👁 ' + (p.viewCount||0) + '</span>' +
                 '<span>💬 ' + (p.commentCount||0) + '</span>' +
                 '<span>👍 ' + (p.likeCount||0) + '</span>' +
-                '<span>🕐 ' + (p.createTime||'-') + '</span>' +
-            '</div>' +
+                '<span>🕐 ' + (p.createdAt || p.createTime || '-') + '</span>' +
+            '</div>' + auditBtns +
         '</div>';
     }).join('');
     renderPager(data);
@@ -184,7 +206,60 @@ function renderPager(data) {
     p.innerHTML = h;
 }
 
+function auditPost(event, postId, pass) {
+    event.stopPropagation();
+    var comment = '';
+    if (pass === 2) {
+        comment = prompt('请填写退回原因');
+        if (comment === null) return;
+    }
+    var body = new URLSearchParams();
+    body.set('pass', String(pass));
+    if (comment) body.set('comment', comment);
+    fetch(ctx + '/api/community/post/' + postId + '/audit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString()
+    }).then(function(r){ return r.json(); }).then(function(d){
+        if (d.code !== 0) { alert(d.msg || '审核失败'); return; }
+        loadList();
+    }).catch(function(){ alert('操作失败'); });
+}
+
+function loadReports() {
+    var box = document.getElementById('reportList');
+    if (!box) return;
+    fetch(ctx + '/api/community/post/report/list?status=0').then(function(r){ return r.json(); }).then(function(d){
+        var list = d.data || [];
+        if (!list.length) { box.innerHTML = '<div class="empty">没有待处理举报</div>'; return; }
+        box.innerHTML = list.map(function(item){
+            return '<div class="post-card"><div class="title">' + esc(item.reason) + '</div>'
+                + '<div class="meta"><span>' + esc(item.targetType) + ' #' + item.targetId + '</span></div>'
+                + '<div class="meta"><button class="btn btn-primary" onclick="handleReport(' + item.reportId + ',0)">记录处理</button>'
+                + '<button class="btn" style="background:#c62828;color:#fff" onclick="handleReport(' + item.reportId + ',1)">下架帖子</button></div></div>';
+        }).join('');
+    });
+}
+
+function handleReport(reportId, offline) {
+    var result = prompt(offline ? '下架原因' : '处理说明');
+    if (!result) return;
+    var body = new URLSearchParams();
+    body.set('result', result);
+    body.set('offline', String(offline));
+    fetch(ctx + '/api/community/post/report/' + reportId + '/handle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString()
+    }).then(function(r){ return r.json(); }).then(function(d){
+        if (d.code !== 0) { alert(d.msg || '处理失败'); return; }
+        loadReports();
+        loadList();
+    });
+}
+
 loadList();
+if (IS_ADMIN) loadReports();
 </script>
 </body>
 </html>

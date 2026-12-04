@@ -12,6 +12,11 @@
         <result column="obs_id"       property="obsId"/>
         <result column="status"       property="status"/>
         <result column="audit_comment" property="auditComment"/>
+        <result column="auditor_id"   property="auditorId"/>
+        <result column="pending_category" property="pendingCategory"/>
+        <result column="pending_title" property="pendingTitle"/>
+        <result column="pending_content" property="pendingContent"/>
+        <result column="has_pending"  property="hasPending"/>
         <result column="published_at" property="publishedAt"/>
         <result column="created_at"   property="createdAt"/>
         <result column="updated_at"   property="updatedAt"/>
@@ -24,10 +29,21 @@
             <if test="category != null and category != ''">AND category = #{category}</if>
             <if test="status != null and status != ''">AND status = #{status}</if>
             <if test="title != null and title != ''">
-                AND title LIKE CONCAT('%', #{title}, '%')
+                AND (title LIKE CONCAT('%', #{title}, '%') OR content LIKE CONCAT('%', #{title}, '%'))
             </if>
         </where>
         ORDER BY post_id DESC
+    </select>
+
+    <select id="selectReview" resultMap="BaseMap">
+        SELECT * FROM community_post
+        WHERE status = 'PENDING' OR has_pending = 1
+        <if test="title != null and title != ''">
+            AND (title LIKE CONCAT('%', #{title}, '%')
+              OR content LIKE CONCAT('%', #{title}, '%')
+              OR pending_title LIKE CONCAT('%', #{title}, '%'))
+        </if>
+        ORDER BY updated_at DESC, post_id DESC
     </select>
 
     <select id="selectById" resultMap="BaseMap">
@@ -49,10 +65,42 @@
             <if test="obsId != null">obs_id = #{obsId},</if>
             <if test="status != null">status = #{status},</if>
             <if test="auditComment != null">audit_comment = #{auditComment},</if>
+            <if test="auditorId != null">auditor_id = #{auditorId},</if>
+            <if test="pendingCategory != null">pending_category = #{pendingCategory},</if>
+            <if test="pendingTitle != null">pending_title = #{pendingTitle},</if>
+            <if test="pendingContent != null">pending_content = #{pendingContent},</if>
+            <if test="hasPending != null">has_pending = #{hasPending},</if>
             <if test="publishedAt != null">published_at = #{publishedAt},</if>
             updated_at = NOW()
         </set>
         WHERE post_id = #{postId}
+    </update>
+
+    <update id="clearPending">
+        UPDATE community_post
+        SET pending_category = NULL,
+            pending_title = NULL,
+            pending_content = NULL,
+            has_pending = 0,
+            auditor_id = #{auditorId},
+            audit_comment = #{auditComment},
+            updated_at = NOW()
+        WHERE post_id = #{postId}
+    </update>
+
+    <update id="applyPending">
+        UPDATE community_post
+        SET category = IFNULL(pending_category, category),
+            title = IFNULL(pending_title, title),
+            content = IFNULL(pending_content, content),
+            pending_category = NULL,
+            pending_title = NULL,
+            pending_content = NULL,
+            has_pending = 0,
+            auditor_id = #{auditorId},
+            audit_comment = #{auditComment},
+            updated_at = NOW()
+        WHERE post_id = #{postId} AND has_pending = 1
     </update>
 
     <delete id="deleteById">
