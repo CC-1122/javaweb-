@@ -39,6 +39,9 @@ public class TaskServiceImpl implements TaskService {
     @Autowired private FieldDroneFlightMapper flightMapper;
     @Autowired private FieldProjectMapper projectMapper;
     @Autowired private FieldWorkAreaMapper areaMapper;
+    @Autowired private FieldSubAreaMapper subAreaMapper;
+    @Autowired private FieldTaskPlanSnapshotMapper snapshotMapper;
+    @Autowired private FieldTaskPlanPointMapper planPointMapper;
     @Autowired private BizObservationMapper obsMapper;
 
     // ==================== 基础 CRUD ====================
@@ -118,14 +121,146 @@ public class TaskServiceImpl implements TaskService {
     // ==================== 状态流转 ====================
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void publish(Integer taskId, Integer operatorId) {
         FieldTask t = getById(taskId);
         String cur = t.getStatus();
         if (!STATUS_DRAFT.equals(cur) && !STATUS_TO_ACCEPT.equals(cur)) {
             throw new BusinessException("当前状态 [" + cur + "] 不允许发布，需 DRAFT 或 TO_ACCEPT");
         }
+        if (t.getProjectId() == null) {
+            throw new BusinessException("发布失败：任务未关联项目");
+        }
+        if (t.getAreaId() == null) {
+            throw new BusinessException("发布失败：任务未选择作业区");
+        }
+        if (t.getStartTime() != null && t.getEndTime() != null
+                && t.getStartTime().isAfter(t.getEndTime())) {
+            throw new BusinessException("发布失败：开始时间不能晚于结束时间");
+        }
+
+        // 锁定作业区/分区边界
+        FieldWorkArea area = areaMapper.selectById(t.getAreaId());
+        if (area == null || (area.getDeletedFlag() != null && area.getDeletedFlag() == 1)) {
+            throw new BusinessException("发布失败：作业区不存在或已删除");
+        }
+        FieldSubArea subArea = null;
+        if (t.getSubAreaId() != null) {
+            subArea = subAreaMapper.selectById(t.getSubAreaId());
+            if (subArea == null || !t.getAreaId().equals(subArea.getAreaId())) {
+                throw new BusinessException("发布失败：分区不存在或不属于该作业区");
+            }
+        }
+
+        // 校验计划点
+        List<FieldSurveySite> sites = siteMapper.selectList(taskId, null, null);
+        if (sites.isEmpty()) {
+            throw new BusinessException("发布失败：任务至少需要 1 个计划点或起降点/样线");
+        }
+        boolean hasTakeoff = false;
+        boolean hasTransect = false;
+        boolean hasLocatedPoint = false;
+        for (FieldSurveySite s : sites) {
+            if (s.getSiteType() == null || s.getSiteType().trim().isEmpty()) {
+                throw new BusinessException("发布失败：计划点 [" + s.getName() + "] 未设置类型");
+            }
+            if ("TAKEOFF".equals(s.getSiteType())) hasTakeoff = true;
+            if ("TRANSECT_LINE".equals(s.getSiteType())) hasTransect = true;
+            if (s.getLng() != null && s.getLat() != null) hasLocatedPoint = true;
+            if (s.getLng() != null
+                    && (s.getLng().doubleValue() < -180 || s.getLng().doubleValue() > 180)) {
+                throw new BusinessException("发布失败：计划点 [" + s.getName() + "] 经度超出 ±180°");
+            }
+            if (s.getLat() != null
+                    && (s.getLat().doubleValue() < -90 || s.getLat().doubleValue() > 90)) {
+                throw new BusinessException("发布失败：计划点 [" + s.getName() + "] 纬度超出 ±90°");
+            }
+            boolean pointLike = "SAMPLE_POINT".equals(s.getSiteType())
+                    || "TAKEOFF".equals(s.getSiteType());
+            if (pointLike && s.getRadiusM() != null
+                    && (s.getRadiusM() < 30 || s.getRadiusM() > 300)) {
+                throw new BusinessException("发布失败：计划点 [" + s.getName() + "] 到达半径应在 30–300 米");
+            }
+            if (pointLike && s.getMinPhoto() != null
+                    && (s.getMinPhoto() < 0 || s.getMinPhoto() > 20)) {
+                throw new BusinessException("发布失败：计划点 [" + s.getName() + "] 最低照片数应在 0–20 张");
+            }
+        }
+        if ("GROUND".equals(t.getExecMethod())) {
+            if (!hasLocatedPoint) {
+                throw new BusinessException("发布失败：地面任务至少需要 1 个带坐标的计划点");
+            }
+        } else if ("DRONE".equals(t.getExecMethod())) {
+            if (!hasTakeoff) {
+                throw new BusinessException("发布失败：无人机任务需要设置起降点（TAKEOFF）");
+            }
+            if (!hasTransect) {
+                throw new BusinessException("发布失败：无人机任务需要设置至少 1 条样线（TRANSECT_LINE）");
+            }
+        } else {
+            throw new BusinessException("发布失败：执行方式未知 [" + t.getExecMethod() + "]");
+        }
+
+        // 同一版本已发布过则自动升版（重开计划生成新版本）
+        int version = t.getPlanVersion() == null ? 1 : t.getPlanVersion();
+        if (snapshotMapper.selectByTaskVersion(taskId, version) != null) {
+            version++;
+        }
+
+        FieldTaskPlanSnapshot snapshot = new FieldTaskPlanSnapshot();
+        snapshot.setTaskId(taskId);
+        snapshot.setPlanVersion(version);
+        snapshot.setAreaId(t.getAreaId());
+        snapshot.setSubAreaId(t.getSubAreaId());
+        snapshot.setBoundaryType(area.getBoundaryType());
+        snapshot.setBoundaryJson(area.getBoundaryJson());
+        snapshot.setSubAreaBoundaryJson(subArea == null ? null : subArea.getBoundaryJson());
+        snapshot.setCenterLng(area.getCenterLng());
+        snapshot.setCenterLat(area.getCenterLat());
+        snapshot.setScopeType(t.getScopeType());
+        snapshot.setScopeJson(t.getScopeJson());
+        snapshot.setExecMethod(t.getExecMethod());
+        snapshot.setSurveyGoal(t.getSurveyGoal());
+        snapshot.setMaterialReq(t.getMaterialReq());
+        snapshot.setPointCount(sites.size());
+        snapshot.setPublishedBy(operatorId);
+        snapshotMapper.insert(snapshot);
+
+        List<FieldTaskPlanPoint> points = new java.util.ArrayList<>(sites.size());
+        for (FieldSurveySite s : sites) {
+            FieldTaskPlanPoint p = new FieldTaskPlanPoint();
+            p.setSnapshotId(snapshot.getSnapshotId());
+            p.setSiteId(s.getSiteId());
+            p.setParentId(s.getParentId());
+            p.setName(s.getName());
+            p.setSiteType(s.getSiteType());
+            p.setLng(s.getLng());
+            p.setLat(s.getLat());
+            p.setRadiusM(s.getRadiusM() == null ? 30 : s.getRadiusM());
+            p.setMinPhoto(s.getMinPhoto() == null ? 1 : s.getMinPhoto());
+            p.setRequired(s.getRequired() == null ? 1 : s.getRequired());
+            p.setSurveyOrder(s.getSurveyOrder() == null ? 0 : s.getSurveyOrder());
+            p.setNote(s.getNote());
+            points.add(p);
+        }
+        planPointMapper.batchInsert(points);
+
+        t.setPlanVersion(version);
         t.setStatus(STATUS_TO_ACCEPT);
         taskMapper.update(t);
+    }
+
+    @Override
+    public FieldTaskPlanSnapshot getLatestPlan(Integer taskId) {
+        return snapshotMapper.selectLatestByTask(taskId);
+    }
+
+    @Override
+    public List<FieldTaskPlanPoint> listPlanPoints(Integer snapshotId) {
+        if (snapshotId == null) {
+            return java.util.Collections.emptyList();
+        }
+        return planPointMapper.selectBySnapshotId(snapshotId);
     }
 
     @Override
@@ -200,9 +335,9 @@ public class TaskServiceImpl implements TaskService {
     @Override
     public FieldSurveySite addSite(FieldSurveySite site) {
         FieldTask t = getById(site.getTaskId());
-        // 草稿或已取消不允许添加样点
-        if (STATUS_DRAFT.equals(t.getStatus()) || STATUS_CANCELLED.equals(t.getStatus())) {
-            throw new BusinessException("当前任务状态不允许添加样点");
+        // 计划点只能在草稿状态维护；发布后由计划快照锁定
+        if (!STATUS_DRAFT.equals(t.getStatus())) {
+            throw new BusinessException("仅草稿状态的任务可维护计划点，当前状态: " + t.getStatus());
         }
         if (site.getRequired() == null) site.setRequired(1);
         if (site.getMinPhoto() == null) site.setMinPhoto(1);

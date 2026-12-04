@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.FieldTaskExceptionMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.FieldTaskException">
+        <id     column="exception_id"    property="exceptionId"/>
+        <result column="task_id"         property="taskId"/>
+        <result column="site_id"         property="siteId"/>
+        <result column="executor_id"     property="executorId"/>
+        <result column="exception_type"  property="exceptionType"/>
+        <result column="reason"          property="reason"/>
+        <result column="original_lng"    property="originalLng"/>
+        <result column="original_lat"    property="originalLat"/>
+        <result column="corrected_lng"   property="correctedLng"/>
+        <result column="corrected_lat"   property="correctedLat"/>
+        <result column="status"          property="status"/>
+        <result column="approver_id"     property="approverId"/>
+        <result column="approve_reason"  property="approveReason"/>
+        <result column="created_at"      property="createdAt"/>
+        <result column="approved_at"     property="approvedAt"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.senzhi.entity.FieldTaskException"
+            useGeneratedKeys="true" keyProperty="exceptionId">
+        INSERT INTO field_task_exception
+            (task_id, site_id, executor_id, exception_type, reason,
+             original_lng, original_lat, corrected_lng, corrected_lat, status)
+        VALUES
+            (#{taskId}, #{siteId}, #{executorId}, #{exceptionType}, #{reason},
+             #{originalLng}, #{originalLat}, #{correctedLng}, #{correctedLat}, #{status})
+    </insert>
+
+    <update id="update" parameterType="com.senzhi.entity.FieldTaskException">
+        UPDATE field_task_exception
+        <set>
+            <if test="status != null">status = #{status},</if>
+            <if test="approverId != null">approver_id = #{approverId},</if>
+            <if test="approveReason != null">approve_reason = #{approveReason},</if>
+            <if test="approvedAt != null">approved_at = #{approvedAt},</if>
+            exception_id = #{exceptionId}
+        </set>
+        WHERE exception_id = #{exceptionId}
+    </update>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM field_task_exception WHERE exception_id = #{exceptionId}
+    </select>
+
+    <select id="selectByTaskId" resultMap="BaseMap">
+        SELECT * FROM field_task_exception
+        WHERE task_id = #{taskId}
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        ORDER BY exception_id DESC
+    </select>
+
+    <select id="countApprovedByTask" resultType="int">
+        SELECT COUNT(*) FROM field_task_exception
+        WHERE task_id = #{taskId} AND status = 'APPROVED'
+    </select>
+
+</mapper>

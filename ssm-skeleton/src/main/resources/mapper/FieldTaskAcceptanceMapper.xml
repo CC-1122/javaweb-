@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.FieldTaskAcceptanceMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.FieldTaskAcceptance">
+        <id     column="acceptance_id"        property="acceptanceId"/>
+        <result column="task_id"              property="taskId"/>
+        <result column="plan_version"         property="planVersion"/>
+        <result column="result"               property="result"/>
+        <result column="reason"               property="reason"/>
+        <result column="operator_id"          property="operatorId"/>
+        <result column="required_points"      property="requiredPoints"/>
+        <result column="visited_points"       property="visitedPoints"/>
+        <result column="approved_exceptions"  property="approvedExceptions"/>
+        <result column="material_ok"          property="materialOk"/>
+        <result column="created_at"           property="createdAt"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.senzhi.entity.FieldTaskAcceptance"
+            useGeneratedKeys="true" keyProperty="acceptanceId">
+        INSERT INTO field_task_acceptance
+            (task_id, plan_version, result, reason, operator_id,
+             required_points, visited_points, approved_exceptions, material_ok)
+        VALUES
+            (#{taskId}, #{planVersion}, #{result}, #{reason}, #{operatorId},
+             #{requiredPoints}, #{visitedPoints}, #{approvedExceptions}, #{materialOk})
+    </insert>
+
+    <select id="selectByTaskId" resultMap="BaseMap">
+        SELECT * FROM field_task_acceptance
+        WHERE task_id = #{taskId}
+        ORDER BY acceptance_id DESC
+    </select>
+
+    <select id="selectLatestByTask" resultMap="BaseMap">
+        SELECT * FROM field_task_acceptance
+        WHERE task_id = #{taskId}
+        ORDER BY acceptance_id DESC
+        LIMIT 1
+    </select>
+
+</mapper>

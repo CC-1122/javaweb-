@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.FieldTaskPlanSnapshotMapper">
+
+    <resultMap id="BaseMap" type="com.senzhi.entity.FieldTaskPlanSnapshot">
+        <id     column="snapshot_id"              property="snapshotId"/>
+        <result column="task_id"                  property="taskId"/>
+        <result column="plan_version"             property="planVersion"/>
+        <result column="area_id"                  property="areaId"/>
+        <result column="sub_area_id"              property="subAreaId"/>
+        <result column="boundary_type"            property="boundaryType"/>
+        <result column="boundary_json"            property="boundaryJson"/>
+        <result column="sub_area_boundary_json"   property="subAreaBoundaryJson"/>
+        <result column="center_lng"               property="centerLng"/>
+        <result column="center_lat"               property="centerLat"/>
+        <result column="scope_type"               property="scopeType"/>
+        <result column="scope_json"               property="scopeJson"/>
+        <result column="exec_method"              property="execMethod"/>
+        <result column="survey_goal"              property="surveyGoal"/>
+        <result column="material_req"             property="materialReq"/>
+        <result column="point_count"              property="pointCount"/>
+        <result column="published_by"             property="publishedBy"/>
+        <result column="published_at"             property="publishedAt"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.senzhi.entity.FieldTaskPlanSnapshot"
+            useGeneratedKeys="true" keyProperty="snapshotId">
+        INSERT INTO field_task_plan_snapshot
+            (task_id, plan_version, area_id, sub_area_id, boundary_type, boundary_json,
+             sub_area_boundary_json, center_lng, center_lat, scope_type, scope_json,
+             exec_method, survey_goal, material_req, point_count, published_by)
+        VALUES
+            (#{taskId}, #{planVersion}, #{areaId}, #{subAreaId}, #{boundaryType}, #{boundaryJson},
+             #{subAreaBoundaryJson}, #{centerLng}, #{centerLat}, #{scopeType}, #{scopeJson},
+             #{execMethod}, #{surveyGoal}, #{materialReq}, #{pointCount}, #{publishedBy})
+    </insert>
+
+    <select id="selectById" resultMap="BaseMap">
+        SELECT * FROM field_task_plan_snapshot WHERE snapshot_id = #{snapshotId}
+    </select>
+
+    <select id="selectByTaskVersion" resultMap="BaseMap">
+        SELECT * FROM field_task_plan_snapshot
+        WHERE task_id = #{taskId} AND plan_version = #{planVersion}
+    </select>
+
+    <select id="selectLatestByTask" resultMap="BaseMap">
+        SELECT * FROM field_task_plan_snapshot
+        WHERE task_id = #{taskId}
+        ORDER BY plan_version DESC
+        LIMIT 1
+    </select>
+
+</mapper>

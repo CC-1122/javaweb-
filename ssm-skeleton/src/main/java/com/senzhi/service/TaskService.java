@@ -4,6 +4,8 @@ import com.github.pagehelper.PageInfo;
 import com.senzhi.entity.BizObservation;
 import com.senzhi.entity.FieldSurveySite;
 import com.senzhi.entity.FieldTask;
+import com.senzhi.entity.FieldTaskPlanPoint;
+import com.senzhi.entity.FieldTaskPlanSnapshot;
 
 import java.io.OutputStream;
 import java.math.BigDecimal;
@@ -29,8 +31,14 @@ public interface TaskService {
 
     // ==================== 状态流转 ====================
 
-    /** 发布任务：DRAFT/TO_ACCEPT → TO_ACCEPT */
+    /** 发布任务：DRAFT/TO_ACCEPT → TO_ACCEPT；同一事务内锁定边界、点位和材料要求生成计划快照 */
     void publish(Integer taskId, Integer operatorId);
+
+    /** 查询任务最新计划快照（含发布时锁定的边界与材料要求） */
+    FieldTaskPlanSnapshot getLatestPlan(Integer taskId);
+
+    /** 查询快照下的计划点/样线 */
+    List<FieldTaskPlanPoint> listPlanPoints(Integer snapshotId);
 
     /** 执行人接单/指派：TO_ACCEPT → TO_START（executorId=执行人, userId=操作者） */
     void accept(Integer taskId, Integer executorId, Integer userId);
