@@ -3,7 +3,6 @@
 
   用法:
     .\deploy.ps1                  # 当前分支 → 构建 → 备份 → 上传 → 重启 → 健康检查
-    .\deploy.ps1 -MigrateDb       # 先备份并升级线上数据库（10 + 11），再部署
     .\deploy.ps1 -SkipGit         # 不执行 git fetch/checkout/pull
     .\deploy.ps1 -SkipBuild       # 用已有 war（会校验 war 内上传目录）
     .\deploy.ps1 -RestartOnly     # 只清理旧目录并重启
@@ -13,7 +12,6 @@
   前置条件:
     1. 已运行 .\setup-ssh.ps1 并让队长把公钥加到服务器（免密 ssh/scp）
     2. 本机有 Git + JDK 9+ + Maven 3.8+（构建用；运行服务器 JDK 8+ 即可）
-    3. 首次部署建议加 -MigrateDb，或手动执行 sql/10、sql/11
 
   说明:
     构建前脚本会把 db.properties 的 upload.store.path 临时改成服务器路径，
@@ -25,9 +23,7 @@ param(
     [switch]$SkipGit,
     [switch]$SkipBuild,
     [switch]$RestartOnly,
-    [switch]$MigrateDb,
-    [string]$UploadPath = "/opt/senzhi/uploads/",
-    [string]$DbPassword = "123456"
+    [string]$UploadPath = "/opt/senzhi/uploads/"
 )
 
 $PROJECT_ROOT = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -35,7 +31,6 @@ $WAR_NAME     = "senzhi-platform.war"
 $LOCAL_WAR    = Join-Path $PROJECT_ROOT "ssm-skeleton\target\$WAR_NAME"
 $DB_PROPS     = Join-Path $PROJECT_ROOT "ssm-skeleton\src\main\resources\db.properties"
 $BUILT_PROPS  = Join-Path $PROJECT_ROOT "ssm-skeleton\target\senzhi-platform\WEB-INF\classes\db.properties"
-$SQL_DIR      = Join-Path $PROJECT_ROOT "sql"
 
 $TOMCAT       = "/opt/apache-tomcat-9.0.124"
 $REMOTE_WAR   = "$TOMCAT/webapps/$WAR_NAME"
@@ -117,30 +112,7 @@ if (-not $SkipGit) {
     Write-OK "已跳过 git 操作（-SkipGit）"
 }
 
-# ─── 3. 数据库升级（可选）───
-if ($MigrateDb) {
-    Write-Step "备份并升级线上数据库"
-    $sql10 = Join-Path $SQL_DIR "10-core-flow-upgrade.sql"
-    $sql11 = Join-Path $SQL_DIR "11-deploy-upgrade.sql"
-    foreach ($f in @($sql10, $sql11)) {
-        if (-not (Test-Path $f)) { Write-Fail "缺少 SQL 文件: $f"; exit 1 }
-    }
-
-    $ts = Get-Date -Format "yyyyMMdd-HHmmss"
-    ssh $SERVER "mkdir -p /opt/backup/sql" 2>&1 | Out-Host
-    ssh $SERVER "MYSQL_PWD=$DbPassword mysqldump -uroot --single-transaction --routines --triggers senzhi_platform | gzip > /opt/backup/sql/senzhi_platform_$ts.sql.gz" 2>&1 | Out-Host
-    if ($LASTEXITCODE -ne 0) { Write-Fail "数据库备份失败，已中止"; exit 1 }
-    Write-OK "数据库已备份: /opt/backup/sql/senzhi_platform_$ts.sql.gz"
-
-    scp $sql10 $sql11 "${SERVER}:/opt/backup/sql/" 2>&1 | Out-Host
-    if ($LASTEXITCODE -ne 0) { Write-Fail "SQL 上传失败"; exit 1 }
-
-    ssh $SERVER "MYSQL_PWD=$DbPassword mysql -uroot senzhi_platform < /opt/backup/sql/10-core-flow-upgrade.sql && MYSQL_PWD=$DbPassword mysql -uroot senzhi_platform < /opt/backup/sql/11-deploy-upgrade.sql" 2>&1 | Out-Host
-    if ($LASTEXITCODE -ne 0) { Write-Fail "数据库升级失败"; exit 1 }
-    Write-OK "数据库升级完成（10 + 11 均可重复执行）"
-}
-
-# ─── 4. 构建（临时注入服务器上传目录，结束后还原）───
+# ─── 3. 构建（临时注入服务器上传目录，结束后还原）───
 Write-Step "Maven 构建 (skipTests)"
 $buildError   = $null
 $originalBytes = $null
@@ -181,7 +153,7 @@ finally {
 }
 if ($buildError) { Write-Fail $buildError; exit 1 }
 
-# ─── 5. 校验 war 内的上传目录 ───
+# ─── 4. 校验 war 内的上传目录 ───
 if (-not (Test-Path $BUILT_PROPS)) {
     Write-Fail "找不到构建产物: $BUILT_PROPS"
     exit 1
@@ -193,7 +165,7 @@ if (-not $builtText.Contains("upload.store.path=$UploadPath")) {
 }
 Write-OK "war 内上传目录: $UploadPath"
 
-# ─── 6. 备份旧 war + 上传新 war ───
+# ─── 5. 备份旧 war + 上传新 war ───
 Write-Step "备份旧 war + 上传新 war"
 $timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
 ssh $SERVER "mkdir -p $BACKUP_DIR" 2>&1 | Out-Host
@@ -209,14 +181,14 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-OK "上传完成"
 
-# ─── 7. 清理旧文件 + 重启 ───
+# ─── 6. 清理旧文件 + 重启 ───
 Write-Step "清理旧文件 + 重启 Tomcat"
 ssh $SERVER "rm -rf $REMOTE_APP $REMOTE_WORK; systemctl restart senzhi-tomcat" 2>&1 | Out-Host
 if ($LASTEXITCODE -ne 0) { Write-Fail "重启命令发送失败"; exit 1 }
 Write-OK "已发送重启命令，等待启动..."
 Start-Sleep 20
 
-# ─── 8. 健康检查（最多重试 5 次）───
+# ─── 7. 健康检查（最多重试 5 次）───
 Write-Step "健康检查"
 $code = 0
 for ($i = 1; $i -le 5; $i++) {
@@ -235,9 +207,6 @@ if ($code -eq 200) {
     Write-Host "默认账号:     superadmin / 123456"
     Write-Host "实时看日志:   ssh $SERVER tail -f $TOMCAT/logs/catalina.out"
     Write-Host "重启服务:     ssh $SERVER systemctl restart senzhi-tomcat"
-    if (-not $MigrateDb) {
-        Write-Host "提示: 首次部署若库还没升级，请执行 sql/10 与 sql/11（或下次加 -MigrateDb）" -ForegroundColor Yellow
-    }
     Start-Process "$URL/page/login"
 } else {
     Write-Fail "启动失败 (HTTP $code)，最近 60 行日志："

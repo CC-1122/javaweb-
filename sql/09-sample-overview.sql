@@ -1,114 +1,163 @@
 -- =====================================================================
--- 9 号模块数据补丁：样本-观察关联表 + 索引 + 演示数据（60 条）
--- 执行前提：schema.sql 与 init-data.sql 已执行；物种表已存在
--- 注意：演示数据依赖 species_id 1–10，其中 7–10 需由 3 号补充；
---       若暂时没有 7–10，可把 CASE 中的 7/8/9/10 改成 1/2/3/1。
+-- 森知平台 演示样本数据（由本地 senzhi_platform 实际数据导出）
+-- 内容：62 个演示文件 + 62 条样本（60 正常 + 2 逻辑删除）+ 6 条样本观察关联
+-- 执行前提：schema.sql 与 init-data.sql 已执行
+-- 特性：可重复执行（先删 1-62 号样本、4-65 号文件，再插入）
 -- =====================================================================
 
 USE senzhi_platform;
+SET NAMES utf8mb4;
 
--- 1) 样本与观察关联表：一份样本可被多条观察引用
+-- ---------- 样本与观察关联表（旧库没有时自动创建） ----------
 CREATE TABLE IF NOT EXISTS biz_sample_relation (
-  id         INT PRIMARY KEY AUTO_INCREMENT,
+  id         INT NOT NULL AUTO_INCREMENT,
   sample_id  INT NOT NULL,
   obs_id     INT NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
   UNIQUE KEY uk_sample_obs (sample_id, obs_id),
   KEY idx_obs (obs_id),
   KEY idx_sample (sample_id)
-) ENGINE=InnoDB COMMENT='样本与观察关联';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='样本与观察关联';
 
--- 2) 筛选与聚合索引（已存在则跳过执行该行）
-ALTER TABLE biz_sample ADD INDEX idx_media (media_type, deleted_flag);
-ALTER TABLE biz_sample ADD INDEX idx_species_media (species_id, media_type);
-
--- 3) 清理旧演示数据（仅删除 demo- 开头的文件记录及其样本）
+-- 清理旧演示数据
 DELETE FROM biz_sample_relation;
-DELETE FROM biz_sample WHERE file_id IN (SELECT file_id FROM biz_file WHERE original_name LIKE 'demo-%');
-DELETE FROM biz_file WHERE original_name LIKE 'demo-%';
+DELETE FROM biz_sample WHERE sample_id BETWEEN 1 AND 62;
+DELETE FROM biz_file WHERE file_id BETWEEN 4 AND 65;
 
--- 4) 生成 60 条有效样本 + 2 条已删除样本
-DROP PROCEDURE IF EXISTS seed_demo_samples;
-DELIMITER $$
-CREATE PROCEDURE seed_demo_samples()
-BEGIN
-  DECLARE i INT DEFAULT 1;
-  DECLARE mt VARCHAR(16);
-  DECLARE sid INT;
-  DECLARE fid INT;
+-- ---------- biz_file ----------
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (4,'demo-1.jpg','classpath:static/media/image/demo-1.jpg','IMAGE','image/jpeg',102400,11,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (5,'demo-2.jpg','classpath:static/media/image/demo-2.jpg','IMAGE','image/jpeg',102400,6,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (6,'demo-3.jpg','classpath:static/media/image/demo-3.jpg','IMAGE','image/jpeg',102400,7,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (7,'demo-4.jpg','classpath:static/media/image/demo-4.jpg','IMAGE','image/jpeg',102400,9,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (8,'demo-5.jpg','classpath:static/media/image/demo-5.jpg','IMAGE','image/jpeg',102400,10,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (9,'demo-6.jpg','classpath:static/media/image/demo-6.jpg','IMAGE','image/jpeg',102400,11,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (10,'demo-7.jpg','classpath:static/media/image/demo-7.jpg','IMAGE','image/jpeg',102400,6,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (11,'demo-8.jpg','classpath:static/media/image/demo-8.jpg','IMAGE','image/jpeg',102400,7,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (12,'demo-9.jpg','classpath:static/media/image/demo-9.jpg','IMAGE','image/jpeg',102400,9,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (13,'demo-10.jpg','classpath:static/media/image/demo-10.jpg','IMAGE','image/jpeg',102400,10,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (14,'demo-11.jpg','classpath:static/media/image/demo-11.jpg','IMAGE','image/jpeg',102400,11,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (15,'demo-12.jpg','classpath:static/media/image/demo-12.jpg','IMAGE','image/jpeg',102400,6,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (16,'demo-13.jpg','classpath:static/media/image/demo-13.jpg','IMAGE','image/jpeg',102400,7,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (17,'demo-14.jpg','classpath:static/media/image/demo-14.jpg','IMAGE','image/jpeg',102400,9,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (18,'demo-15.jpg','classpath:static/media/image/demo-15.jpg','IMAGE','image/jpeg',102400,10,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (19,'demo-16.jpg','classpath:static/media/image/demo-16.jpg','IMAGE','image/jpeg',102400,11,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (20,'demo-17.jpg','classpath:static/media/image/demo-17.jpg','IMAGE','image/jpeg',102400,6,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (21,'demo-18.jpg','classpath:static/media/image/demo-18.jpg','IMAGE','image/jpeg',102400,7,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (22,'demo-19.jpg','classpath:static/media/image/demo-19.jpg','IMAGE','image/jpeg',102400,9,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (23,'demo-20.jpg','classpath:static/media/image/demo-20.jpg','IMAGE','image/jpeg',102400,10,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (24,'demo-21.jpg','classpath:static/media/image/demo-21.jpg','IMAGE','image/jpeg',102400,11,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (25,'demo-22.jpg','classpath:static/media/image/demo-22.jpg','IMAGE','image/jpeg',102400,6,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (26,'demo-23.jpg','classpath:static/media/image/demo-23.jpg','IMAGE','image/jpeg',102400,7,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (27,'demo-24.jpg','classpath:static/media/image/demo-24.jpg','IMAGE','image/jpeg',102400,9,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (28,'demo-25.jpg','classpath:static/media/image/demo-25.jpg','IMAGE','image/jpeg',102400,10,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (29,'demo-26.jpg','classpath:static/media/image/demo-26.jpg','IMAGE','image/jpeg',102400,11,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (30,'demo-27.jpg','classpath:static/media/image/demo-27.jpg','IMAGE','image/jpeg',102400,6,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (31,'demo-28.jpg','classpath:static/media/image/demo-28.jpg','IMAGE','image/jpeg',102400,7,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (32,'demo-29.jpg','classpath:static/media/image/demo-29.jpg','IMAGE','image/jpeg',102400,9,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (33,'demo-30.jpg','classpath:static/media/image/demo-30.jpg','IMAGE','image/jpeg',102400,10,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (34,'demo-31.jpg','classpath:static/media/image/demo-31.jpg','IMAGE','image/jpeg',102400,11,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (35,'demo-32.jpg','classpath:static/media/image/demo-32.jpg','IMAGE','image/jpeg',102400,6,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (36,'demo-33.jpg','classpath:static/media/image/demo-33.jpg','IMAGE','image/jpeg',102400,7,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (37,'demo-34.jpg','classpath:static/media/image/demo-34.jpg','IMAGE','image/jpeg',102400,9,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (38,'demo-35.jpg','classpath:static/media/image/demo-35.jpg','IMAGE','image/jpeg',102400,10,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (39,'demo-36.jpg','classpath:static/media/image/demo-36.jpg','IMAGE','image/jpeg',102400,11,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (40,'demo-37.jpg','classpath:static/media/image/demo-37.jpg','IMAGE','image/jpeg',102400,6,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (41,'demo-38.jpg','classpath:static/media/image/demo-38.jpg','IMAGE','image/jpeg',102400,7,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (42,'demo-39.jpg','classpath:static/media/image/demo-39.jpg','IMAGE','image/jpeg',102400,9,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (43,'demo-40.jpg','classpath:static/media/image/demo-40.jpg','IMAGE','image/jpeg',102400,10,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (44,'demo-41.mp3','classpath:static/media/audio/demo-41.mp3','AUDIO','audio/wav',102400,11,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (45,'demo-42.mp3','classpath:static/media/audio/demo-42.mp3','AUDIO','audio/wav',102400,6,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (46,'demo-43.mp3','classpath:static/media/audio/demo-43.mp3','AUDIO','audio/wav',102400,7,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (47,'demo-44.mp3','classpath:static/media/audio/demo-44.mp3','AUDIO','audio/wav',102400,9,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (48,'demo-45.mp3','classpath:static/media/audio/demo-45.mp3','AUDIO','audio/wav',102400,10,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (49,'demo-46.mp3','classpath:static/media/audio/demo-46.mp3','AUDIO','audio/wav',102400,11,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (50,'demo-47.mp3','classpath:static/media/audio/demo-47.mp3','AUDIO','audio/wav',102400,6,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (51,'demo-48.mp3','classpath:static/media/audio/demo-48.mp3','AUDIO','audio/wav',102400,7,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (52,'demo-49.mp3','classpath:static/media/audio/demo-49.mp3','AUDIO','audio/wav',102400,9,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (53,'demo-50.mp3','classpath:static/media/audio/demo-50.mp3','AUDIO','audio/wav',102400,10,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (54,'demo-51.mp3','classpath:static/media/audio/demo-51.mp3','AUDIO','audio/wav',102400,11,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (55,'demo-52.mp3','classpath:static/media/audio/demo-52.mp3','AUDIO','audio/wav',102400,6,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (56,'demo-53.mp3','classpath:static/media/audio/demo-53.mp3','AUDIO','audio/wav',102400,7,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (57,'demo-54.mp3','classpath:static/media/audio/demo-54.mp3','AUDIO','audio/wav',102400,9,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (58,'demo-55.mp3','classpath:static/media/audio/demo-55.mp3','AUDIO','audio/wav',102400,10,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (59,'demo-56.mp3','classpath:static/media/audio/demo-56.mp3','AUDIO','audio/wav',102400,11,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (60,'demo-57.mp3','classpath:static/media/audio/demo-57.mp3','AUDIO','audio/wav',102400,6,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (61,'demo-58.mp3','classpath:static/media/audio/demo-58.mp3','AUDIO','audio/wav',102400,7,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (62,'demo-59.mp3','classpath:static/media/audio/demo-59.mp3','AUDIO','audio/wav',102400,9,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (63,'demo-60.mp3','classpath:static/media/audio/demo-60.mp3','AUDIO','audio/wav',102400,10,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (64,'demo-61.mp3','classpath:static/media/audio/demo-61.mp3','AUDIO','audio/wav',102400,11,'2026-12-02 14:42:43');
+INSERT INTO `biz_file` (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`) VALUES (65,'demo-62.mp3','classpath:static/media/audio/demo-62.mp3','AUDIO','audio/wav',102400,6,'2026-12-02 14:42:43');
 
-  WHILE i <= 62 DO
-    -- 1–40 图像，41–62 音频；61–62 用于演示逻辑删除
-    SET mt = IF(i <= 40, 'IMAGE', 'AUDIO');
+-- ---------- biz_sample ----------
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (1,4,NULL,'IMAGE',NULL,2,'2026-10-02 14:42:43',1,11,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (2,5,NULL,'IMAGE',NULL,3,'2026-10-03 14:42:43',1,6,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (3,6,NULL,'IMAGE',NULL,1,'2026-10-04 14:42:43',1,7,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (4,7,NULL,'IMAGE',NULL,2,'2026-10-05 14:42:43',1,9,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (5,8,1,'IMAGE',NULL,3,'2026-10-06 14:42:43',1,10,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (6,9,1,'IMAGE',NULL,1,'2026-10-07 14:42:43',1,11,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (7,10,1,'IMAGE',NULL,2,'2026-10-08 14:42:43',1,6,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (8,11,1,'IMAGE',NULL,3,'2026-10-09 14:42:43',1,7,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (9,12,1,'IMAGE',NULL,1,'2026-10-10 14:42:43',1,9,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (10,13,1,'IMAGE',NULL,2,'2026-10-11 14:42:43',1,10,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (11,14,2,'IMAGE',NULL,3,'2026-10-12 14:42:43',1,11,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (12,15,2,'IMAGE',NULL,1,'2026-10-13 14:42:43',1,6,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (13,16,2,'IMAGE',NULL,2,'2026-10-14 14:42:43',1,7,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (14,17,2,'IMAGE',NULL,3,'2026-10-15 14:42:43',1,9,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (15,18,2,'IMAGE',NULL,1,'2026-10-16 14:42:43',1,10,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (16,19,3,'IMAGE',NULL,2,'2026-10-17 14:42:43',1,11,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (17,20,3,'IMAGE',NULL,3,'2026-10-18 14:42:43',1,6,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (18,21,3,'IMAGE',NULL,1,'2026-10-19 14:42:43',1,7,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (19,22,3,'IMAGE',NULL,2,'2026-10-20 14:42:43',1,9,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (20,23,4,'IMAGE',NULL,3,'2026-10-21 14:42:43',1,10,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (21,24,4,'IMAGE',NULL,1,'2026-10-22 14:42:43',1,11,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (22,25,4,'IMAGE',NULL,2,'2026-10-23 14:42:43',1,6,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (23,26,4,'IMAGE',NULL,3,'2026-10-24 14:42:43',1,7,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (24,27,4,'IMAGE',NULL,1,'2026-10-25 14:42:43',1,9,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (25,28,4,'IMAGE',NULL,2,'2026-10-26 14:42:43',1,10,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (26,29,5,'IMAGE',NULL,3,'2026-10-27 14:42:43',1,11,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (27,30,5,'IMAGE',NULL,1,'2026-10-28 14:42:43',1,6,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (28,31,5,'IMAGE',NULL,2,'2026-10-29 14:42:43',1,7,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (29,32,5,'IMAGE',NULL,3,'2026-10-30 14:42:43',1,9,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (30,33,5,'IMAGE',NULL,1,'2026-10-31 14:42:43',1,10,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (31,34,6,'IMAGE',NULL,2,'2026-11-01 14:42:43',2,11,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (32,35,6,'IMAGE',NULL,3,'2026-11-02 14:42:43',2,6,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (33,36,6,'IMAGE',NULL,1,'2026-11-03 14:42:43',2,7,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (34,37,6,'IMAGE',NULL,2,'2026-11-04 14:42:43',2,9,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (35,38,6,'IMAGE',NULL,3,'2026-11-05 14:42:43',2,10,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (36,39,6,'IMAGE',NULL,1,'2026-11-06 14:42:43',2,11,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (37,40,7,'IMAGE',NULL,2,'2026-11-07 14:42:43',2,6,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (38,41,7,'IMAGE',NULL,3,'2026-11-08 14:42:43',2,7,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (39,42,8,'IMAGE',NULL,1,'2026-11-09 14:42:43',2,9,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (40,43,8,'IMAGE',NULL,2,'2026-11-10 14:42:43',2,10,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (41,44,NULL,'AUDIO',NULL,3,'2026-11-11 14:42:43',2,11,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (42,45,NULL,'AUDIO',NULL,1,'2026-11-12 14:42:43',2,6,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (43,46,1,'AUDIO',NULL,2,'2026-11-13 14:42:43',2,7,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (44,47,1,'AUDIO',NULL,3,'2026-11-14 14:42:43',2,9,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (45,48,1,'AUDIO',NULL,1,'2026-11-15 14:42:43',2,10,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (46,49,2,'AUDIO',NULL,2,'2026-11-16 14:42:43',2,11,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (47,50,2,'AUDIO',NULL,3,'2026-11-17 14:42:43',2,6,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (48,51,2,'AUDIO',NULL,1,'2026-11-18 14:42:43',2,7,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (49,52,3,'AUDIO',NULL,2,'2026-11-19 14:42:43',2,9,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (50,53,3,'AUDIO',NULL,3,'2026-11-20 14:42:43',2,10,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (51,54,7,'AUDIO',NULL,1,'2026-11-21 14:42:43',2,11,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (52,55,7,'AUDIO',NULL,2,'2026-11-22 14:42:43',2,6,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (53,56,7,'AUDIO',NULL,3,'2026-11-23 14:42:43',2,7,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (54,57,7,'AUDIO',NULL,1,'2026-11-24 14:42:43',2,9,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (55,58,8,'AUDIO',NULL,2,'2026-11-25 14:42:43',2,10,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (56,59,8,'AUDIO',NULL,3,'2026-11-26 14:42:43',2,11,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (57,60,8,'AUDIO',NULL,1,'2026-11-27 14:42:43',2,6,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (58,61,8,'AUDIO',NULL,2,'2026-11-28 14:42:43',2,7,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (59,62,9,'AUDIO',NULL,3,'2026-11-29 14:42:43',2,9,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (60,63,10,'AUDIO',NULL,1,'2026-11-30 14:42:43',2,10,1,0,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (61,64,10,'AUDIO',NULL,2,'2026-12-01 14:42:43',2,11,1,1,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample` (`sample_id`, `file_id`, `species_id`, `media_type`, `source_obs_id`, `work_area_id`, `collected_at`, `org_id`, `creator_id`, `audit_status`, `deleted_flag`, `created_at`) VALUES (62,65,10,'AUDIO',NULL,3,'2026-12-02 14:42:43',2,6,1,1,'2026-12-02 14:42:43');
 
-    -- 物种分布：4 待鉴定图 + 2 待鉴定音；植物无音频；物种 9/10 无图像
-    SET sid = CASE
-      WHEN i <= 4  THEN NULL
-      WHEN i <= 10 THEN 1
-      WHEN i <= 15 THEN 2
-      WHEN i <= 19 THEN 3
-      WHEN i <= 25 THEN 4
-      WHEN i <= 30 THEN 5
-      WHEN i <= 36 THEN 6
-      WHEN i <= 38 THEN 7
-      WHEN i <= 40 THEN 8
-      WHEN i <= 42 THEN NULL
-      WHEN i <= 45 THEN 1
-      WHEN i <= 48 THEN 2
-      WHEN i <= 50 THEN 3
-      WHEN i <= 54 THEN 7
-      WHEN i <= 58 THEN 8
-      WHEN i = 59  THEN 9
-      ELSE 10
-    END;
+-- ---------- biz_sample_relation ----------
+INSERT INTO `biz_sample_relation` (`id`, `sample_id`, `obs_id`, `created_at`) VALUES (1,1,1,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample_relation` (`id`, `sample_id`, `obs_id`, `created_at`) VALUES (2,1,2,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample_relation` (`id`, `sample_id`, `obs_id`, `created_at`) VALUES (3,2,1,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample_relation` (`id`, `sample_id`, `obs_id`, `created_at`) VALUES (4,2,2,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample_relation` (`id`, `sample_id`, `obs_id`, `created_at`) VALUES (5,3,1,'2026-12-02 14:42:43');
+INSERT INTO `biz_sample_relation` (`id`, `sample_id`, `obs_id`, `created_at`) VALUES (6,3,2,'2026-12-02 14:42:43');
 
-    INSERT INTO biz_file (original_name, stored_path, file_type, mime_type, file_size, uploader_id)
-    VALUES (
-      CONCAT('demo-', i, IF(i <= 40, '.jpg', '.mp3')),
-      CONCAT('classpath:static/media/', IF(i <= 40, 'image', 'audio'),
-             '/demo-', i, IF(i <= 40, '.jpg', '.mp3')),
-      mt,
-      IF(i <= 40, 'image/jpeg', 'audio/mpeg'),
-      102400,
-      ELT(1 + (i % 5), 10, 11, 6, 7, 9)
-    );
-    SET fid = LAST_INSERT_ID();
-
-    INSERT INTO biz_sample
-      (file_id, species_id, media_type, collected_at, work_area_id, org_id,
-       creator_id, audit_status, deleted_flag, created_at)
-    VALUES (
-      fid, sid, mt,
-      DATE_SUB(NOW(), INTERVAL (62 - i) DAY),
-      ELT(1 + (i % 3), 1, 2, 3),
-      IF(i <= 30, 1, 2),
-      ELT(1 + (i % 5), 10, 11, 6, 7, 9),
-      1,
-      IF(i > 60, 1, 0),
-      NOW()
-    );
-
-    IF i = 1 OR i = 2 OR i = 3 THEN
-      -- 前三条样本各关联两条观察（观察 1–5 来自 init-data）
-      INSERT IGNORE INTO biz_sample_relation (sample_id, obs_id) VALUES (i, 1), (i, 2);
-    END IF;
-
-    SET i = i + 1;
-  END WHILE;
-END$$
-DELIMITER ;
-
-CALL seed_demo_samples();
-DROP PROCEDURE seed_demo_samples;
-
--- 5) 对账（期望：total=60, images=40, audios=20, unidentified=6, deleted=2）
-SELECT COUNT(*) AS total,
-       SUM(media_type = 'IMAGE') AS images,
-       SUM(media_type = 'AUDIO') AS audios,
-       SUM(species_id IS NULL)   AS unidentified
-FROM biz_sample WHERE deleted_flag = 0;
-
-SELECT COUNT(*) AS deleted FROM biz_sample WHERE deleted_flag = 1;
-SELECT COUNT(*) AS relations FROM biz_sample_relation;
-SELECT COUNT(DISTINCT species_id) AS species_linked
-FROM biz_sample WHERE deleted_flag = 0 AND species_id IS NOT NULL;

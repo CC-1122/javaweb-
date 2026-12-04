@@ -38,22 +38,24 @@ javaweb-/
 
 ## 初始化数据库
 
-新建数据库：
+新建数据库（按顺序执行；`schema.sql` 自带 CREATE DATABASE，不需要先手工建库）：
 
 ```bash
-mysql -uroot -p123456 -e "CREATE DATABASE senzhi_platform DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-mysql -uroot -p123456 senzhi_platform < sql/schema-mysql57.sql
+mysql -uroot -p123456 < sql/schema.sql
 mysql -uroot -p123456 senzhi_platform < sql/init-data.sql
 mysql -uroot -p123456 senzhi_platform < sql/09-sample-overview.sql
 ```
 
-已有数据库只需执行可重复运行的增量脚本：
+- `schema.sql`：37 张表的完整结构（由当前本地库导出），含 `DROP TABLE`，只能对空库执行。
+- `init-data.sql`：基础演示数据（用户、角色、物种、分类、单位、任务、社区、专家问答等），只在空库执行一次。
+- `09-sample-overview.sql`：62 个演示文件、62 条样本、6 条样本观察关联；可重复执行，只清理并重建 1–62 号样本和 4–65 号文件。
+
+如需给旧版 javaweb-1 库做增量升级，可从 git 历史取回已删除的脚本：
 
 ```bash
-mysql -uroot -p123456 senzhi_platform < sql/10-core-flow-upgrade.sql
+git log --oneline -- sql/11-deploy-upgrade.sql
+git checkout <commit> -- sql/11-deploy-upgrade.sql
 ```
-
-`09-sample-overview.sql` 会重建 `demo-` 演示媒体与样本，不应在包含正式业务数据的环境重复执行。
 
 数据库口令按课程要求为 `123456`。实际部署时应通过本地 `db.properties` 或环境配置更换，不要将真实口令写入前端或操作日志。
 
