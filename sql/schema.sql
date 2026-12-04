@@ -107,13 +107,13 @@ CREATE TABLE taxon_node (
   parent_id    INT DEFAULT NULL,
   cn_name      VARCHAR(128) NOT NULL,
   latin_name   VARCHAR(128) DEFAULT NULL,
-  rank         VARCHAR(16)  NOT NULL COMMENT 'KINGDOM/PHYLUM/CLASS/ORDER/FAMILY/GENUS/SPECIES',
+  `rank`       VARCHAR(16)  NOT NULL COMMENT 'KINGDOM/PHYLUM/CLASS/ORDER/FAMILY/GENUS/SPECIES',
   category     VARCHAR(16)  NOT NULL COMMENT 'ANIMAL / PLANT',
   source       VARCHAR(255) DEFAULT NULL COMMENT '分类体系来源',
   sort_order   INT          NOT NULL DEFAULT 0,
   has_species  TINYINT      NOT NULL DEFAULT 0 COMMENT '是否为物种叶节点',
   INDEX idx_parent (parent_id),
-  INDEX idx_rank (rank)
+  INDEX idx_rank (`rank`)
 ) ENGINE=InnoDB COMMENT='生物分类节点';
 
 -- 物种档案

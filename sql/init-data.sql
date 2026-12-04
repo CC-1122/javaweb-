@@ -16,19 +16,19 @@ INSERT INTO sys_role (role_code, role_name, description, is_super) VALUES
 
 -- ---------- 2. 用户 (密码 123456 -> BCrypt) ----------
 -- BCrypt hash of "123456" (rounds=10)
--- $2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy
+-- $2a$10$Bu6bbOA0v.XeNFD2fdK33e4RoIaQrTPXeK7R1T.d0mST.GhM6V3m2
 INSERT INTO sys_user (username, password_hash, real_name, email, status) VALUES
-('superadmin', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '超级管理员', 'super@senzhi.edu', 1),
-('admin',      '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '王管理',     'admin@senzhi.edu', 1),
-('expert1',    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '李专家',     'expert1@senzhi.edu', 1),
-('expert2',    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '张鸟类',     'expert2@senzhi.edu', 1),
-('orgmgr_a',   '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'A单位长',   'mgr_a@senzhi.edu', 1),
-('worker_a1',  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '作业小A1',   'w_a1@senzhi.edu', 1),
-('worker_a2',  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '作业小A2',   'w_a2@senzhi.edu', 1),
-('orgmgr_b',   '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'B单位长',   'mgr_b@senzhi.edu', 1),
-('worker_b1',  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '作业小B1',   'w_b1@senzhi.edu', 1),
-('user1',      '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '游客小明',   'user1@senzhi.edu', 1),
-('user2',      '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '观鸟小红',   'user2@senzhi.edu', 1);
+('superadmin', '$2a$10$Bu6bbOA0v.XeNFD2fdK33e4RoIaQrTPXeK7R1T.d0mST.GhM6V3m2', '超级管理员', 'super@senzhi.edu', 1),
+('admin',      '$2a$10$Bu6bbOA0v.XeNFD2fdK33e4RoIaQrTPXeK7R1T.d0mST.GhM6V3m2', '王管理',     'admin@senzhi.edu', 1),
+('expert1',    '$2a$10$Bu6bbOA0v.XeNFD2fdK33e4RoIaQrTPXeK7R1T.d0mST.GhM6V3m2', '李专家',     'expert1@senzhi.edu', 1),
+('expert2',    '$2a$10$Bu6bbOA0v.XeNFD2fdK33e4RoIaQrTPXeK7R1T.d0mST.GhM6V3m2', '张鸟类',     'expert2@senzhi.edu', 1),
+('orgmgr_a',   '$2a$10$Bu6bbOA0v.XeNFD2fdK33e4RoIaQrTPXeK7R1T.d0mST.GhM6V3m2', 'A单位长',   'mgr_a@senzhi.edu', 1),
+('worker_a1',  '$2a$10$Bu6bbOA0v.XeNFD2fdK33e4RoIaQrTPXeK7R1T.d0mST.GhM6V3m2', '作业小A1',   'w_a1@senzhi.edu', 1),
+('worker_a2',  '$2a$10$Bu6bbOA0v.XeNFD2fdK33e4RoIaQrTPXeK7R1T.d0mST.GhM6V3m2', '作业小A2',   'w_a2@senzhi.edu', 1),
+('orgmgr_b',   '$2a$10$Bu6bbOA0v.XeNFD2fdK33e4RoIaQrTPXeK7R1T.d0mST.GhM6V3m2', 'B单位长',   'mgr_b@senzhi.edu', 1),
+('worker_b1',  '$2a$10$Bu6bbOA0v.XeNFD2fdK33e4RoIaQrTPXeK7R1T.d0mST.GhM6V3m2', '作业小B1',   'w_b1@senzhi.edu', 1),
+('user1',      '$2a$10$Bu6bbOA0v.XeNFD2fdK33e4RoIaQrTPXeK7R1T.d0mST.GhM6V3m2', '游客小明',   'user1@senzhi.edu', 1),
+('user2',      '$2a$10$Bu6bbOA0v.XeNFD2fdK33e4RoIaQrTPXeK7R1T.d0mST.GhM6V3m2', '观鸟小红',   'user2@senzhi.edu', 1);
 
 -- ---------- 3. 用户-角色 ----------
 -- superadmin -> SUPER_ADMIN(1)
@@ -64,7 +64,7 @@ INSERT INTO org_member (org_id, user_id, duty, status) VALUES
 
 -- ---------- 6. 生物分类节点 ----------
 -- 动物界脊椎动物
-INSERT INTO taxon_node (parent_id, cn_name, latin_name, rank, category, sort_order) VALUES
+INSERT INTO taxon_node (parent_id, cn_name, latin_name, `rank`, category, sort_order) VALUES
 (NULL, '动物界', 'Animalia',       'KINGDOM', 'ANIMAL', 1),
 (1,   '脊椎动物门', 'Chordata',   'PHYLUM',  'ANIMAL', 1),
 (2,   '鸟纲',    'Aves',          'CLASS',   'ANIMAL', 1),
@@ -82,7 +82,7 @@ INSERT INTO taxon_node (parent_id, cn_name, latin_name, rank, category, sort_ord
 SET @bird_root = LAST_INSERT_ID();
 
 -- 植物
-INSERT INTO taxon_node (parent_id, cn_name, latin_name, rank, category, sort_order) VALUES
+INSERT INTO taxon_node (parent_id, cn_name, latin_name, `rank`, category, sort_order) VALUES
 (NULL, '植物界', 'Plantae',        'KINGDOM', 'PLANT', 2),
 (@bird_root + 1, '被子植物门', 'Angiosperms', 'PHYLUM', 'PLANT', 1),
 (@bird_root + 2, '双子叶纲', 'Magnoliopsida', 'CLASS', 'PLANT', 1),
@@ -100,7 +100,7 @@ INSERT INTO taxon_node (parent_id, cn_name, latin_name, rank, category, sort_ord
 (@bird_root + 15, '银杏',  'Ginkgo biloba',  'SPECIES','PLANT', 1);
 
 -- 标记物种叶节点 has_species=1
-UPDATE taxon_node SET has_species=1 WHERE rank='SPECIES';
+UPDATE taxon_node SET has_species=1 WHERE `rank`='SPECIES';
 
 -- ---------- 7. 物种档案 ----------
 INSERT INTO biz_species (taxon_id, cn_name, latin_name, category, habitat, morphology, description, protection, source, maintainer_id) VALUES
