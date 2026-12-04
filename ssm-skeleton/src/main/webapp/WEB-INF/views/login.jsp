@@ -58,7 +58,8 @@
         .guest, .googleish { width:100%; height:44px; border:1px solid #ddd; background:#fff; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; gap:8px; }
         .or { text-align:center; color:#888; font-size:13px; margin:14px 0; }
         .field { display:flex; align-items:center; gap:8px; border-bottom:1px solid #e5e5e5; margin-bottom:8px; padding:8px 0; }
-        .field input { flex:1; border:none; outline:none; font-size:14px; background:transparent; }
+        .field input { flex:1; min-width:0; border:none; outline:none; font-size:14px; background:transparent; }
+        #paneReg .field span { flex:none; width:7em; white-space:nowrap; }
         .err { min-height:22px; color:#d32f2f; font-size:13px; margin:8px 0; }
         .ok { min-height:22px; color:#1b7f3a; font-size:13px; margin:8px 0; }
         .forget { display:block; text-align:center; color:#555; font-size:13px; margin:8px 0 16px; cursor:pointer; background:none; border:none; width:100%; }
@@ -163,9 +164,8 @@
             </div>
             <div class="card-body" id="paneReg" style="display:none">
                 <div class="field"><span>用户名/账号</span><input id="regUser" placeholder="登录账号" autocomplete="username"/></div>
-                <div class="field"><span>邮箱</span><input id="regEmail" placeholder="用于找回密码" autocomplete="email"/></div>
+                <div class="field"><span>邮箱</span><input id="regEmail" placeholder="辅助注册" autocomplete="email"/></div>
                 <div class="field"><span>密码</span><input id="regPwd" type="password" placeholder="至少 6 位" autocomplete="new-password"/></div>
-                <div class="field"><span>请再输入一次密码</span><input id="regPwd2" type="password" placeholder="再输入一次密码" autocomplete="new-password"/></div>
                 <div class="err" id="regErr"></div>
                 <div class="ok" id="regOk"></div>
             </div>
@@ -247,9 +247,7 @@
         var username = document.getElementById('regUser').value.trim();
         var email = document.getElementById('regEmail').value.trim();
         var pwd = document.getElementById('regPwd').value;
-        var pwd2 = document.getElementById('regPwd2').value;
-        if (!username || !email || !pwd || !pwd2) { err.textContent = '请填写用户名、邮箱和密码'; return; }
-        if (pwd !== pwd2) { err.textContent = '密码输入不一致'; return; }
+        if (!username || !email || !pwd) { err.textContent = '请填写用户名、邮箱和密码'; return; }
         var body = 'username=' + encodeURIComponent(username)
             + '&password=' + encodeURIComponent(pwd)
             + '&email=' + encodeURIComponent(email);
