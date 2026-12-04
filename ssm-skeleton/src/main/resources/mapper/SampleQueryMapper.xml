@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.SampleQueryMapper">
+
+    <!-- 列表联查：样本 + 物种 + 文件 + 创建人 + 作业区 + 关联观察数 -->
+    <select id="selectViewList" resultType="com.senzhi.entity.SampleView">
+        SELECT
+            s.sample_id,
+            s.file_id,
+            s.species_id,
+            sp.cn_name        AS species_name,
+            sp.latin_name     AS latin_name,
+            s.media_type,
+            s.source_obs_id,
+            s.work_area_id,
+            wa.name           AS work_area_name,
+            s.collected_at,
+            s.org_id,
+            s.creator_id,
+            u.real_name       AS creator_name,
+            f.original_name   AS original_name,
+            f.stored_path     AS stored_path,
+            s.audit_status,
+            s.deleted_flag,
+            s.created_at,
+            (SELECT COUNT(*) FROM biz_sample_relation r WHERE r.sample_id = s.sample_id) AS obs_count
+        FROM biz_sample s
+        LEFT JOIN biz_species     sp ON sp.species_id = s.species_id
+        LEFT JOIN biz_file        f  ON f.file_id     = s.file_id
+        LEFT JOIN sys_user        u  ON u.user_id     = s.creator_id
+        LEFT JOIN field_work_area wa ON wa.area_id    = s.work_area_id
+        <where>
+            s.deleted_flag = 0
+            <if test="speciesId != null">AND s.species_id = #{speciesId}</if>
+            <if test="unidentified != null and unidentified">AND s.species_id IS NULL</if>
+            <if test="mediaType != null and mediaType != ''">AND s.media_type = #{mediaType}</if>
+            <if test="creatorId != null">AND s.creator_id = #{creatorId}</if>
+            <if test="orgId != null">AND s.org_id = #{orgId}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (sp.cn_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR f.original_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND s.collected_at &gt;= CONCAT(#{startDate}, ' 00:00:00')
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND s.collected_at &lt;= CONCAT(#{endDate}, ' 23:59:59')
+            </if>
+        </where>
+        ORDER BY s.sample_id DESC
+    </select>
+
+    <select id="selectViewById" resultType="com.senzhi.entity.SampleView">
+        SELECT
+            s.sample_id, s.file_id, s.species_id,
+            sp.cn_name AS species_name, sp.latin_name AS latin_name,
+            s.media_type, s.source_obs_id, s.work_area_id,
+            wa.name AS work_area_name,
+            s.collected_at, s.org_id, s.creator_id,
+            u.real_name AS creator_name,
+            f.original_name AS original_name, f.stored_path AS stored_path,
+            s.audit_status, s.deleted_flag, s.created_at,
+            (SELECT COUNT(*) FROM biz_sample_relation r WHERE r.sample_id = s.sample_id) AS obs_count
+        FROM biz_sample s
+        LEFT JOIN biz_species     sp ON sp.species_id = s.species_id
+        LEFT JOIN biz_file        f  ON f.file_id     = s.file_id
+        LEFT JOIN sys_user        u  ON u.user_id     = s.creator_id
+        LEFT JOIN field_work_area wa ON wa.area_id    = s.work_area_id
+        WHERE s.sample_id = #{sampleId} AND s.deleted_flag = 0
+    </select>
+
+    <select id="selectById" resultType="com.senzhi.entity.BizSample">
+        SELECT * FROM biz_sample WHERE sample_id = #{sampleId}
+    </select>
+
+    <select id="selectByFileId" resultType="com.senzhi.entity.BizSample">
+        SELECT * FROM biz_sample WHERE file_id = #{fileId}
+    </select>
+
+    <insert id="insert" parameterType="com.senzhi.entity.BizSample"
+            useGeneratedKeys="true" keyProperty="sampleId">
+        INSERT INTO biz_sample
+            (file_id, species_id, media_type, source_obs_id, work_area_id,
+             collected_at, org_id, creator_id, audit_status, deleted_flag, created_at)
+        VALUES
+            (#{fileId}, #{speciesId}, #{mediaType}, #{sourceObsId}, #{workAreaId},
+             #{collectedAt}, #{orgId}, #{creatorId}, #{auditStatus}, 0, NOW())
+    </insert>
+
+    <update id="updateSample" parameterType="com.senzhi.entity.BizSample">
+        UPDATE biz_sample
+        SET species_id   = #{speciesId},
+            media_type   = #{mediaType},
+            work_area_id = #{workAreaId},
+            collected_at = #{collectedAt},
+            audit_status = #{auditStatus},
+            deleted_flag = #{deletedFlag}
+        WHERE sample_id = #{sampleId}
+    </update>
+
+    <update id="logicDelete">
+        UPDATE biz_sample SET deleted_flag = 1 WHERE sample_id = #{sampleId}
+    </update>
+
+    <update id="batchLogicDelete">
+        UPDATE biz_sample SET deleted_flag = 1
+        WHERE sample_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <update id="batchAssignSpecies">
+        UPDATE biz_sample SET species_id = #{speciesId}
+        WHERE deleted_flag = 0 AND sample_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <select id="countByMedia" resultType="java.util.Map">
+        SELECT media_type AS mediaType, COUNT(*) AS cnt
+        FROM biz_sample
+        WHERE deleted_flag = 0
+        GROUP BY media_type
+    </select>
+
+    <select id="countBySpeciesMedia" resultType="java.util.Map">
+        SELECT
+            sp.species_id AS speciesId,
+            sp.cn_name    AS cnName,
+            COALESCE(SUM(CASE WHEN s.media_type = 'IMAGE' THEN 1 ELSE 0 END), 0) AS imageCount,
+            COALESCE(SUM(CASE WHEN s.media_type = 'AUDIO' THEN 1 ELSE 0 END), 0) AS audioCount
+        FROM biz_species sp
+        LEFT JOIN biz_sample s
+               ON s.species_id = sp.species_id AND s.deleted_flag = 0
+        WHERE sp.deleted_flag = 0
+        GROUP BY sp.species_id, sp.cn_name
+        ORDER BY imageCount DESC
+    </select>
+
+    <insert id="insertRelation">
+        INSERT IGNORE INTO biz_sample_relation (sample_id, obs_id)
+        VALUES (#{sampleId}, #{obsId})
+    </insert>
+
+    <delete id="deleteRelationBySample">
+        DELETE FROM biz_sample_relation WHERE sample_id = #{sampleId}
+    </delete>
+
+    <delete id="deleteRelationsBySampleIds">
+        DELETE FROM biz_sample_relation WHERE sample_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+    <select id="countRelation" resultType="int">
+        SELECT COUNT(*) FROM biz_sample_relation WHERE sample_id = #{sampleId}
+    </select>
+
+</mapper>

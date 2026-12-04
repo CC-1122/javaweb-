@@ -3,6 +3,7 @@ target/
 *.class
 *.war
 *.jar
+!mobile-android/gradle/wrapper/gradle-wrapper.jar
 
 # IDE
 .idea/
@@ -23,17 +24,19 @@ logs/
 .DS_Store
 Thumbs.db
 
-# Local deploy helpers (temporary, may contain passwords)
+# Local helpers (temporary, may contain passwords)
 *.py
 *.sh
 *.txt
-deploy/
-!deploy.ps1
-!setup-ssh.ps1
 
 # build artifacts
-deploy-ubuntu.sh
 mysql-*.sql
 password-*.txt
 *.tar.gz
 *.zip
+
+# Android / Gradle
+.gradle/
+local.properties
+mobile-android/**/build/
+mobile-android/.idea/

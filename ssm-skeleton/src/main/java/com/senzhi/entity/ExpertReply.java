@@ -1,5 +1,7 @@
 package com.senzhi.entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.time.LocalDateTime;
 
 /** 专家答复实体 —— 对应 expert_reply 表 */
@@ -14,7 +16,9 @@ public class ExpertReply {
 
     public Integer getReplyId()                { return replyId; }
     public void setReplyId(Integer replyId)    { this.replyId = replyId; }
+    @JsonProperty("qId")
     public Integer getQId()                    { return qId; }
+    @JsonProperty("qId")
     public void setQId(Integer qId)            { this.qId = qId; }
     public Integer getAuthorId()               { return authorId; }
     public void setAuthorId(Integer authorId)  { this.authorId = authorId; }

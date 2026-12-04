@@ -35,6 +35,8 @@ public interface ExpertService {
     /** 列出待审核专家资料（给管理员分页展示）—— Controller 用 */
     List<ExpertProfile> listPendingAudit(int pageNum, int pageSize);
 
+    List<ExpertProfile> listAvailableExperts();
+
     /** 专家自身提交更多核实资料 —— Controller 用 */
     void submitVerification(Integer expertId, Integer userId, Integer certFileId, String fieldDirection);
 
@@ -68,6 +70,10 @@ public interface ExpertService {
     /** 专家提交回复 —— 任务清单版 */
     ExpertReply replyQuestion(Integer questionId, Integer expertId, String content);
 
+    void requestSupply(Integer questionId, Integer userId, String content);
+
+    void supplyQuestion(Integer questionId, Integer userId, String content);
+
     /** 管理员关闭问题 —— 任务清单 */
     void closeQuestion(Integer questionId, Integer operatorId);
 
@@ -76,6 +82,10 @@ public interface ExpertService {
     /** 公开问题列表（所有用户可浏览，默认仅已分配专家或已关闭的问题） */
     PageInfo<ExpertQuestion> listPublicQuestions(String status, int pageNum, int pageSize);
 
+    PageInfo<ExpertQuestion> listMyQuestions(Integer userId, String status, int pageNum, int pageSize);
+
+    PageInfo<ExpertQuestion> listPendingAssignments(int pageNum, int pageSize);
+
     /** 单个问题详情 */
     ExpertQuestion getQuestion(Integer qId);
 
@@ -83,7 +93,9 @@ public interface ExpertService {
     List<ExpertReply> listReplies(Integer qId);
 
     /** 用户发起提问 */
-    ExpertQuestion createQuestion(Integer userId, String title, String background);
+    ExpertQuestion createQuestion(Integer userId, String title, String background, boolean isPublic);
+
+    void updateQuestionVisibility(ExpertQuestion question);
 
     // ========== 专家复核 ==========
 

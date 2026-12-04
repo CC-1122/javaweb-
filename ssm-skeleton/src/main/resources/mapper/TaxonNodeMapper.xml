@@ -19,7 +19,7 @@
         SELECT * FROM taxon_node
         <where>
             <if test="parentId != null">AND parent_id = #{parentId}</if>
-            <if test="rank != null and rank != ''">AND rank = #{rank}</if>
+            <if test="rank != null and rank != ''">AND `rank` = #{rank}</if>
             <if test="category != null and category != ''">AND category = #{category}</if>
             <if test="cnName != null and cnName != ''">
                 AND cn_name LIKE CONCAT('%', #{cnName}, '%')
@@ -34,7 +34,7 @@
 
     <insert id="insert" parameterType="com.senzhi.entity.TaxonNode"
             useGeneratedKeys="true" keyProperty="taxonId">
-        INSERT INTO taxon_node (parent_id, cn_name, latin_name, rank, category, source, sort_order, has_species)
+        INSERT INTO taxon_node (parent_id, cn_name, latin_name, `rank`, category, source, sort_order, has_species)
         VALUES (#{parentId}, #{cnName}, #{latinName}, #{rank}, #{category}, #{source}, #{sortOrder}, #{hasSpecies})
     </insert>
 
@@ -44,7 +44,7 @@
             <if test="parentId != null">parent_id = #{parentId},</if>
             <if test="cnName != null">cn_name = #{cnName},</if>
             <if test="latinName != null">latin_name = #{latinName},</if>
-            <if test="rank != null">rank = #{rank},</if>
+            <if test="rank != null">`rank` = #{rank},</if>
             <if test="category != null">category = #{category},</if>
             <if test="source != null">source = #{source},</if>
             <if test="sortOrder != null">sort_order = #{sortOrder},</if>
@@ -61,7 +61,7 @@
         SELECT COUNT(*) FROM taxon_node
         <where>
             <if test="parentId != null">AND parent_id = #{parentId}</if>
-            <if test="rank != null and rank != ''">AND rank = #{rank}</if>
+            <if test="rank != null and rank != ''">AND `rank` = #{rank}</if>
         </where>
     </select>
 
@@ -69,7 +69,11 @@
     <select id="selectChildren" resultMap="BaseMap">
         SELECT * FROM taxon_node
         <where>
-            parent_id = #{parentId}
+            <choose>
+                <when test="parentId != null">parent_id = #{parentId}</when>
+                <otherwise>parent_id IS NULL</otherwise>
+            </choose>
+            <if test="category != null and category != ''">AND category = #{category}</if>
         </where>
         ORDER BY sort_order ASC, taxon_id ASC
     </select>

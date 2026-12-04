@@ -13,6 +13,9 @@
         <result column="annot_json"    property="annotJson"/>
         <result column="source"        property="source"/>
         <result column="created_at"    property="createdAt"/>
+        <result column="review_status" property="reviewStatus"/>
+        <result column="review_background" property="reviewBackground"/>
+        <result column="review_requested_at" property="reviewRequestedAt"/>
     </resultMap>
 
     <select id="selectList" resultMap="BaseMap">
@@ -39,6 +42,11 @@
         <set>
             <if test="speciesId != null">species_id = #{speciesId},</if>
             <if test="score != null">score = #{score},</if>
+            <if test="individualId != null">individual_id = #{individualId},</if>
+            <if test="annotJson != null">annot_json = #{annotJson},</if>
+            <if test="reviewStatus != null">review_status = #{reviewStatus},</if>
+            <if test="reviewBackground != null">review_background = #{reviewBackground},</if>
+            <if test="reviewRequestedAt != null">review_requested_at = #{reviewRequestedAt},</if>
         </set>
         WHERE result_id = #{resultId}
     </update>

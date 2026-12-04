@@ -3,6 +3,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8"/>
+    <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>通知中心</title>
     <style>
         * { margin:0; padding:0; box-sizing:border-box; }
@@ -98,6 +99,7 @@
     </style>
 </head>
 <body>
+    <%@ include file="/WEB-INF/views/common/nav.jsp" %>
     <header>
         <div>
             <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>

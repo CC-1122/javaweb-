@@ -3,99 +3,56 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>森知野生动植物识别与知识服务平台 - 登录</title>
-    <style>
-        * { margin:0; padding:0; box-sizing:border-box; }
-        body {
-            min-height:100vh;
-            display:flex; justify-content:center; align-items:center;
-            background:linear-gradient(135deg,#1e3a5f 0%,#2e7d32 100%);
-            font-family:'Microsoft YaHei',sans-serif;
-        }
-        .login-box {
-            background:#fff; padding:40px 50px; border-radius:12px;
-            box-shadow:0 20px 60px rgba(0,0,0,.3); width:400px;
-        }
-        h1 { text-align:center; color:#1e3a5f; font-size:22px; margin-bottom:8px; }
-        .sub { text-align:center; color:#666; font-size:13px; margin-bottom:30px; }
-        .field { margin-bottom:18px; }
-        .field label { display:block; color:#333; font-size:14px; margin-bottom:6px; }
-        .field input {
-            width:100%; padding:10px 12px; border:1px solid #ddd; border-radius:6px;
-            font-size:14px; outline:none; transition:border .2s;
-        }
-        .field input:focus { border-color:#2e7d32; }
-        .btn {
-            width:100%; padding:12px; border:none; border-radius:6px;
-            background:#2e7d32; color:#fff; font-size:15px; font-weight:600;
-            cursor:pointer; transition:background .2s;
-        }
-        .btn:hover { background:#1b5e20; }
-        .err { color:#d32f2f; font-size:13px; margin-bottom:14px; min-height:20px; text-align:center; }
-        .demo {
-            margin-top:22px; padding:12px; background:#f5f5f5; border-radius:6px;
-            font-size:12px; color:#666; line-height:1.8;
-        }
-        .demo b { color:#1e3a5f; }
-    </style>
+    <%@ include file="/WEB-INF/views/common/head.jspf" %>
+    <title>登录 - 森知平台</title>
 </head>
 <body>
-    <div class="login-box">
-        <h1>🌿 森知平台</h1>
-        <p class="sub">野生动植物识别与知识服务</p>
-
-        <div class="field">
-            <label>账号</label>
-            <input id="username" type="text" placeholder="请输入账号" autocomplete="off"/>
+<main class="auth-page" id="mainContent">
+    <section class="auth-visual" aria-label="平台介绍">
+        <a class="auth-brand" href="${pageContext.request.contextPath}/index.jsp"><span class="brand-mark"><i data-lucide="sprout"></i></span>森知平台</a>
+        <div class="auth-message"><h1>走近自然，<br/>留下可靠的观察。</h1><p>从影像和声音开始，连接物种档案、专家复核与野外调查协作。</p></div>
+        <div class="auth-points">
+            <div class="auth-point"><i data-lucide="scan-search"></i><strong>多模态识别</strong><small>图像与声音记录</small></div>
+            <div class="auth-point"><i data-lucide="badge-check"></i><strong>专家复核</strong><small>结论独立留痕</small></div>
+            <div class="auth-point"><i data-lucide="map-pinned"></i><strong>规范采集</strong><small>任务与位置关联</small></div>
         </div>
-        <div class="field">
-            <label>密码</label>
-            <input id="password" type="password" placeholder="请输入密码"/>
-        </div>
-        <div class="err" id="err"></div>
-        <button class="btn" onclick="doLogin()">登 录</button>
-
-        <div class="demo">
-            <b>演示账号</b><br/>
-            superadmin / 123456 — 超级管理员<br/>
-            admin / 123456 — 系统管理员<br/>
-            expert1 / 123456 — 专家<br/>
-            user1 / 123456 — 注册用户
-        </div>
-    </div>
-
-    <script>
-        // Session 里已有用户说明已登录，跳首页
-        var loginUser = '${sessionScope.LOGIN_USER}';
-        if (loginUser && loginUser !== '') { window.location.href = '${pageContext.request.contextPath}/index.jsp'; }
-
-        document.getElementById('password').addEventListener('keydown', function(e){
-            if (e.key === 'Enter') doLogin();
-        });
-
-        function doLogin() {
-            var u = document.getElementById('username').value.trim();
-            var p = document.getElementById('password').value;
-            var err = document.getElementById('err');
-            err.textContent = '';
-            if (!u || !p) { err.textContent = '请输入账号和密码'; return; }
-
-            fetch('${pageContext.request.contextPath}/api/auth/login', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: 'username=' + encodeURIComponent(u) + '&password=' + encodeURIComponent(p)
+    </section>
+    <section class="auth-form-side">
+        <form class="auth-form" id="loginForm">
+            <a class="auth-back" href="${pageContext.request.contextPath}/index.jsp"><i data-lucide="arrow-left"></i>返回首页</a>
+            <h2>登录森知</h2><p class="auth-intro">使用你的平台账号继续</p>
+            <div class="field"><label for="username">账号</label><input id="username" name="username" type="text" maxlength="32" autocomplete="username" required autofocus placeholder="请输入账号"/></div>
+            <div class="field"><label for="password">密码</label><input id="password" name="password" type="password" maxlength="128" autocomplete="current-password" required placeholder="请输入密码"/></div>
+            <div class="field-error" id="error" role="alert"></div>
+            <button class="btn-app" id="loginButton" type="submit"><i data-lucide="log-in"></i><span>登录</span></button>
+            <div class="auth-links"><a href="${pageContext.request.contextPath}/page/register">注册新账号</a><a href="${pageContext.request.contextPath}/page/forgot">忘记密码</a></div>
+            <details class="demo-accounts"><summary>课程演示账号</summary><p>超级管理员：superadmin / 123456<br/>系统管理员：admin / 123456<br/>专家：expert1 / 123456<br/>注册用户：user1 / 123456</p></details>
+        </form>
+    </section>
+</main>
+<div id="appToast" class="app-toast" role="status"></div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var form = document.getElementById('loginForm');
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var button = document.getElementById('loginButton'), error = document.getElementById('error');
+        error.textContent = '';
+        var username = document.getElementById('username').value.trim();
+        var password = document.getElementById('password').value;
+        if (!username || !password) { error.textContent = '请输入账号和密码'; return; }
+        button.disabled = true; button.querySelector('span').textContent = '正在登录...';
+        Senzhi.api('/api/auth/login', { method: 'POST', data: { username: username, password: password } })
+            .then(function (user) {
+                var returnUrl = new URLSearchParams(location.search).get('returnUrl');
+                var isAdmin = (user.roles || []).some(function (r) { return r === 'ADMIN' || r === 'SUPER_ADMIN'; });
+                var target = returnUrl && returnUrl.charAt(0) === '/' && returnUrl.charAt(1) !== '/' ? returnUrl : '/index.jsp';
+                if (isAdmin && !returnUrl) target = '/page/overview/report';
+                location.replace((window.APP_CONTEXT || '') + target);
             })
-            .then(r => r.json())
-            .then(d => {
-                if (d.code === 0) {
-                    window.location.href = '${pageContext.request.contextPath}/index.jsp';
-                } else {
-                    err.textContent = d.msg;
-                }
-            })
-            .catch(e => err.textContent = '网络错误: ' + e.message);
-        }
-    </script>
+            .catch(function (e) { error.textContent = e.message; button.disabled = false; button.querySelector('span').textContent = '登录'; });
+    });
+});
+</script>
 </body>
 </html>

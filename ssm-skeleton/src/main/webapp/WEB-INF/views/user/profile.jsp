@@ -3,6 +3,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8"/>
+    <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>个人中心</title>
     <style>
         * { margin:0; padding:0; box-sizing:border-box; }
@@ -100,6 +101,7 @@
     </style>
 </head>
 <body>
+    <%@ include file="/WEB-INF/views/common/nav.jsp" %>
     <header>
         <div>
             <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
@@ -181,7 +183,7 @@
                     </div>
                     <div class="form-group">
                         <label>新密码<span class="required">*</span></label>
-                        <input id="p-new" type="password" placeholder="请输入新密码（至少 6 位）"/>
+                    <input id="p-new" type="password" placeholder="至少 8 位，包含字母和数字"/>
                     </div>
                     <div class="form-group">
                         <label>确认新密码<span class="required">*</span></label>
@@ -228,10 +230,11 @@ function loadMe() {
                 document.getElementById('avatar').textContent = dn.charAt(0).toUpperCase();
                 document.getElementById('displayName').textContent = dn;
                 document.getElementById('username').textContent = '@' + (u.username || '');
-                document.getElementById('roleTag').textContent = u.role || '-';
+                var roleNames = { SUPER_ADMIN:'超级管理员', ADMIN:'系统管理员', EXPERT:'专家', ORG_MGR:'单位管理者', WORKER:'作业人员', USER:'注册用户' };
+                document.getElementById('roleTag').textContent = (u.roles || []).map(function(r){ return roleNames[r] || r; }).join(' / ') || '注册用户';
                 document.getElementById('email').textContent = u.email || '未设置';
                 document.getElementById('phone').textContent = u.phone || '未设置';
-                document.getElementById('createTime').textContent = u.createTime || '-';
+                document.getElementById('createTime').textContent = (u.createdAt || '-').toString().replace('T',' ').slice(0,16);
 
                 // 表单
                 document.getElementById('f-username').value = u.username || '';
@@ -282,7 +285,7 @@ function changePwd() {
     var confirmP = document.getElementById('p-confirm').value;
 
     if (!oldP) { showToast('请输入旧密码', true); return; }
-    if (newP.length < 6) { showToast('新密码至少 6 位', true); return; }
+    if (!/^(?=.*[A-Za-z])(?=.*\d).{8,128}$/.test(newP)) { showToast('新密码至少 8 位，且包含字母和数字', true); return; }
     if (newP !== confirmP) { showToast('两次输入的新密码不一致', true); return; }
 
     fetch(ctx + '/api/auth/change-password', {
@@ -295,7 +298,7 @@ function changePwd() {
         if (d.code === 0) {
             showToast('✅ 密码修改成功，请重新登录');
             setTimeout(function(){
-                window.location.href = ctx + '/api/auth/logout';
+                if (window.Senzhi) Senzhi.logout(); else window.location.href = ctx + '/page/login';
             }, 1500);
         } else {
             showToast(d.msg || '修改失败', true);

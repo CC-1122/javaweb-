@@ -1,0 +1,8 @@
+<%@ page pageEncoding="UTF-8" %>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light"/>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/static/vendor/bootstrap/bootstrap.min.css"/>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/app.css?v=20261204"/>
+<script>window.APP_CONTEXT = '${pageContext.request.contextPath}';</script>
+<script defer src="${pageContext.request.contextPath}/static/vendor/lucide/lucide.min.js"></script>
+<script defer src="${pageContext.request.contextPath}/static/js/app.js?v=20261204"></script>

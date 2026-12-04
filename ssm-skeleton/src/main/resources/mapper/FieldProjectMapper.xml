@@ -3,6 +3,19 @@
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.FieldProjectMapper">
 
+    <select id="selectAccessible" resultMap="BaseMap">
+        SELECT p.* FROM field_project p
+        <where>
+            p.status = 1
+            <if test="orgId != null">AND p.org_id = #{orgId}</if>
+            <if test="!admin">
+                AND EXISTS (SELECT 1 FROM org_member m
+                            WHERE m.org_id = p.org_id AND m.user_id = #{userId} AND m.status = 1)
+            </if>
+        </where>
+        ORDER BY p.project_id DESC
+    </select>
+
     <resultMap id="BaseMap" type="com.senzhi.entity.FieldProject">
         <id     column="project_id" property="projectId"/>
         <result column="org_id"     property="orgId"/>

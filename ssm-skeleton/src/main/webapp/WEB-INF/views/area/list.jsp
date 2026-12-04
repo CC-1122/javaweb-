@@ -1,218 +1,133 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8"/>
-    <title>作业区管理</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
-    <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        header {
-            background:#1e3a5f; color:#fff; padding:14px 28px;
-            display:flex; justify-content:space-between; align-items:center;
-        }
-        header a { color:#fff; text-decoration:none; margin-right:18px; font-size:14px; }
-        .container-main { background:#fff; border-radius:10px; padding:24px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:20px; }
-        .table thead th { background:#f0f4f8; color:#1e3a5f; font-weight:600; font-size:13px; }
-        .table tbody td { font-size:13px; vertical-align:middle; }
-        .table tbody tr { cursor:pointer; transition:background .1s; }
-        .table tbody tr:hover { background:#f6fbf6; }
-        .table tbody tr.expanded { background:#e8f5e9; }
-
-        /* 展开详情 */
-        .detail-row td { padding:0 !important; border:none !important; background:transparent; }
-        .detail-panel {
-            background:#fafcfb; border:1px solid #d4e6d4; border-radius:0 0 8px 8px;
-            border-top:none; padding:20px 24px; margin:-1px 0 10px;
-        }
-        .detail-grid {
-            display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
-            gap:10px 24px; margin-bottom:14px;
-        }
-        .detail-grid .field .label { color:#888; font-size:11px; margin-bottom:2px; }
-        .detail-grid .field .value { color:#1e3a5f; font-weight:500; font-size:13px; }
-        .section-sub {
-            font-size:13px; font-weight:600; color:#2e7d32;
-            padding-bottom:6px; border-bottom:1px dashed #d4e6d4; margin:14px 0 10px;
-        }
-
-        /* 样点小表 */
-        .point-item {
-            display:flex; justify-content:space-between; align-items:center;
-            background:#fff; border:1px solid #eef2f6; border-radius:6px;
-            padding:10px 14px; margin-bottom:8px; font-size:12px;
-        }
-        .point-item .p-name { font-weight:600; color:#1e3a5f; }
-        .point-item .p-meta { color:#888; }
-        .point-item .p-meta span { margin-left:12px; }
-
-        .area-name-cell .area-name { font-weight:600; color:#1e3a5f; }
-        .area-name-cell .area-code { font-size:11px; color:#999; margin-left:6px; }
-        .coord-cell { font-size:11px; color:#555; font-family:Consolas,monospace; }
-        .pager { margin-top:20px; text-align:center; font-size:13px; color:#666; }
-        .pager button { padding:5px 12px; margin:0 3px; border:1px solid #ddd; background:#fff; border-radius:3px; cursor:pointer; }
-        .pager button:disabled { color:#bbb; cursor:not-allowed; }
-        .pager button.active { background:#2e7d32; color:#fff; border-color:#2e7d32; }
-        .empty { text-align:center; color:#999; padding:50px 20px; }
-        .toggle-icon { transition:transform .2s; display:inline-block; font-size:10px; color:#2e7d32; }
-        .toggle-icon.open { transform:rotate(90deg); }
-    </style>
-</head>
+<head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><link rel="stylesheet" href="${pageContext.request.contextPath}/static/vendor/leaflet/leaflet.css"/><script src="${pageContext.request.contextPath}/static/vendor/leaflet/leaflet.js"></script><%@ include file="/WEB-INF/views/common/map-config.jspf" %><title>作业区 - 森知平台</title></head>
 <body>
-<header>
-    <div>
-        <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-        <a style="font-weight:700;color:#a5d6a7">🏢 作业区</a>
-    </div>
-    <div>
-        <% Object u = session.getAttribute("LOGIN_USER"); %>
-        <% if (u != null) { %>
-            👤 ${sessionScope.LOGIN_USER.realName}
-            <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-        <% } else { %>
-            <a href="${pageContext.request.contextPath}/page/login">登录</a>
-        <% } %>
-    </div>
-</header>
-
-<div class="container" style="max-width:1100px;margin:20px auto;padding:0 16px;">
-    <div class="container-main">
-        <h4 style="color:#1e3a5f;margin-bottom:16px;">🏢 作业区管理</h4>
-
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr>
-                    <th width="30"></th>
-                    <th>作业区名称</th>
-                    <th>所属组织</th>
-                    <th>面积 (km²)</th>
-                    <th>中心经度</th>
-                    <th>中心纬度</th>
-                    <th>负责人</th>
-                    <th>样点数</th>
-                </tr>
-            </thead>
-            <tbody id="tbody">
-                <tr><td colspan="8" class="text-center text-muted py-4">加载中...</td></tr>
-            </tbody>
-        </table>
-
-        <div class="pager" id="pager"></div>
-    </div>
-</div>
-
+<%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<main id="mainContent" class="app-main page-shell">
+    <div class="page-heading"><div><span class="eyebrow">SPATIAL MANAGEMENT</span><h1>作业区</h1><p>边界与版本由数据库保存；仅显示当前账号所属单位或全域管理范围。</p></div><c:if test="${_szOrgManager or _szAdmin}"><button class="btn-app" id="newArea" type="button"><i data-lucide="map-pin-plus"></i>新建作业区</button></c:if></div>
+    <div class="filter-bar"><input id="keyword" class="form-control" style="width:240px" placeholder="作业区名称"/><button class="btn-app" id="searchButton" type="button"><i data-lucide="search"></i>查询</button><c:if test="${_szOrgManager or _szAdmin}"><button class="btn btn-outline-danger" id="batchDeactivate" type="button" disabled><i data-lucide="archive"></i>批量停用</button><span>已选 <span id="selectedCount">0</span> 项</span></c:if></div>
+    <section class="data-panel"><div class="table-responsive"><table class="table align-middle"><thead><tr><c:if test="${_szOrgManager or _szAdmin}"><th>选择</th></c:if><th>名称</th><th>单位</th><th>生境</th><th>中心坐标（WGS84）</th><th>边界 / 版本</th><th>操作</th></tr></thead><tbody id="areaBody"><tr><td colspan="7" class="loading-state">正在读取作业区...</td></tr></tbody></table></div></section><div id="pagination"></div>
+</main>
+<c:if test="${_szOrgManager or _szAdmin}">
+<div class="app-modal-mask" id="areaModal"><form class="app-modal" id="areaForm" style="width:min(900px,100%)"><div class="app-modal-head"><h2 id="areaFormTitle">新建作业区</h2><button type="button" id="closeArea" aria-label="关闭"><i data-lucide="x"></i></button></div><div class="app-modal-body">
+    <input type="hidden" id="editAreaId"/><div class="row g-3"><div class="col-md-6"><div class="field"><label>作业区名称</label><input id="areaName" required maxlength="120"/></div></div><div class="col-md-6"><div class="field"><label>所属单位</label><select id="areaOrg" required></select></div></div><div class="col-md-6"><div class="field"><label>生境</label><input id="areaHabitat" maxlength="120" placeholder="例如 山地针阔混交林"/></div></div><div class="col-md-6"><div class="field"><label>行政区划</label><input id="areaAdmin" maxlength="200" placeholder="省 / 市 / 区县，公开页面只展示模糊范围"/></div></div><div class="col-md-6"><div class="field"><label>中心经度</label><input id="centerLng" required type="number" min="-180" max="180" step="0.000001"/></div></div><div class="col-md-6"><div class="field"><label>中心纬度</label><input id="centerLat" required type="number" min="-90" max="90" step="0.000001"/></div></div><div class="col-md-6"><div class="field"><label>边界类型</label><select id="boundaryType"><option value="POLYGON">多边形</option><option value="RECT">闭合矩形</option><option value="CIRCLE">圆形</option></select></div></div><div class="col-md-6"><div class="field" id="radiusField" hidden><label>半径（米）</label><input id="radiusM" type="number" min="1" max="1000000" value="500"/></div></div></div>
+    <div class="heading-actions" style="margin-bottom:10px"><button class="btn-app secondary" id="clearBoundary" type="button"><i data-lucide="eraser"></i>清除重绘</button><button class="btn-app secondary" id="centerFromBoundary" type="button"><i data-lucide="locate-fixed"></i>中心取边界均值</button><button class="btn-app secondary" id="gpsCenter" type="button"><i data-lucide="navigation"></i>GPS 定位</button></div>
+    <div id="boundaryMap" style="height:390px;border-radius:8px"></div><span class="field-hint">多边形：点击地图依次添加顶点，保存时自动闭合；圆形：拖动中心标记并填写半径。中心坐标也可手工修改。</span>
+    <div class="notice-box info" style="margin-top:10px"><i data-lucide="info"></i><span>服务端会校验坐标、闭合、有效面积和自交。保存边界会生成新版本，不覆盖历史任务计划。</span></div><div class="field-error" id="areaError"></div><button class="btn-app" type="submit"><i data-lucide="save"></i>保存作业区与边界</button>
+</div></form></div>
+</c:if>
 <script>
-var ctx = '${pageContext.request.contextPath}';
-var PAGE = 1, PAGESIZE = 10;
-var EXPANDED_ID = null;
-var EXPANDED_DETAIL = null;
+document.addEventListener('DOMContentLoaded',function(){
+    var ctx=window.APP_CONTEXT||'',page=1,pageSize=10,selected={},map=null,centerMarker=null,polygon=null,vertices=[],polyline=null,editing=false;
+    var canManage=${_szOrgManager or _szAdmin ? 'true':'false'};
+    function load(){selected={};updateSelected();Senzhi.api('/api/area/list?pageNum='+page+'&pageSize='+pageSize+'&keyword='+encodeURIComponent(document.getElementById('keyword').value.trim())).then(render).catch(function(e){document.getElementById('areaBody').innerHTML='<tr><td colspan="7" class="empty-state"></td></tr>';document.querySelector('#areaBody .empty-state').textContent=e.message;});}
+    function render(data){var body=document.getElementById('areaBody');body.innerHTML='';if(!data.list||!data.list.length)body.innerHTML='<tr><td colspan="7"><div class="empty-state"><i data-lucide="map"></i><h3>暂无可访问的作业区</h3><p>单位管理者可新建测区</p></div></td></tr>';
+        (data.list||[]).forEach(function(a){var tr=document.createElement('tr');if(canManage){var td=document.createElement('td'),check=document.createElement('input');check.type='checkbox';check.setAttribute('aria-label','选择 '+a.name);check.addEventListener('change',function(){if(check.checked)selected[a.areaId]=true;else delete selected[a.areaId];updateSelected();});td.appendChild(check);tr.appendChild(td);}
+            [a.name,'单位 #'+a.orgId,a.habitat||'-',Number(a.centerLng).toFixed(6)+', '+Number(a.centerLat).toFixed(6),(a.boundaryType||'-')+' / v'+(a.versionNo||1)].forEach(function(text){var td=document.createElement('td');td.textContent=text;tr.appendChild(td);});var actions=document.createElement('td');if(canManage){var edit=document.createElement('button');edit.className='btn btn-sm btn-outline-secondary';edit.type='button';edit.textContent='编辑边界';edit.addEventListener('click',function(){openEditor(a.areaId);});actions.appendChild(edit);}var tasks=document.createElement('a');tasks.className='btn btn-sm btn-outline-secondary';tasks.href=ctx+'/page/task/list';tasks.textContent='相关任务';actions.appendChild(tasks);tr.appendChild(actions);body.appendChild(tr);});
+        Senzhi.pagination('#pagination',data,function(p){page=p;load();},function(s){pageSize=s;page=1;load();});if(window.lucide)window.lucide.createIcons();}
+    function updateSelected(){var count=Object.keys(selected).length;var el=document.getElementById('selectedCount');if(el)el.textContent=count;var button=document.getElementById('batchDeactivate');if(button)button.disabled=count===0;}
+    document.getElementById('searchButton').addEventListener('click',function(){page=1;load();});document.getElementById('keyword').addEventListener('keydown',function(e){if(e.key==='Enter'){page=1;load();}});
+    var batch=document.getElementById('batchDeactivate');if(batch)batch.addEventListener('click',function(){var ids=Object.keys(selected);if(!ids.length||!confirm('确认停用 '+ids.length+' 个作业区？历史任务和边界证据会保留。'))return;Promise.all(ids.map(function(id){return Senzhi.api('/api/area/'+id+'/deactivate',{method:'POST'}).then(function(){return true;}).catch(function(){return false;});})).then(function(results){Senzhi.toast('已停用 '+results.filter(Boolean).length+' 项，失败 '+results.filter(function(x){return !x;}).length+' 项');load();});});
+    var newButton=document.getElementById('newArea');if(newButton){newButton.addEventListener('click',function(){openEditor(null);});document.getElementById('closeArea').addEventListener('click',closeEditor);document.getElementById('areaForm').addEventListener('submit',saveArea);document.getElementById('clearBoundary').addEventListener('click',function(){vertices=[];redraw();});document.getElementById('boundaryType').addEventListener('change',updateBoundaryMode);document.getElementById('centerFromBoundary').addEventListener('click',centerFromBoundary);document.getElementById('gpsCenter').addEventListener('click',gpsCenter);}
+    function loadOrgs(){return Senzhi.api('/api/org/list?pageNum=1&pageSize=100').then(function(data){var select=document.getElementById('areaOrg');select.innerHTML='';(data.list||[]).forEach(function(o){var option=document.createElement('option');option.value=o.orgId;option.textContent=o.name;select.appendChild(option);});});}
+    function openEditor(id){editing=!!id;document.getElementById('areaForm').reset();document.getElementById('editAreaId').value=id||'';document.getElementById('areaFormTitle').textContent=editing?'编辑作业区与边界':'新建作业区';vertices=[];document.getElementById('areaError').textContent='';document.getElementById('areaModal').classList.add('show');loadOrgs().then(function(){return editing?Senzhi.api('/api/area/'+id):null;}).then(function(a){if(a){document.getElementById('areaName').value=a.name||'';document.getElementById('areaOrg').value=a.orgId;document.getElementById('areaOrg').disabled=true;document.getElementById('areaHabitat').value=a.habitat||'';document.getElementById('areaAdmin').value=a.adminDiv||'';document.getElementById('centerLng').value=a.centerLng;document.getElementById('centerLat').value=a.centerLat;document.getElementById('boundaryType').value=a.boundaryType||'POLYGON';}else document.getElementById('areaOrg').disabled=false;updateBoundaryMode();initMap(a);});}
+    function closeEditor(){document.getElementById('areaModal').classList.remove('show');if(map){map.remove();map=null;}}
+    function initMap(a){
+        if(map){map.remove();map=null;}
 
-function loadList() {
-    fetch(ctx + '/api/area/list?pageNum=' + PAGE + '&pageSize=' + PAGESIZE)
-        .then(r=>r.json())
-        .then(d=>{
-            if (d.code !== 0) { document.getElementById('tbody').innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">加载失败: '+(d.msg||'')+'</td></tr>'; return; }
-            renderList(d.data);
+        var wgsCenter=(a&&a.centerLng!=null&&a.centerLat!=null)
+            ?[Number(a.centerLng),Number(a.centerLat)]
+            :[116.3456,40.0123];
+        var displayCenter=SENZHI_MAP.toDisplay(wgsCenter[0],wgsCenter[1]);
+
+        map=L.map('boundaryMap').setView(displayCenter,13);
+        SENZHI_MAP.createTileLayer({
+            onTileError:function(){
+                var el=document.getElementById('areaError');
+                if(el)el.textContent='高德底图加载失败，请检查网络；边界仍可编辑';
+            }
+        }).addTo(map);
+
+        centerMarker=L.marker(displayCenter,{draggable:true}).addTo(map).bindPopup('作业区中心');
+        centerMarker.on('dragend',function(){
+            var p=centerMarker.getLatLng();
+            var wgs=SENZHI_MAP.fromDisplay(p.lat,p.lng);
+            setCenter(wgs[1],wgs[0]);
         });
-}
 
-function renderList(data) {
-    var list = (data && data.list) || [];
-    var tb = document.getElementById('tbody');
-    if (!list.length) { tb.innerHTML = '<tr><td colspan="8" class="empty">暂无作业区数据</td></tr>'; document.getElementById('pager').textContent=''; return; }
+        ['centerLng','centerLat'].forEach(function(id){
+            document.getElementById(id).addEventListener('change',syncCenter);
+        });
 
-    var rows = list.map(function(a){
-        var isExpanded = EXPANDED_ID === (a.areaId || a.id);
-        var row = '<tr class="'+(isExpanded?'expanded':'')+'" onclick="toggleRow('+(a.areaId||a.id)+', this)">' +
-            '<td><span class="toggle-icon '+(isExpanded?'open':'')+'" id="ti_'+(a.areaId||a.id)+'">▶</span></td>' +
-            '<td class="area-name-cell"><span class="area-name">' + (a.name || '—') + '</span>' +
-                (a.areaCode ? '<span class="area-code">('+a.areaCode+')</span>' : '') + '</td>' +
-            '<td>' + (a.orgName || a.organization || '—') + '</td>' +
-            '<td>' + (a.areaKm != null ? a.areaKm : (a.area != null ? a.area : '—')) + '</td>' +
-            '<td class="coord-cell">' + (a.centerLng != null ? Number(a.centerLng).toFixed(4) : '—') + '</td>' +
-            '<td class="coord-cell">' + (a.centerLat != null ? Number(a.centerLat).toFixed(4) : '—') + '</td>' +
-            '<td>' + (a.managerName || a.leader || '—') + '</td>' +
-            '<td>' + (a.pointCount != null ? a.pointCount : 0) + '</td>' +
-        '</tr>';
+        map.on('click',function(e){
+            if(document.getElementById('boundaryType').value==='CIRCLE'){
+                centerMarker.setLatLng(e.latlng);
+                var wgs=SENZHI_MAP.fromDisplay(e.latlng.lat,e.latlng.lng);
+                setCenter(wgs[1],wgs[0]);
+            }else{
+                var wgs=SENZHI_MAP.fromDisplay(e.latlng.lat,e.latlng.lng);
+                vertices.push([wgs[0],wgs[1]]);
+                redraw();
+            }
+        });
 
-        if (isExpanded && EXPANDED_DETAIL) {
-            row += '<tr class="detail-row" id="detail_'+EXPANDED_ID+'"><td colspan="8">' + renderDetailPanel(EXPANDED_DETAIL) + '</td></tr>';
+        if(a&&a.boundaryJson){
+            try{
+                var boundary=JSON.parse(a.boundaryJson);
+                if(a.boundaryType==='CIRCLE'){
+                    var circleWgs=boundary.center||wgsCenter;
+                    var circleDisplay=SENZHI_MAP.toDisplay(circleWgs[0],circleWgs[1]);
+                    document.getElementById('radiusM').value=boundary.radiusM||500;
+                    centerMarker.setLatLng(circleDisplay);
+                    L.circle(circleDisplay,{radius:boundary.radiusM||500}).addTo(map);
+                }else{
+                    vertices=boundary.coordinates||[];
+                    if(vertices.length>1&&JSON.stringify(vertices[0])===JSON.stringify(vertices[vertices.length-1]))vertices.pop();
+                    redraw();
+                    if(vertices.length)map.fitBounds(vertices.map(function(p){
+                        return SENZHI_MAP.toDisplay(p[0],p[1]);
+                    }));
+                }
+            }catch(e){
+                document.getElementById('areaError').textContent='原边界无法解析，请重新绘制';
+            }
         }
-        return row;
-    }).join('');
 
-    tb.innerHTML = rows;
-    renderPager(data);
-}
-
-function renderDetailPanel(a) {
-    var points = a.points || a.samplePoints || a.pointList || [];
-    var h = '<div class="detail-panel" onclick="event.stopPropagation()">' +
-        '<div class="section-sub">📋 基本信息</div>' +
-        '<div class="detail-grid">' +
-            '<div class="field"><div class="label">作业区编号</div><div class="value">' + (a.areaCode || '—') + '</div></div>' +
-            '<div class="field"><div class="label">建立时间</div><div class="value">' + (a.establishedAt || a.createTime || '—') + '</div></div>' +
-            '<div class="field"><div class="label">保护级别</div><div class="value">' + (a.protectionLevel || a.level || '—') + '</div></div>' +
-            '<div class="field"><div class="label">地形类型</div><div class="value">' + (a.terrain || '—') + '</div></div>' +
-            (a.description ? '<div class="field" style="grid-column:1/-1"><div class="label">描述</div><div class="value" style="font-weight:400;color:#444;white-space:pre-wrap">'+a.description+'</div></div>' : '') +
-        '</div>';
-
-    h += '<div class="section-sub">📍 关联样点 ('+points.length+')</div>';
-    if (!points.length) {
-        h += '<div style="font-size:12px;color:#999;padding:10px 0">暂无样点数据</div>';
-    } else {
-        h += points.map(function(p){
-            return '<div class="point-item">' +
-                '<div><span class="p-name">📍 ' + (p.name || p.pointName || '样点') + '</span>' +
-                    (p.code ? ' <span class="p-meta">('+p.code+')</span>' : '') + '</div>' +
-                '<div class="p-meta">' +
-                    (p.lng != null ? '<span>经度: '+Number(p.lng).toFixed(4)+'</span>' : '') +
-                    (p.lat != null ? '<span>纬度: '+Number(p.lat).toFixed(4)+'</span>' : '') +
-                '</div>' +
-            '</div>';
-        }).join('');
+        setTimeout(function(){map.invalidateSize();},50);
     }
-    h += '</div>';
-    return h;
-}
-
-function toggleRow(id, trEl) {
-    var wasOpen = EXPANDED_ID === id;
-    if (wasOpen) {
-        // 关闭
-        EXPANDED_ID = null;
-        EXPANDED_DETAIL = null;
-        loadList();
-        return;
+    function setCenter(lat,lng){document.getElementById('centerLat').value=lat.toFixed(6);document.getElementById('centerLng').value=lng.toFixed(6);}
+    function syncCenter(){
+        var lat=Number(document.getElementById('centerLat').value),lng=Number(document.getElementById('centerLng').value);
+        if(centerMarker&&isFinite(lat)&&isFinite(lng)){
+            var display=SENZHI_MAP.toDisplay(lng,lat);
+            centerMarker.setLatLng(display);
+            map.setView(display);
+        }
     }
-    // 打开：先设为 loading，然后请求详情
-    EXPANDED_ID = id;
-    EXPANDED_DETAIL = null;
-    loadList(); // 先渲染展开态的 loading 状态
-    fetch(ctx + '/api/area/' + id)
-        .then(r=>r.json())
-        .then(d=>{
-            if (d.code !== 0) { alert('加载失败: '+(d.msg||'')); EXPANDED_ID = null; loadList(); return; }
-            EXPANDED_DETAIL = d.data || {};
-            // 找到 tbody 里 id 匹配的行，重新渲染
-            loadList();
+    function redraw(){
+        if(polyline)polyline.remove();
+        if(polygon)polygon.remove();
+        var latlngs=vertices.map(function(p){return SENZHI_MAP.toDisplay(p[0],p[1]);});
+        if(vertices.length>2){
+            polygon=L.polygon(latlngs,{color:'#27624b',weight:2,fillOpacity:.15}).addTo(map);
+        }else if(vertices.length){
+            polyline=L.polyline(latlngs,{color:'#27624b'}).addTo(map);
+        }
+        latlngs.forEach(function(p,i){
+            L.circleMarker(p,{radius:5,color:'#c8932f'}).addTo(map).bindTooltip('顶点 '+(i+1));
         });
-}
-
-function renderPager(data) {
-    var p = document.getElementById('pager');
-    var total = data.total || 0;
-    var pages = data.pages || Math.ceil(total / PAGESIZE) || 1;
-    if (pages <= 1) { p.textContent = '共 ' + total + ' 条'; return; }
-    var h = '共 ' + total + ' 条  ';
-    h += '<button '+(PAGE<=1?'disabled':'')+' onclick="PAGE='+(PAGE-1)+';EXPANDED_ID=null;loadList()">上一页</button>';
-    for (var i=1;i<=pages;i++)
-        h += '<button class="'+(i===PAGE?'active':'')+'" onclick="PAGE='+i+';EXPANDED_ID=null;loadList()">'+i+'</button>';
-    h += '<button '+(PAGE>=pages?'disabled':'')+' onclick="PAGE='+(PAGE+1)+';EXPANDED_ID=null;loadList()">下一页</button>';
-    p.innerHTML = h;
-}
-
-loadList();
+    }
+    function updateBoundaryMode(){document.getElementById('radiusField').hidden=document.getElementById('boundaryType').value!=='CIRCLE';}
+    function centerFromBoundary(){if(!vertices.length){Senzhi.toast('请先添加边界顶点','error');return;}var sum=vertices.reduce(function(acc,p){acc[0]+=p[0];acc[1]+=p[1];return acc;},[0,0]);setCenter(sum[1]/vertices.length,sum[0]/vertices.length);syncCenter();}
+    function gpsCenter(){if(!navigator.geolocation){Senzhi.toast('当前环境不支持定位','error');return;}navigator.geolocation.getCurrentPosition(function(p){setCenter(p.coords.latitude,p.coords.longitude);syncCenter();Senzhi.toast('已获取 WGS84 位置');},function(e){Senzhi.toast(e.message,'error');},{enableHighAccuracy:true,timeout:10000});}
+    function saveArea(e){e.preventDefault();var type=document.getElementById('boundaryType').value,boundary;if(type==='CIRCLE'){boundary={center:[Number(document.getElementById('centerLng').value),Number(document.getElementById('centerLat').value)],radiusM:Number(document.getElementById('radiusM').value)};}else{var points=vertices.slice();if(points.length<3){document.getElementById('areaError').textContent='多边形至少需要 3 个不同顶点';return;}points.push(points[0]);boundary={coordinates:points};}
+        var data={name:document.getElementById('areaName').value.trim(),orgId:Number(document.getElementById('areaOrg').value),type:'调查测区',habitat:document.getElementById('areaHabitat').value.trim(),adminDiv:document.getElementById('areaAdmin').value.trim(),centerLng:Number(document.getElementById('centerLng').value),centerLat:Number(document.getElementById('centerLat').value),boundaryType:type,boundaryJson:JSON.stringify(boundary)};var id=document.getElementById('editAreaId').value;
+        Senzhi.api('/api/area'+(id?'/'+id:''),{method:id?'PUT':'POST',headers:{'Content-Type':'application/json;charset=UTF-8'},body:JSON.stringify(data)}).then(function(){Senzhi.toast('作业区与边界已保存');closeEditor();load();}).catch(function(e2){document.getElementById('areaError').textContent=e2.message;});}
+    load();
+});
 </script>
+
 </body>
 </html>

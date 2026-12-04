@@ -14,18 +14,22 @@
         <result column="auditor_id"     property="auditorId"/>
         <result column="audited_at"     property="auditedAt"/>
         <result column="created_at"     property="createdAt"/>
+        <result column="real_name" property="realName"/>
+        <result column="username" property="username"/>
     </resultMap>
 
     <select id="selectList" resultMap="BaseMap">
-        SELECT * FROM expert_profile
+        SELECT p.*, u.real_name, u.username
+        FROM expert_profile p
+        LEFT JOIN sys_user u ON u.user_id = p.user_id
         <where>
-            <if test="userId != null">AND user_id = #{userId}</if>
-            <if test="auditStatus != null">AND audit_status = #{auditStatus}</if>
+            <if test="userId != null">AND p.user_id = #{userId}</if>
+            <if test="auditStatus != null">AND p.audit_status = #{auditStatus}</if>
             <if test="fieldDirection != null and fieldDirection != ''">
-                AND field_direction LIKE CONCAT('%', #{fieldDirection}, '%')
+                AND p.field_direction LIKE CONCAT('%', #{fieldDirection}, '%')
             </if>
         </where>
-        ORDER BY expert_id DESC
+        ORDER BY p.expert_id DESC
     </select>
 
     <select id="selectById" resultMap="BaseMap">
@@ -49,6 +53,18 @@
             <if test="auditorId != null">auditor_id = #{auditorId},</if>
             <if test="auditedAt != null">audited_at = #{auditedAt},</if>
         </set>
+        WHERE expert_id = #{expertId}
+    </update>
+
+    <update id="resetForReview" parameterType="com.senzhi.entity.ExpertProfile">
+        UPDATE expert_profile
+        SET field_direction = #{fieldDirection},
+            bio = #{bio},
+            cert_file_id = #{certFileId},
+            audit_status = 0,
+            audit_comment = NULL,
+            auditor_id = NULL,
+            audited_at = NULL
         WHERE expert_id = #{expertId}
     </update>
 

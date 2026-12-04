@@ -18,6 +18,9 @@ public interface SysUserRoleMapper {
     int count(@Param("userId") Integer userId,
               @Param("roleId") Integer roleId);
 
+    /** 统计某角色的有效（启用）用户数，用于“最后一个超级管理员”保护 */
+    int countActiveByRoleCode(@Param("roleCode") String roleCode);
+
     /** 查询用户所有角色 ID */
     List<Integer> selectRoleIdsByUserId(@Param("userId") Integer userId);
 

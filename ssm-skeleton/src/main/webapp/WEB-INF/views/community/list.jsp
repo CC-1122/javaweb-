@@ -3,6 +3,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8"/>
+    <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>生态社区</title>
     <style>
         * { margin:0; padding:0; box-sizing:border-box; }
@@ -73,6 +74,7 @@
     </style>
 </head>
 <body>
+    <%@ include file="/WEB-INF/views/common/nav.jsp" %>
     <header>
         <div>
             <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
@@ -106,11 +108,9 @@
 
         <div class="cat-tabs" id="catTabs">
             <button data-cat="" class="active" onclick="switchCat(this,'')">全部</button>
-            <button data-cat="BOTANY" onclick="switchCat(this,'BOTANY')">🌿 植物学</button>
-            <button data-cat="ZOOLOGY" onclick="switchCat(this,'ZOOLOGY')">🐾 动物学</button>
-            <button data-cat="ECOLOGY" onclick="switchCat(this,'ECOLOGY')">🌍 生态学</button>
-            <button data-cat="QUESTION" onclick="switchCat(this,'QUESTION')">❓ 提问</button>
-            <button data-cat="DISCUSSION" onclick="switchCat(this,'DISCUSSION')">💡 讨论</button>
+            <button data-cat="NOTE" onclick="switchCat(this,'NOTE')">观察笔记</button>
+            <button data-cat="SCIENCE" onclick="switchCat(this,'SCIENCE')">科普分享</button>
+            <button data-cat="IDENTIFY_REQUEST" onclick="switchCat(this,'IDENTIFY_REQUEST')">求鉴定</button>
         </div>
 
         <div class="post-list" id="list"><div class="loading">🔄 加载中...</div></div>
@@ -130,11 +130,21 @@ function switchCat(btn, cat) {
 }
 
 function catLabel(cat) {
-    var map = { BOTANY:'🌿 植物学', ZOOLOGY:'🐾 动物学', ECOLOGY:'🌍 生态学', QUESTION:'❓ 提问', DISCUSSION:'💡 讨论' };
+    var map = { NOTE:'观察笔记', SCIENCE:'科普分享', IDENTIFY_REQUEST:'求鉴定', BOTANY:'植物学', ZOOLOGY:'动物学', ECOLOGY:'生态学', QUESTION:'提问', DISCUSSION:'讨论' };
     return map[cat] || cat || '全部';
 }
 function catClass(cat) {
     return (cat || '').toLowerCase() + '-cat';
+}
+
+/** HTML 转义：用户输入的标题/正文不能直接拼进 innerHTML */
+function esc(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 function loadList() {
@@ -143,7 +153,7 @@ function loadList() {
         + '&keyword=' + encodeURIComponent(document.getElementById('keyword').value);
     fetch(url).then(r=>r.json()).then(d=>{
         if (d.code === 0) renderList(d.data);
-        else { document.getElementById('list').innerHTML = '<div class="empty">加载失败: ' + (d.msg||'') + '</div>'; document.getElementById('pager').innerHTML = ''; }
+        else { document.getElementById('list').innerHTML = '<div class="empty">加载失败: ' + esc(d.msg||'') + '</div>'; document.getElementById('pager').innerHTML = ''; }
     }).catch(()=>{ alert('操作失败'); document.getElementById('list').innerHTML = '<div class="empty">网络错误</div>'; document.getElementById('pager').innerHTML = ''; });
 }
 
@@ -157,16 +167,16 @@ function renderList(data) {
     box.innerHTML = data.list.map(function(p) {
         return '<div class="post-card" onclick="location.href=\'' + ctx + '/page/community/detail?postId=' + p.postId + '\'">' +
             '<div class="title-row">' +
-                '<div class="title">' + p.title + '</div>' +
-                (p.category ? '<span class="cat-tag ' + catClass(p.category) + '">' + catLabel(p.category) + '</span>' : '') +
+                '<div class="title">' + esc(p.title) + '</div>' +
+                (p.category ? '<span class="cat-tag ' + esc(catClass(p.category)) + '">' + esc(catLabel(p.category)) + '</span>' : '') +
             '</div>' +
-            '<div class="excerpt">' + (p.content || '').slice(0, 160) + '</div>' +
+            '<div class="excerpt">' + esc((p.content || '').slice(0, 160)) + '</div>' +
             '<div class="meta">' +
-                '<span class="author">👤 ' + (p.authorName || '匿名') + '</span>' +
+                '<span class="author">👤 ' + esc(p.authorName || '匿名') + '</span>' +
                 '<span>👁 ' + (p.viewCount||0) + '</span>' +
                 '<span>💬 ' + (p.commentCount||0) + '</span>' +
                 '<span>👍 ' + (p.likeCount||0) + '</span>' +
-                '<span>🕐 ' + (p.createTime||'-') + '</span>' +
+                '<span>🕐 ' + esc(p.createTime||'-') + '</span>' +
             '</div>' +
         '</div>';
     }).join('');

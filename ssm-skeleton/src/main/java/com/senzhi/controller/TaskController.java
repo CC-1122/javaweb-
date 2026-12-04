@@ -1,7 +1,10 @@
 package com.senzhi.controller;
 
 import com.github.pagehelper.PageInfo;
+import com.senzhi.common.annotation.RequireRole;
 import com.senzhi.common.result.Result;
+import com.senzhi.common.result.BatchResult;
+import com.senzhi.common.result.BusinessException;
 import com.senzhi.common.web.BaseController;
 import com.senzhi.common.web.SessionUtil;
 import com.senzhi.entity.BizObservation;
@@ -10,7 +13,15 @@ import com.senzhi.entity.FieldTask;
 import com.senzhi.entity.SysUser;
 import com.senzhi.service.TaskService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -34,6 +45,7 @@ public class TaskController extends BaseController {
 
     /** 创建任务（状态 DRAFT） */
     @PostMapping
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
     public Result<FieldTask> create(@RequestBody FieldTask task,
                                      HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
@@ -50,9 +62,9 @@ public class TaskController extends BaseController {
             @RequestParam(defaultValue = "1") int pageNum,
             @RequestParam(defaultValue = "10") int pageSize,
             HttpServletRequest req) {
-        SessionUtil.requireUser(req);
-        PageInfo<FieldTask> info = taskService.list(
-            orgId, executorId, status, pageNum, pageSize);
+        SysUser user = SessionUtil.requireUser(req);
+        PageInfo<FieldTask> info = taskService.listForUser(
+            orgId, executorId, status, pageNum, pageSize, user.getUserId());
         return Result.ok(info);
     }
 
@@ -60,18 +72,20 @@ public class TaskController extends BaseController {
     @GetMapping("/{taskId}")
     public Result<FieldTask> detail(@PathVariable Integer taskId,
                                      HttpServletRequest req) {
-        SessionUtil.requireUser(req);
+        SysUser user = SessionUtil.requireUser(req);
+        taskService.checkTaskAccess(taskId, user.getUserId(), false);
         return Result.ok(taskService.getById(taskId));
     }
 
     /** 更新任务（仅 DRAFT 状态可修改） */
     @PutMapping("/{taskId}")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
     public Result<?> update(@PathVariable Integer taskId,
                              @RequestBody FieldTask task,
                              HttpServletRequest req) {
-        SessionUtil.requireUser(req);
+        SysUser user = SessionUtil.requireUser(req);
         task.setTaskId(taskId);
-        taskService.update(task);
+        taskService.update(task, user.getUserId());
         return Result.ok();
     }
 
@@ -79,6 +93,7 @@ public class TaskController extends BaseController {
 
     /** 发布（DRAFT/TO_ACCEPT → TO_ACCEPT） */
     @PostMapping("/{taskId}/publish")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
     public Result<?> publish(@PathVariable Integer taskId, HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
         taskService.publish(taskId, user.getUserId());
@@ -87,6 +102,7 @@ public class TaskController extends BaseController {
 
     /** 执行人接单/指派（TO_ACCEPT → TO_START） */
     @PostMapping("/{taskId}/accept")
+    @RequireRole({"WORKER", "ORG_MGR", "ADMIN", "SUPER_ADMIN"})
     public Result<?> accept(@PathVariable Integer taskId,
                              @RequestParam(required = false) Integer executorId,
                              HttpServletRequest req) {
@@ -98,6 +114,7 @@ public class TaskController extends BaseController {
 
     /** 开始执行（TO_START → IN_PROGRESS） */
     @PostMapping("/{taskId}/start")
+    @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
     public Result<?> start(@PathVariable Integer taskId, HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
         taskService.start(taskId, user.getUserId());
@@ -106,6 +123,7 @@ public class TaskController extends BaseController {
 
     /** 提交成果（IN_PROGRESS / NEED_FIX → TO_ACCEPTANCE） */
     @PostMapping("/{taskId}/submit")
+    @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
     public Result<?> submit(@PathVariable Integer taskId, HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
         taskService.submit(taskId, user.getUserId());
@@ -114,6 +132,7 @@ public class TaskController extends BaseController {
 
     /** 取消任务 */
     @PostMapping("/{taskId}/cancel")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
     public Result<?> cancel(@PathVariable Integer taskId,
                              @RequestParam(required = false) String reason,
                              HttpServletRequest req) {
@@ -124,6 +143,7 @@ public class TaskController extends BaseController {
 
     /** 验收通过（TO_ACCEPTANCE → COMPLETED） */
     @PostMapping("/{taskId}/accept-result")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
     public Result<?> acceptResult(@PathVariable Integer taskId, HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
         taskService.acceptResult(taskId, user.getUserId());
@@ -132,6 +152,7 @@ public class TaskController extends BaseController {
 
     /** 验收驳回（TO_ACCEPTANCE → NEED_FIX） */
     @PostMapping("/{taskId}/reject-result")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
     public Result<?> rejectResult(@PathVariable Integer taskId,
                                    @RequestParam(required = false) String reason,
                                    HttpServletRequest req) {
@@ -155,24 +176,53 @@ public class TaskController extends BaseController {
 
     /** 提交观察记录 */
     @PostMapping("/{taskId}/observe")
+    @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
     public Result<BizObservation> observe(@PathVariable Integer taskId,
                                            @RequestParam BigDecimal lng,
                                            @RequestParam BigDecimal lat,
                                            @RequestParam(required = false) Integer speciesId,
                                            @RequestParam(required = false) String tentativeName,
                                            @RequestParam(required = false) String description,
+                                           @RequestParam(required = false) Integer siteId,
+                                           @RequestParam(defaultValue = "MANUAL") String locSource,
+                                           @RequestParam(required = false) BigDecimal locPrecision,
                                            HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
         BizObservation obs = taskService.submitObservation(
-                taskId, user.getUserId(), lng, lat, speciesId, tentativeName, description);
+                taskId, user.getUserId(), lng, lat, speciesId, tentativeName, description,
+                siteId, locSource, locPrecision);
         return Result.ok("观察记录已提交", obs);
+    }
+
+    @DeleteMapping("/{taskId}")
+    public Result<?> delete(@PathVariable Integer taskId, HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        taskService.deleteTask(taskId, user.getUserId());
+        return Result.ok("任务已删除");
+    }
+
+    @PostMapping("/batch-delete")
+    public Result<BatchResult> batchDelete(@RequestParam("ids") List<Integer> ids,
+                                            HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        BatchResult result = new BatchResult();
+        for (Integer id : ids) {
+            try {
+                taskService.deleteTask(id, user.getUserId());
+                result.success();
+            } catch (BusinessException e) {
+                result.fail(id, e.getMessage());
+            }
+        }
+        return Result.ok(result);
     }
 
     /** 任务的观察记录列表 */
     @GetMapping("/{taskId}/observations")
     public Result<List<BizObservation>> observations(@PathVariable Integer taskId,
                                                      HttpServletRequest req) {
-        SessionUtil.requireUser(req);
+        SysUser user = SessionUtil.requireUser(req);
+        taskService.checkTaskAccess(taskId, user.getUserId(), false);
         return Result.ok(taskService.listObservationsByTask(taskId));
     }
 
@@ -180,12 +230,13 @@ public class TaskController extends BaseController {
 
     /** 新增样点 */
     @PostMapping("/{taskId}/site")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
     public Result<FieldSurveySite> addSite(@PathVariable Integer taskId,
                                             @RequestBody FieldSurveySite site,
                                             HttpServletRequest req) {
-        SessionUtil.requireUser(req);
+        SysUser user = SessionUtil.requireUser(req);
         site.setTaskId(taskId);
-        FieldSurveySite s = taskService.addSite(site);
+        FieldSurveySite s = taskService.addSite(site, user.getUserId());
         return Result.ok("样点已添加", s);
     }
 
@@ -193,19 +244,22 @@ public class TaskController extends BaseController {
     @GetMapping("/{taskId}/sites")
     public Result<List<FieldSurveySite>> sites(@PathVariable Integer taskId,
                                                 HttpServletRequest req) {
-        SessionUtil.requireUser(req);
+        SysUser user = SessionUtil.requireUser(req);
+        taskService.checkTaskAccess(taskId, user.getUserId(), false);
         return Result.ok(taskService.listSites(taskId));
     }
 
     /** GPS 签到校验（简化版：判断是否在作业区中心 5km 范围内） */
     @PostMapping("/{taskId}/check-gps")
+    @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
     public Result<Map<String, Object>> checkGps(@PathVariable Integer taskId,
                                                   @RequestParam BigDecimal lng,
                                                   @RequestParam BigDecimal lat,
                                                   HttpServletRequest req) {
-        SessionUtil.requireUser(req);
+        SysUser user = SessionUtil.requireUser(req);
+        taskService.checkTaskAccess(taskId, user.getUserId(), false);
         boolean inRange = taskService.checkGps(taskId, lng, lat);
-        Map<String, Object> m = new HashMap<>();
+        Map<String, Object> m = new HashMap<String, Object>();
         m.put("inRange", inRange);
         return Result.ok(m);
     }
@@ -214,37 +268,39 @@ public class TaskController extends BaseController {
 
     /** 任务 CSV 导出 */
     @PostMapping("/export/task")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
     public void exportTasks(@RequestParam(required = false) Integer orgId,
                              @RequestParam(required = false) Integer executorId,
                              @RequestParam(required = false) String status,
                              HttpServletRequest req,
                              HttpServletResponse resp) throws IOException {
-        SessionUtil.requireUser(req);
+        SysUser user = SessionUtil.requireUser(req);
         String filename = URLEncoder.encode("野外调查任务.csv", StandardCharsets.UTF_8.name()).replace("+", "%20");
         resp.setContentType("text/csv;charset=UTF-8");
         resp.setHeader("Content-Disposition", "attachment; filename=\"" + filename + "\"");
         try (OutputStream os = resp.getOutputStream()) {
             // UTF-8 BOM
             os.write(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
-            List<FieldTask> tasks = taskService.listForExport(orgId, executorId, status);
+            List<FieldTask> tasks = taskService.listForExport(orgId, executorId, status, user.getUserId());
             taskService.writeTaskCsv(os, tasks);
         }
     }
 
     /** 观察记录 CSV 导出 */
     @PostMapping("/export/observation")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
     public void exportObservations(@RequestParam(required = false) Integer taskId,
                                     @RequestParam(required = false) Integer orgId,
                                     HttpServletRequest req,
                                     HttpServletResponse resp) throws IOException {
-        SessionUtil.requireUser(req);
+        SysUser user = SessionUtil.requireUser(req);
         String filename = URLEncoder.encode("观察记录.csv", StandardCharsets.UTF_8.name()).replace("+", "%20");
         resp.setContentType("text/csv;charset=UTF-8");
         resp.setHeader("Content-Disposition", "attachment; filename=\"" + filename + "\"");
         try (OutputStream os = resp.getOutputStream()) {
             // UTF-8 BOM
             os.write(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
-            List<BizObservation> obs = taskService.listObservationsForExport(taskId, orgId);
+            List<BizObservation> obs = taskService.listObservationsForExport(taskId, orgId, user.getUserId());
             taskService.writeObservationCsv(os, obs);
         }
     }

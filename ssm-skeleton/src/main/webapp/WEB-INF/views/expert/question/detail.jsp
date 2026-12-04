@@ -1,202 +1,55 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8"/>
-    <title>问题详情</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
-    <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        header {
-            background:#1e3a5f; color:#fff; padding:14px 28px;
-            display:flex; justify-content:space-between; align-items:center;
-        }
-        header a { color:#fff; text-decoration:none; margin-right:18px; font-size:14px; }
-        .container-main { background:#fff; border-radius:10px; padding:28px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:20px; }
-        .back-btn { display:inline-flex; align-items:center; color:#1e3a5f; text-decoration:none; font-size:13px; margin-bottom:16px; }
-        .back-btn:hover { color:#2e7d32; }
-
-        /* 问题块 */
-        .q-header { border-bottom:2px solid #eef2f6; padding-bottom:16px; margin-bottom:20px; }
-        .q-title { font-size:20px; font-weight:700; color:#1e3a5f; }
-        .q-meta { font-size:12px; color:#888; margin-top:10px; }
-        .q-meta span { margin-right:16px; }
-        .status-badge { font-size:11px; padding:3px 10px; border-radius:12px; font-weight:500; }
-        .status-PENDING { background:#fff3cd; color:#856404; }
-        .status-ANSWERED { background:#d4edda; color:#155724; }
-        .status-PROCESSING { background:#cce5ff; color:#004085; }
-        .status-CLOSED { background:#e2e3e5; color:#383d41; }
-        .q-content {
-            background:#f8fafb; border-left:3px solid #2e7d32; padding:16px 20px;
-            border-radius:0 6px 6px 0; line-height:1.8; color:#333; font-size:14px;
-            white-space:pre-wrap; word-break:break-word;
-        }
-
-        /* 回答列表 */
-        .section-title {
-            font-size:15px; font-weight:600; color:#1e3a5f; margin:24px 0 14px;
-            padding-bottom:8px; border-bottom:1px solid #eef2f6;
-        }
-        .reply-item {
-            border:1px solid #e8ecf0; border-radius:8px; padding:16px 18px;
-            margin-bottom:12px; background:#fff;
-        }
-        .reply-head {
-            display:flex; align-items:center; gap:10px; margin-bottom:10px;
-            font-size:13px; color:#555;
-        }
-        .reply-head .expert-name { font-weight:600; color:#1e3a5f; }
-        .reply-head .expert-role {
-            background:#2e7d32; color:#fff; font-size:10px; padding:2px 8px;
-            border-radius:10px;
-        }
-        .reply-head .time { color:#999; font-size:12px; margin-left:auto; }
-        .reply-body { font-size:14px; line-height:1.8; color:#333; white-space:pre-wrap; word-break:break-word; }
-
-        /* 回答表单 */
-        .reply-form {
-            background:#f6fbf6; border:1px solid #d4e6d4; border-radius:8px;
-            padding:20px; margin-top:8px;
-        }
-        .reply-form h6 { color:#2e7d32; margin-bottom:14px; }
-        .login-tip {
-            text-align:center; padding:30px; color:#888;
-            background:#f8fafb; border-radius:8px; margin-top:8px;
-        }
-        .empty { text-align:center; color:#999; padding:40px 20px; font-size:13px; }
-    </style>
-</head>
+<head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>问题详情 - 森知专家问答</title></head>
 <body>
-<header>
-    <div>
-        <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-        <a style="font-weight:700;color:#a5d6a7">💡 专家问答</a>
-    </div>
-    <div>
-        <% Object u = session.getAttribute("LOGIN_USER"); %>
-        <% if (u != null) { %>
-            👤 ${sessionScope.LOGIN_USER.realName}
-            <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-        <% } else { %>
-            <a href="${pageContext.request.contextPath}/page/login">登录</a>
-        <% } %>
-    </div>
-</header>
-
-<div class="container" style="max-width:880px;margin:20px auto;padding:0 16px;">
-    <a class="back-btn" onclick="history.back()" href="javascript:void(0)">← 返回问题列表</a>
-
-    <div class="container-main">
-        <div id="qBox">
-            <div class="empty">加载中...</div>
-        </div>
-
-        <!-- 回答列表 -->
-        <div id="repliesBox"></div>
-
-        <!-- 回答表单区 -->
-        <div id="replyArea"></div>
-    </div>
-</div>
-
+<%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<main id="mainContent" class="app-main page-shell narrow">
+    <a class="btn-app secondary" href="${pageContext.request.contextPath}/page/expert/question" style="margin-bottom:18px"><i data-lucide="arrow-left"></i>返回问答</a>
+    <div id="questionDetail"><div class="loading-state">正在读取问题...</div></div>
+</main>
 <script>
-var ctx = '${pageContext.request.contextPath}';
-var params = new URLSearchParams(location.search);
-var questionId = params.get('questionId');
-var isLoggedIn = <%= session.getAttribute("LOGIN_USER") != null %>;
-
-if (!questionId) {
-    document.getElementById('qBox').innerHTML = '<div class="empty">缺少 questionId 参数</div>';
-} else {
-    loadQuestion();
-}
-
-function loadQuestion() {
-    fetch(ctx + '/api/expert/question/' + questionId)
-        .then(r=>r.json())
-        .then(d=>{
-            if (d.code !== 0) { document.getElementById('qBox').innerHTML = '<div class="empty">加载失败: '+(d.msg||'')+'</div>'; return; }
-            var q = d.data || {};
-            renderQuestion(q);
-            renderReplies(q.replies || q.replyList || q.answers || []);
-            renderReplyForm(q);
-        });
-}
-
-function renderQuestion(q) {
-    var statusLabel = { PENDING:'待答', PROCESSING:'解答中', ANSWERED:'已回答', CLOSED:'已关闭' }[q.status] || q.status || 'PENDING';
-    var statusClass = 'status-' + (q.status || 'PENDING');
-    document.getElementById('qBox').innerHTML =
-        '<div class="q-header">' +
-            '<div class="q-title">' + (q.title || '（无标题）') +
-                '<span class="status-badge ' + statusClass + '" style="margin-left:10px;">' + statusLabel + '</span>' +
-            '</div>' +
-            '<div class="q-meta">' +
-                '<span>👤 提问者: ' + (q.askerName || '匿名') + '</span>' +
-                '<span>🕐 提问时间: ' + (q.createdAt || q.createTime || '—') + '</span>' +
-                (q.expertName ? '<span>🏅 专家: ' + q.expertName + '</span>' : '') +
-            '</div>' +
-        '</div>' +
-        '<div class="q-content">' + (q.content || q.description || '（无详细描述）') + '</div>';
-}
-
-function renderReplies(replies) {
-    var box = document.getElementById('repliesBox');
-    if (!replies || !replies.length) { box.innerHTML = ''; return; }
-
-    var html = '<div class="section-title">📝 回答 ('+replies.length+')</div>';
-    html += replies.map(function(r){
-        return '<div class="reply-item">' +
-            '<div class="reply-head">' +
-                '<span class="expert-name">🏅 ' + (r.expertName || r.userName || r.name || '专家') + '</span>' +
-                (r.expertTitle ? '<span class="expert-role">' + r.expertTitle + '</span>' : '') +
-                '<span class="time">🕐 ' + (r.createdAt || r.createTime || '—') + '</span>' +
-            '</div>' +
-            '<div class="reply-body">' + (r.content || '—') + '</div>' +
-        '</div>';
-    }).join('');
-    box.innerHTML = html;
-}
-
-function renderReplyForm(q) {
-    var area = document.getElementById('replyArea');
-    if (!isLoggedIn) {
-        area.innerHTML = '<div class="login-tip">🔒 登录后才能回答问题 <a href="'+ctx+'/page/login">去登录</a></div>';
-        return;
+document.addEventListener('DOMContentLoaded', function () {
+    var ctx=window.APP_CONTEXT||'',id=new URLSearchParams(location.search).get('questionId'),question=null;
+    var currentUser=Number('${sessionScope.LOGIN_USER.userId}'||0),isExpert=${_szExpert ? 'true' : 'false'};
+    var statusNames={PENDING_ASSIGN:'待分配',TO_ACCEPT:'待接收',PROCESSING:'处理中',NEED_SUPPLY:'待补充',ANSWERED:'已答复',CLOSED:'已关闭'};
+    if(!id||!/^\d+$/.test(id)){showError('缺少有效的问题编号');return;}load();
+    function load(){Senzhi.api('/api/expert/question/'+id).then(render).catch(function(e){showError(e.message);});}
+    function showError(message){var box=document.getElementById('questionDetail');box.innerHTML='<div class="empty-state"><i data-lucide="circle-alert"></i><h3>无法查看该问题</h3><p></p></div>';box.querySelector('p').textContent=message;if(window.lucide)window.lucide.createIcons();}
+    function render(data){
+        question=data.question;var box=document.getElementById('questionDetail');box.innerHTML='';
+        var panel=document.createElement('section');panel.className='identify-form';
+        var top=document.createElement('div');top.className='page-heading';
+        var titleBox=document.createElement('div'),title=document.createElement('h1');title.textContent=question.title;titleBox.appendChild(title);
+        var status=document.createElement('span');status.className='status-pill '+(question.status==='ANSWERED'?'':'pending');status.textContent=statusNames[question.status]||question.status;
+        top.appendChild(titleBox);top.appendChild(status);panel.appendChild(top);
+        var meta=document.createElement('p');meta.className='text-muted';meta.textContent='编号 '+question.questionNo+' · '+Senzhi.dateText(question.createdAt)+' · '+(question.isPublic===1?'公开问答':'私密问答');panel.appendChild(meta);
+        var background=document.createElement('div');background.style.whiteSpace='pre-wrap';background.style.overflowWrap='anywhere';background.textContent=question.background||'未填写详细背景';panel.appendChild(background);box.appendChild(panel);
+        if(currentUser===question.askerId){
+            var visibility=document.createElement('button');visibility.type='button';visibility.className='btn-app secondary';visibility.style.margin='12px 0';visibility.textContent=question.isPublic===1?'设为私密':'公开该问答';
+            visibility.addEventListener('click',function(){Senzhi.api('/api/expert/question/'+id+'/visibility',{method:'POST',data:{isPublic:question.isPublic!==1}}).then(function(){Senzhi.toast('公开状态已更新');load();}).catch(function(e){Senzhi.toast(e.message,'error');});});box.appendChild(visibility);
+        }
+        if(isExpert&&question.status==='TO_ACCEPT'){
+            var accept=document.createElement('button');accept.type='button';accept.className='btn-app';accept.style.margin='12px 0 12px 8px';accept.textContent='接受分派';
+            accept.addEventListener('click',function(){Senzhi.api('/api/expert/question/'+id+'/accept',{method:'POST'}).then(function(){Senzhi.toast('已接受问题');load();}).catch(function(e){Senzhi.toast(e.message,'error');});});box.appendChild(accept);
+        }
+        if(currentUser===question.askerId&&question.status==='NEED_SUPPLY'){
+            var supplyForm=document.createElement('form');supplyForm.className='identify-form';supplyForm.style.marginTop='16px';
+            supplyForm.innerHTML='<h2>补充观察材料</h2><p class="text-muted">请按上文专家要求补充；提交后问题回到处理中，原记录继续保留。</p><div class="field"><textarea id="supplyContent" required maxlength="2000" placeholder="描述补充的媒体、观察特征或其他证据"></textarea></div><div class="field-error" id="supplyError"></div><button class="btn-app" type="submit">提交补充材料</button>';
+            supplyForm.addEventListener('submit',function(e){e.preventDefault();var content=document.getElementById('supplyContent').value.trim();if(!content){document.getElementById('supplyError').textContent='补充内容不能为空';return;}Senzhi.api('/api/expert/question/'+id+'/supply',{method:'POST',data:{content:content}}).then(function(){Senzhi.toast('补充材料已提交');load();}).catch(function(e2){document.getElementById('supplyError').textContent=e2.message;});});box.appendChild(supplyForm);
+        }
+        var replies=document.createElement('section');replies.className='detail-section';
+        var h2=document.createElement('h2');h2.textContent='专家答复（'+(data.replies||[]).length+'）';replies.appendChild(h2);
+        if(!data.replies||!data.replies.length){var empty=document.createElement('div');empty.className='empty-state';empty.textContent='暂无答复，请等待受理专家处理';replies.appendChild(empty);}
+        (data.replies||[]).forEach(function(reply){var item=document.createElement('article');item.className='candidate';var role=document.createElement('strong');role.textContent='专家答复';var time=document.createElement('div');time.className='text-muted';time.textContent=Senzhi.dateText(reply.createdAt);var content=document.createElement('p');content.style.whiteSpace='pre-wrap';content.style.overflowWrap='anywhere';content.textContent=reply.content;item.appendChild(role);item.appendChild(time);item.appendChild(content);replies.appendChild(item);});box.appendChild(replies);
+        if(isExpert&&['PROCESSING','ANSWERED'].indexOf(question.status)>=0){
+            var form=document.createElement('form');form.className='identify-form';form.style.marginTop='18px';var h=document.createElement('h2');h.textContent='提交专业答复';var field=document.createElement('div');field.className='field';var textarea=document.createElement('textarea');textarea.required=true;textarea.maxLength=5000;textarea.placeholder='请说明判断依据；如需补充材料，请明确提出。';field.appendChild(textarea);var error=document.createElement('div');error.className='field-error';var submit=document.createElement('button');submit.className='btn-app';submit.type='submit';submit.textContent='提交答复';
+            form.appendChild(h);form.appendChild(field);form.appendChild(error);form.appendChild(submit);
+            form.addEventListener('submit',function(e){e.preventDefault();if(!textarea.value.trim()){error.textContent='答复内容不能为空';return;}Senzhi.api('/api/expert/question/'+id+'/reply',{method:'POST',data:{content:textarea.value.trim()}}).then(function(){Senzhi.toast('答复已提交');load();}).catch(function(e2){error.textContent=e2.message;});});box.appendChild(form);
+        }
+        if(window.lucide)window.lucide.createIcons();
     }
-    // 可回答状态：PENDING 或 PROCESSING
-    if (q.status === 'CLOSED') {
-        area.innerHTML = '<div class="login-tip">该问题已关闭，无法继续回答</div>';
-        return;
-    }
-
-    area.innerHTML =
-        '<div class="section-title">✨ 我来回答</div>' +
-        '<div class="reply-form">' +
-            '<h6>撰写回答</h6>' +
-            '<div class="mb-3">' +
-                '<textarea class="form-control" id="replyContent" rows="5" placeholder="请给出专业、清晰的回答..."></textarea>' +
-            '</div>' +
-            '<div class="text-end">' +
-                '<button class="btn btn-sm btn-success" onclick="submitReply()">提交回答</button>' +
-            '</div>' +
-        '</div>';
-}
-
-function submitReply() {
-    var content = document.getElementById('replyContent').value.trim();
-    if (!content) { alert('请填写回答内容'); return; }
-
-    fetch(ctx + '/api/expert/question/' + questionId + '/reply', {
-        method:'POST',
-        headers:{'Content-Type':'application/x-www-form-urlencoded'},
-        body:'content=' + encodeURIComponent(content)
-    }).then(r=>r.json()).then(d=>{
-        if (d.code !== 0) { alert(d.msg || '提交失败'); return; }
-        alert('回答成功！');
-        loadQuestion();
-    });
-}
+});
 </script>
 </body>
 </html>

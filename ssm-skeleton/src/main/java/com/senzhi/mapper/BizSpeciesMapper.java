@@ -12,6 +12,11 @@ public interface BizSpeciesMapper {
                                 @Param("cnName") String cnName,
                                 @Param("auditStatus") Integer auditStatus);
 
+    List<BizSpecies> selectCatalog(@Param("taxonIds") List<Integer> taxonIds,
+                                   @Param("category") String category,
+                                   @Param("keyword") String keyword,
+                                   @Param("auditStatus") Integer auditStatus);
+
     BizSpecies selectById(@Param("speciesId") Integer speciesId);
 
     int insert(BizSpecies entity);

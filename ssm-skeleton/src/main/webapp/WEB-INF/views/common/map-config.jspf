@@ -1,0 +1,17 @@
+<%--
+  地图配置注入：
+  1. 把 applicationScope 中的 map.properties 配置传给 map-utils.js；
+  2. 再加载坐标转换和瓦片创建工具。
+--%>
+<script>
+window.SENZHI_MAP_CONFIG = {
+    tileUrl: '${applicationScope.MAP_TILE_URL}',
+    subdomains: '${applicationScope.MAP_TILE_SUBDOMAINS}',
+    minZoom: '${applicationScope.MAP_TILE_MIN_ZOOM}',
+    maxZoom: '${applicationScope.MAP_TILE_MAX_ZOOM}',
+    attribution: '${applicationScope.MAP_TILE_ATTRIBUTION}',
+    coordSystem: '${applicationScope.MAP_COORD_SYSTEM}',
+    detectRetina: '${applicationScope.MAP_TILE_DETECT_RETINA}'
+};
+</script>
+<script src="${pageContext.request.contextPath}/static/js/map-utils.js"></script>

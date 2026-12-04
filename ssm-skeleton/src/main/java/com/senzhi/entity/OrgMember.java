@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 
 /** 单位成员实体 —— 对应 org_member 表 */
 public class OrgMember {
+    private String realName;
+    private String username;
     private Integer id;
     private Integer orgId;
     private Integer userId;
@@ -12,6 +14,11 @@ public class OrgMember {
     private LocalDateTime joinedAt;
 
     public OrgMember() {}
+
+    public String getRealName() { return realName; }
+    public void setRealName(String realName) { this.realName = realName; }
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
 
     public Integer getId()              { return id; }
     public void setId(Integer id)       { this.id = id; }

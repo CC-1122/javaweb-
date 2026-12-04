@@ -16,5 +16,9 @@ public interface SysUserMapper {
 
     int insert(SysUser user);
     int update(SysUser user);
+
+    /** 单独更新密码散列（update 不含 password_hash 字段） */
+    int updatePassword(@Param("userId") Integer userId,
+                       @Param("passwordHash") String passwordHash);
     int logicDelete(@Param("userId") Integer userId);
 }

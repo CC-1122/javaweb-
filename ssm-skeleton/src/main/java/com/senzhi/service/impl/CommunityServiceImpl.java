@@ -12,6 +12,7 @@ import com.senzhi.mapper.CommunityLikeMapper;
 import com.senzhi.mapper.CommunityPostMapper;
 import com.senzhi.mapper.CommunityReportMapper;
 import com.senzhi.service.CommunityService;
+import com.senzhi.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -28,23 +29,29 @@ public class CommunityServiceImpl implements CommunityService {
     @Autowired private CommunityCommentMapper commentMapper;
     @Autowired private CommunityLikeMapper likeMapper;
     @Autowired private CommunityReportMapper reportMapper;
+    @Autowired private NotificationService notificationService;
 
     // ---- 帖子 ----
 
     @Override
     @Transactional
     public CommunityPost createPost(Integer authorId, String category, String title, String content) {
+        if (!"NOTE".equals(category) && !"SCIENCE".equals(category) && !"IDENTIFY_REQUEST".equals(category)) {
+            throw new BusinessException("分享分类只能是 NOTE、SCIENCE 或 IDENTIFY_REQUEST");
+        }
         if (title == null || title.trim().isEmpty()) {
             throw new BusinessException("帖子标题不能为空");
         }
+        if (title.trim().length() > 100) throw new BusinessException("帖子标题不能超过 100 个字符");
         if (content == null || content.trim().isEmpty()) {
             throw new BusinessException("帖子内容不能为空");
         }
+        if (content.trim().length() > 10000) throw new BusinessException("帖子正文不能超过 10000 个字符");
         CommunityPost post = new CommunityPost();
         post.setAuthorId(authorId);
         post.setCategory(category);
-        post.setTitle(title);
-        post.setContent(content);
+        post.setTitle(title.trim());
+        post.setContent(content.trim());
         post.setStatus("DRAFT");
         post.setCreatedAt(LocalDateTime.now());
         postMapper.insert(post);
@@ -81,15 +88,23 @@ public class CommunityServiceImpl implements CommunityService {
         post.setStatus("PENDING");
         post.setAuditComment(null);
         postMapper.update(post);
+        postMapper.clearAuditComment(postId);
     }
 
     @Override
-    public PageInfo<CommunityPost> listPosts(String category, String status, int pageNum, int pageSize) {
+    public PageInfo<CommunityPost> listPosts(String category, String status, String keyword, int pageNum, int pageSize) {
         // 游客不传 status 时默认仅查已发布
         String effectiveStatus = (status == null) ? "PUBLISHED" : status;
         PageHelper.startPage(pageNum, pageSize);
-        List<CommunityPost> list = postMapper.selectList(null, category, effectiveStatus, null);
+        List<CommunityPost> list = postMapper.selectList(null, category, effectiveStatus,
+                keyword == null ? null : keyword.trim());
         return new PageInfo<>(list);
+    }
+
+    @Override
+    public PageInfo<CommunityPost> listMyPosts(Integer authorId, String status, int pageNum, int pageSize) {
+        PageHelper.startPage(pageNum, pageSize);
+        return new PageInfo<CommunityPost>(postMapper.selectList(authorId, null, status, null));
     }
 
     @Override
@@ -108,6 +123,9 @@ public class CommunityServiceImpl implements CommunityService {
             throw new BusinessException("仅待审核状态可审核");
         }
         if (auditStatus == null) throw new BusinessException("审核结果不能为空");
+        if (auditStatus == 2 && (auditComment == null || auditComment.trim().isEmpty())) {
+            throw new BusinessException("退回修改时必须填写具体原因");
+        }
 
         if (auditStatus == 1) {
             // 通过
@@ -121,6 +139,9 @@ public class CommunityServiceImpl implements CommunityService {
         }
         post.setAuditComment(auditComment);
         postMapper.update(post);
+        notificationService.send(post.getAuthorId(),
+                auditStatus == 1 ? "您的社区分享已审核通过" : "您的社区分享被退回：" + auditComment,
+                "POST", postId);
     }
 
     @Override
@@ -152,6 +173,9 @@ public class CommunityServiceImpl implements CommunityService {
         if (post == null) throw new BusinessException("帖子不存在");
         if (!post.getAuthorId().equals(authorOrAdminId)) {
             throw new BusinessException("无权删除该帖子");
+        }
+        if (!"DRAFT".equals(post.getStatus()) && !"REJECTED".equals(post.getStatus())) {
+            throw new BusinessException("仅草稿或退回修改的分享可以删除");
         }
         postMapper.deleteById(postId);
     }
@@ -202,6 +226,7 @@ public class CommunityServiceImpl implements CommunityService {
     public void likePost(Integer postId, Integer userId) {
         CommunityPost post = postMapper.selectById(postId);
         if (post == null) throw new BusinessException("帖子不存在");
+        if (!"PUBLISHED".equals(post.getStatus())) throw new BusinessException("仅已发布内容可以点赞");
         try {
             CommunityLike like = new CommunityLike();
             like.setPostId(postId);
@@ -225,31 +250,65 @@ public class CommunityServiceImpl implements CommunityService {
 
     @Override
     @Transactional
-    public CommunityReport report(Integer postOrCommentId, Integer userId, String reason) {
-        // 推断 targetType：先查帖子，再查评论
-        String targetType;
-        CommunityPost post = postMapper.selectById(postOrCommentId);
-        if (post != null) {
-            targetType = "POST";
-        } else {
-            CommunityComment comment = commentMapper.selectById(postOrCommentId);
-            if (comment != null) {
-                targetType = "COMMENT";
-            } else {
-                throw new BusinessException("被举报对象不存在");
-            }
-        }
+    public CommunityReport report(String targetType, Integer targetId, Integer userId, String reason) {
+        if (targetId == null) throw new BusinessException("举报对象不能为空");
         if (reason == null || reason.trim().isEmpty()) {
             throw new BusinessException("举报理由不能为空");
         }
+        // targetType 由调用方明确指定，避免帖子/评论 ID 冲突时误判
+        String type = (targetType == null || targetType.trim().isEmpty())
+                ? "POST" : targetType.trim().toUpperCase();
+        if ("POST".equals(type)) {
+            if (postMapper.selectById(targetId) == null) {
+                throw new BusinessException("被举报的帖子不存在");
+            }
+        } else if ("COMMENT".equals(type)) {
+            if (commentMapper.selectById(targetId) == null) {
+                throw new BusinessException("被举报的评论不存在");
+            }
+        } else {
+            throw new BusinessException("举报类型只能是 POST 或 COMMENT");
+        }
+
         CommunityReport report = new CommunityReport();
-        report.setTargetType(targetType);
-        report.setTargetId(postOrCommentId);
+        report.setTargetType(type);
+        report.setTargetId(targetId);
         report.setReporterId(userId);
-        report.setReason(reason);
+        report.setReason(reason.trim());
         report.setStatus(0);
         report.setCreatedAt(LocalDateTime.now());
         reportMapper.insert(report);
         return report;
+    }
+
+    @Override
+    public PageInfo<CommunityReport> listReports(Integer status, int pageNum, int pageSize) {
+        PageHelper.startPage(pageNum, pageSize);
+        return new PageInfo<CommunityReport>(reportMapper.selectList(null, null, null, status));
+    }
+
+    @Override
+    @Transactional
+    public void handleReport(Integer reportId, Integer operatorId, Integer status, String result, boolean offline) {
+        CommunityReport report = reportMapper.selectById(reportId);
+        if (report == null) throw new BusinessException("举报记录不存在");
+        if (report.getStatus() != null && report.getStatus() != 0) throw new BusinessException("该举报已处理");
+        if (status == null || (status != 1 && status != 2)) throw new BusinessException("处理状态不正确");
+        if (result == null || result.trim().isEmpty()) throw new BusinessException("处理意见不能为空");
+        if (offline && !"POST".equals(report.getTargetType())) {
+            throw new BusinessException("当前仅支持下架被举报帖子");
+        }
+        if (offline) {
+            CommunityPost post = postMapper.selectById(report.getTargetId());
+            if (post == null) throw new BusinessException("被举报帖子不存在");
+            offlinePost(post.getPostId(), operatorId);
+        }
+        report.setStatus(status);
+        report.setHandlerId(operatorId);
+        report.setHandleResult(result.trim());
+        report.setHandledAt(LocalDateTime.now());
+        reportMapper.update(report);
+        notificationService.send(report.getReporterId(), "您的社区举报已有处理结果：" + result.trim(),
+                "REPORT", reportId);
     }
 }
