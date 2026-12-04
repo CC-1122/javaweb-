@@ -69,7 +69,7 @@ public class AuthController extends BaseController {
     @PostMapping("/register")
     public Result<Map<String, Object>> register(@RequestParam String username,
                                     @RequestParam String password,
-                                    @RequestParam String realName,
+                                    @RequestParam(required = false) String realName,
                                     @RequestParam(required = false) String email,
                                     HttpServletRequest req) {
         SysUser u = new SysUser();

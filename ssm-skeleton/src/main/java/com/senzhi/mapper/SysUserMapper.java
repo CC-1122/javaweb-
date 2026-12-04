@@ -13,6 +13,7 @@ public interface SysUserMapper {
 
     SysUser selectById(@Param("userId") Integer userId);
     SysUser selectByUsername(@Param("username") String username);
+    SysUser selectByEmail(@Param("email") String email);
 
     int insert(SysUser user);
     int update(SysUser user);

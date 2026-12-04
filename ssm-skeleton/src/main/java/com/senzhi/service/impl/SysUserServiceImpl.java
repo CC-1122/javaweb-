@@ -76,6 +76,17 @@ public class SysUserServiceImpl implements SysUserService {
         }
         user.setUsername(name);
         user.setEmail(user.getEmail().trim());
+        if (user.getRealName() == null || user.getRealName().trim().isEmpty()) {
+            user.setRealName(name);
+        } else {
+            user.setRealName(user.getRealName().trim());
+        }
+        if (getByUsername(name) != null) {
+            throw new BusinessException("该用户名已被注册");
+        }
+        if (userMapper.selectByEmail(user.getEmail()) != null) {
+            throw new BusinessException("该邮箱已被注册");
+        }
         create(user, plainPassword);
         SysRole role = roleMapper.selectByCode("USER");
         if (role == null) throw new BusinessException("系统未初始化注册用户角色");

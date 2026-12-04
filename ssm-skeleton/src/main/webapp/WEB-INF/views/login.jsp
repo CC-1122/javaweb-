@@ -5,20 +5,50 @@
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title>登录 - 森知</title>
+    <script>
+        (function () {
+            var ua = navigator.userAgent || '';
+            if (/Android|iPhone|iPod|iPad|Mobile|\bwv\b/i.test(ua)) {
+                document.documentElement.className += ' phone';
+            }
+        })();
+    </script>
     <style>
         * { margin:0; padding:0; box-sizing:border-box; }
-        body { min-height:100vh; display:flex; font-family:"PingFang SC","Microsoft YaHei",Arial,sans-serif; color:#171a20; background:#fff; }
-        .story { flex:1; background:#000; color:#fff; padding:36px 56px 28px; display:flex; flex-direction:column; min-height:100vh; }
-        .back { color:#fff; text-decoration:none; font-size:22px; width:32px; }
-        .brand { font-size:64px; font-weight:800; letter-spacing:-1px; margin:28px 0 36px; }
+        html, body { height:100%; }
+        body { min-height:100vh; display:flex; overflow:hidden; font-family:"PingFang SC","Microsoft YaHei",Arial,sans-serif; color:#171a20; background:#000; }
+        .story {
+            position:relative; flex:1 1 100%; background:#000; color:#fff; min-height:100vh;
+            padding:48px 96px 64px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+            transition:flex-basis .6s ease, padding .6s ease;
+        }
+        body.open .story { flex-basis:50%; align-items:flex-start; justify-content:flex-start; text-align:left; padding:36px 56px 28px; }
+        .back { color:#fff; text-decoration:none; font-size:22px; width:32px; align-self:flex-start; display:none; }
+        body.open .back { display:block; }
+        .brand { font-size:64px; font-weight:800; letter-spacing:-1px; margin:0 0 28px; }
+        body.open .brand { margin:28px 0 36px; }
         .story h2 { font-size:22px; font-weight:700; margin-bottom:28px; }
-        .grid { display:grid; grid-template-columns:1fr 1fr; gap:28px 36px; max-width:640px; }
-        .item { display:flex; gap:14px; }
+        .grid { display:grid; grid-template-columns:1fr 1fr; gap:28px 48px; max-width:760px; }
+        .item { display:flex; flex-direction:column; align-items:center; gap:10px; }
+        body.open .item { flex-direction:row; align-items:flex-start; text-align:left; }
+        body.open .item:nth-child(n+3) { margin-top:148px; }
         .item svg { flex:none; margin-top:2px; }
         .item strong { display:block; font-size:16px; margin-bottom:6px; }
         .item p { font-size:13px; line-height:1.55; color:#d0d0d0; }
-        .copy { margin-top:auto; padding-top:40px; font-size:12px; color:#9a9a9a; }
-        .stage { flex:1; display:flex; align-items:center; justify-content:center; background:#f3f3f3; padding:32px 16px; }
+        .copy {
+            position:absolute; left:0; right:0; bottom:22px; margin:0;
+            font-size:12px; color:#9a9a9a; text-align:center;
+        }
+        body.open .copy { left:56px; right:auto; bottom:22px; text-align:left; }
+        .slide-hint {
+            position:fixed; right:18px; top:50%; transform:translateY(-50%);
+            width:56px; height:88px; border:none; background:transparent; color:#fff;
+            font-size:48px; line-height:1; cursor:pointer; z-index:8;
+        }
+        body.open .slide-hint { display:none; }
+        .up-hint { display:none; }
+        .stage { flex:0 0 0; min-width:0; overflow:hidden; display:flex; align-items:center; justify-content:center; background:#f3f3f3; transition:flex-basis .6s ease; }
+        body.open .stage { flex:1 1 50%; padding:32px 16px; }
         .card { width:380px; background:#fff; box-shadow:0 16px 50px rgba(0,0,0,.18); }
         .card-head { background:#000; color:#fff; text-align:center; padding:28px 16px 22px; font-size:42px; font-weight:800; letter-spacing:-1px; }
         .tabs { display:flex; border-bottom:1px solid #e6e6e6; }
@@ -36,18 +66,62 @@
         .go:hover { background:#222; }
         .demo { padding:0 28px 16px; color:#888; font-size:12px; line-height:1.7; }
         @media (max-width:900px) {
-            body { flex-direction:column; }
-            .story { min-height:auto; padding:24px; }
-            .brand { font-size:42px; }
+            .story, body.open .story { padding:28px 24px; }
+            .brand, body.open .brand { font-size:42px; }
             .grid { grid-template-columns:1fr; }
+            body.open { flex-direction:column; overflow:auto; }
+            body.open .story, body.open .stage { flex:none; width:100%; min-height:auto; }
         }
+        html.phone body,
+        html.phone body.open {
+            display:block; overflow:hidden; height:100%; min-height:100%;
+        }
+        html.phone .story,
+        html.phone body.open .story {
+            width:100%; height:100%; min-height:100%; flex:none;
+            align-items:center; justify-content:center; text-align:center;
+            padding:28px 24px 108px;
+        }
+        html.phone .brand,
+        html.phone body.open .brand { font-size:48px; margin:0 0 16px; }
+        html.phone .grid { grid-template-columns:1fr; gap:16px 0; max-width:420px; }
+        html.phone .item,
+        html.phone body.open .item {
+            flex-direction:column; align-items:center; text-align:center; margin-top:0;
+        }
+        html.phone .back { display:none; }
+        html.phone .slide-hint { display:none; }
+        html.phone .copy,
+        html.phone body.open .copy {
+            left:0; right:0; bottom:78px; text-align:center;
+        }
+        html.phone .up-hint {
+            display:flex; align-items:center; justify-content:center;
+            position:fixed; left:50%; bottom:22px; transform:translateX(-50%);
+            width:64px; height:44px; border:none; background:transparent; color:#fff;
+            cursor:pointer; z-index:8;
+            animation:nudge 1.4s ease-in-out infinite;
+        }
+        html.phone body.open .up-hint { display:none; }
+        @keyframes nudge {
+            0%, 100% { transform:translateX(-50%) translateY(0); }
+            50% { transform:translateX(-50%) translateY(-8px); }
+        }
+        html.phone .stage,
+        html.phone body.open .stage {
+            position:fixed; left:0; right:0; top:0; width:100%; height:100%;
+            flex:none; padding:0; background:#fff; overflow:auto; z-index:7;
+            transform:translateY(100%); transition:transform .5s ease;
+        }
+        html.phone body.open .stage { transform:translateY(0); }
+        html.phone .card { width:100%; max-width:480px; min-height:100%; box-shadow:none; }
     </style>
 </head>
 <body>
     <section class="story">
         <a class="back" href="${pageContext.request.contextPath}/index.jsp" aria-label="返回">‹</a>
         <div class="brand">森知</div>
-        <h2>成为会员</h2>
+        <h2>加入我们</h2>
         <div class="grid">
             <div class="item">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 13l2.5-2.5L14 14l2-2 3 3"/></svg>
@@ -68,6 +142,10 @@
         </div>
         <div class="copy">森知 · 野生动植物识别与知识服务</div>
     </section>
+    <button class="slide-hint" type="button" onclick="document.body.classList.add('open')" aria-label="打开登录">&lt;</button>
+    <button class="up-hint" type="button" onclick="document.body.classList.add('open')" aria-label="向上打开登录">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg>
+    </button>
     <section class="stage">
         <div class="card">
             <div class="card-head">森知</div>
@@ -84,10 +162,10 @@
                 <button class="forget" type="button" onclick="showPane('reset')">不记得密码了？</button>
             </div>
             <div class="card-body" id="paneReg" style="display:none">
-                <div class="field"><span>姓名</span><input id="realName" placeholder="怎么称呼你"/></div>
-                <div class="field"><span>账号</span><input id="regUser" placeholder="登录账号"/></div>
-                <div class="field"><span>邮箱</span><input id="regEmail" placeholder="用于找回密码"/></div>
-                <div class="field"><span>密码</span><input id="regPwd" type="password" placeholder="至少 6 位"/></div>
+                <div class="field"><span>用户名/账号</span><input id="regUser" placeholder="登录账号" autocomplete="username"/></div>
+                <div class="field"><span>邮箱</span><input id="regEmail" placeholder="用于找回密码" autocomplete="email"/></div>
+                <div class="field"><span>密码</span><input id="regPwd" type="password" placeholder="至少 6 位" autocomplete="new-password"/></div>
+                <div class="field"><span>请再输入一次密码</span><input id="regPwd2" type="password" placeholder="再输入一次密码" autocomplete="new-password"/></div>
                 <div class="err" id="regErr"></div>
                 <div class="ok" id="regOk"></div>
             </div>
@@ -121,6 +199,22 @@
     }
     document.getElementById('password').addEventListener('keydown', function(e){ if (e.key === 'Enter') submitPane(); });
 
+    if (document.documentElement.className.indexOf('phone') !== -1) {
+        var startY = 0;
+        var story = document.querySelector('.story');
+        var stage = document.querySelector('.stage');
+        story.addEventListener('touchstart', function(e){ startY = e.touches[0].clientY; }, {passive:true});
+        story.addEventListener('touchend', function(e){
+            if (startY - e.changedTouches[0].clientY > 48) document.body.classList.add('open');
+        }, {passive:true});
+        stage.addEventListener('touchstart', function(e){ startY = e.touches[0].clientY; }, {passive:true});
+        stage.addEventListener('touchend', function(e){
+            var tag = e.target && e.target.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+            if (e.changedTouches[0].clientY - startY > 72 && stage.scrollTop <= 0) document.body.classList.remove('open');
+        }, {passive:true});
+    }
+
     function post(url, body) {
         return fetch(ctx + url, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body: body }).then(function(r){ return r.json(); });
     }
@@ -150,10 +244,15 @@
         var err = document.getElementById('regErr');
         var ok = document.getElementById('regOk');
         err.textContent = ''; ok.textContent = '';
-        var body = 'username=' + encodeURIComponent(document.getElementById('regUser').value.trim())
-            + '&password=' + encodeURIComponent(document.getElementById('regPwd').value)
-            + '&realName=' + encodeURIComponent(document.getElementById('realName').value.trim())
-            + '&email=' + encodeURIComponent(document.getElementById('regEmail').value.trim());
+        var username = document.getElementById('regUser').value.trim();
+        var email = document.getElementById('regEmail').value.trim();
+        var pwd = document.getElementById('regPwd').value;
+        var pwd2 = document.getElementById('regPwd2').value;
+        if (!username || !email || !pwd || !pwd2) { err.textContent = '请填写用户名、邮箱和密码'; return; }
+        if (pwd !== pwd2) { err.textContent = '密码输入不一致'; return; }
+        var body = 'username=' + encodeURIComponent(username)
+            + '&password=' + encodeURIComponent(pwd)
+            + '&email=' + encodeURIComponent(email);
         post('/api/auth/register', body).then(function(d){
             if (d.code === 0) location.href = ctx + '/index.jsp';
             else err.textContent = d.msg || '注册失败';

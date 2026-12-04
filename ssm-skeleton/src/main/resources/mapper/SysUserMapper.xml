@@ -50,6 +50,10 @@
         SELECT * FROM sys_user WHERE username = #{username}
     </select>
 
+    <select id="selectByEmail" resultMap="BaseMap">
+        SELECT * FROM sys_user WHERE email = #{email} LIMIT 1
+    </select>
+
     <!-- 插入 -->
     <insert id="insert" parameterType="com.senzhi.entity.SysUser"
             useGeneratedKeys="true" keyProperty="userId">
