@@ -793,3 +793,45 @@ body {
 @media (max-width: 700px) {
     .back-to-top { right: 14px; bottom: calc(74px + env(safe-area-inset-bottom)); width: 40px; height: 40px; }
 }
+
+/* ===================== Legacy pagination + image fade ===================== */
+/* 老页面私有 .pager 分页：视觉对齐共享 .app-pagination */
+.pager { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px; margin-top: 18px; color: var(--muted); font-size: 13px; }
+.pager a,
+.pager span,
+.pager button,
+.pager select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    min-height: 34px;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: #fff;
+    color: var(--ink);
+    line-height: 1.5;
+    text-decoration: none;
+    transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease, color .16s ease;
+}
+.pager select { margin-left: 5px; padding: 0 8px; }
+.pager a:hover,
+.pager button:not(:disabled):hover,
+.pager select:hover { border-color: var(--forest-600); color: var(--forest-800); background: var(--forest-50); }
+.pager .active,
+.pager .current,
+.pager .cur,
+.pager a.active,
+.pager button.active { background: var(--forest-700); border-color: var(--forest-700); color: #fff; font-weight: 600; }
+.pager button:disabled,
+.pager .disabled,
+.pager [aria-disabled="true"] { color: #a6afa9; background: #f5f6f5; cursor: not-allowed; }
+
+/* 图片加载淡入（JS 添加 .img-fade / .img-loaded） */
+img.img-fade { opacity: 0; }
+img.img-fade.img-loaded { opacity: 1; transition: opacity .45s ease; }
+@media (prefers-reduced-motion: reduce) {
+    img.img-fade { opacity: 1; }
+    img.img-fade.img-loaded { transition: none; }
+}

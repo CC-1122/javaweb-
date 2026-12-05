@@ -7,8 +7,12 @@
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <link href="${pageContext.request.contextPath}/static/vendor/leaflet/leaflet.css" rel="stylesheet"/>
     <style>
-        .card-num { font-size:26px; font-weight:700; color:var(--forest-950); }
+        .card-num { font-size:26px; font-weight:700; color:var(--forest-950); font-variant-numeric:tabular-nums; }
         .card-label { font-size:12px; color:var(--muted); }
+        #cards .panel { transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+        @media (hover:hover) and (pointer:fine) {
+            #cards .panel:hover { transform:translateY(-2px); box-shadow:var(--shadow); border-color:var(--forest-100); }
+        }
         #map { height:360px; border-radius:8px; }
         .chart { height:300px; }
         tr.clickable { cursor:pointer; }
@@ -224,7 +228,59 @@
                  +  '<div class="card-label">' + kv[1] + '</div></div></div>';
         });
         document.getElementById('cards').innerHTML = html;
+        Array.prototype.forEach.call(document.querySelectorAll('#cards .card-num'), function (el) {
+            countUp(el, 800);
+        });
         document.getElementById('statsTime').textContent = '统计时间：' + (m.statsTime || '');
+    }
+
+    var prefersReducedMotion = !!(window.matchMedia
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    /** 按原文本的小数位与千分位格式渲染数字 */
+    function formatCount(v, decimals, grouping) {
+        var s = decimals > 0 ? v.toFixed(decimals) : String(Math.round(v));
+        if (grouping) {
+            var seg = s.split('.');
+            seg[0] = seg[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            s = seg.join('.');
+        }
+        return s;
+    }
+
+    /** 从 0 缓动到元素内的目标数字，保留前后缀（单位/百分比）与非数字文本 */
+    function countUp(el, duration) {
+        var text = el.textContent;
+        var hit = /-?\d[\d,]*(?:\.\d+)?/.exec(text);
+        if (!hit) return;
+        var raw = hit[0];
+        var target = parseFloat(raw.replace(/,/g, ''));
+        if (!isFinite(target)) return;
+        var dot = raw.indexOf('.');
+        var decimals = dot > -1 ? raw.length - dot - 1 : 0;
+        var grouping = raw.indexOf(',') > -1;
+        var prefix = text.slice(0, hit.index);
+        var suffix = text.slice(hit.index + raw.length);
+        function paint(v) {
+            el.textContent = prefix + formatCount(v, decimals, grouping) + suffix;
+        }
+        if (prefersReducedMotion || duration <= 0) {
+            paint(target);
+            return;
+        }
+        var start = null;
+        function step(ts) {
+            if (start === null) start = ts;
+            var p = Math.min(1, (ts - start) / duration);
+            paint(target * (1 - Math.pow(1 - p, 3)));
+            if (p < 1) {
+                window.requestAnimationFrame(step);
+            } else {
+                paint(target);
+            }
+        }
+        paint(0);
+        window.requestAnimationFrame(step);
     }
 
     var chartTask = echarts.init(document.getElementById('chartTask'));

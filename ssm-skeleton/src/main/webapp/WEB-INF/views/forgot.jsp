@@ -1,7 +1,18 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>找回密码 - 森知平台</title></head>
+<head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>找回密码 - 森知平台</title>
+<style>
+    .pw-field { position: relative; display: block; }
+    .pw-field input { padding-right: 44px; }
+    .pw-toggle { position: absolute; top: 50%; right: 6px; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; transform: translateY(-50%); }
+    .pw-toggle:hover { background: var(--forest-50); color: var(--forest-700); }
+    .pw-toggle svg { width: 18px; height: 18px; }
+    .pw-toggle .pw-icon-hide { display: none; }
+    .pw-toggle.is-visible .pw-icon-show { display: none; }
+    .pw-toggle.is-visible .pw-icon-hide { display: block; }
+</style>
+</head>
 <body>
 <main class="auth-page" id="mainContent">
     <section class="auth-visual" aria-label="平台介绍">
@@ -14,8 +25,8 @@
             <h2>重置密码</h2><p class="auth-intro">通过账号和注册邮箱核验身份</p>
             <div class="field"><label for="username">账号</label><input id="username" required autocomplete="username" placeholder="请输入账号"/></div>
             <div class="field"><label for="email">注册邮箱</label><input id="email" required type="email" autocomplete="email" placeholder="请输入注册时填写的邮箱"/></div>
-            <div class="field"><label for="password">新密码</label><input id="password" required minlength="8" type="password" autocomplete="new-password" placeholder="至少 8 位，包含字母和数字"/></div>
-            <div class="field"><label for="password2">确认新密码</label><input id="password2" required type="password" autocomplete="new-password"/></div>
+            <div class="field"><label for="password">新密码</label><span class="pw-field"><input id="password" required minlength="8" type="password" autocomplete="new-password" placeholder="至少 8 位，包含字母和数字"/><button class="pw-toggle" type="button" aria-label="显示密码" aria-pressed="false" aria-controls="password" title="显示密码"><i data-lucide="eye" class="pw-icon-show"></i><i data-lucide="eye-off" class="pw-icon-hide"></i></button></span></div>
+            <div class="field"><label for="password2">确认新密码</label><span class="pw-field"><input id="password2" required type="password" autocomplete="new-password"/><button class="pw-toggle" type="button" aria-label="显示密码" aria-pressed="false" aria-controls="password2" title="显示密码"><i data-lucide="eye" class="pw-icon-show"></i><i data-lucide="eye-off" class="pw-icon-hide"></i></button></span></div>
             <div class="field-error" id="error" role="alert"></div>
             <button class="btn-app" id="resetButton" type="submit"><i data-lucide="key-round"></i><span>重置密码</span></button>
             <div class="auth-links"><span>无法通过邮箱验证？</span><span>请联系系统管理员</span></div>
@@ -25,6 +36,21 @@
 <div id="appToast" class="app-toast" role="status" aria-live="polite"></div>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    var toggles = document.querySelectorAll('.pw-toggle');
+    for (var i = 0; i < toggles.length; i++) {
+        (function (toggle) {
+            toggle.addEventListener('click', function () {
+                var input = toggle.parentNode.querySelector('input');
+                if (!input) { return; }
+                var show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                toggle.className = show ? 'pw-toggle is-visible' : 'pw-toggle';
+                toggle.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+                toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+                toggle.setAttribute('title', show ? '隐藏密码' : '显示密码');
+            });
+        })(toggles[i]);
+    }
     document.getElementById('forgotForm').addEventListener('submit', function (event) {
         event.preventDefault();
         var error = document.getElementById('error'), button = document.getElementById('resetButton');

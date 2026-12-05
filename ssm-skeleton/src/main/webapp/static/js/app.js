@@ -242,6 +242,40 @@
         }, { passive: true });
     }
 
+    function initImageFade() {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        function prepare(img) {
+            if (img.classList.contains('img-fade') || img.classList.contains('img-loaded')) return;
+            if (img.complete && img.naturalWidth > 0) return;
+            img.classList.add('img-fade');
+            function done() {
+                img.classList.add('img-loaded');
+                img.removeEventListener('load', done);
+                img.removeEventListener('error', done);
+            }
+            img.addEventListener('load', done);
+            img.addEventListener('error', done);
+        }
+
+        function collect(root) {
+            if (!root) return;
+            if (root.nodeType === 1 && root.tagName === 'IMG') prepare(root);
+            var images = root.querySelectorAll ? root.querySelectorAll('img') : [];
+            for (var i = 0; i < images.length; i++) prepare(images[i]);
+        }
+
+        collect(document.body);
+        if (!window.MutationObserver) return;
+        var observer = new window.MutationObserver(function (mutations) {
+            for (var i = 0; i < mutations.length; i++) {
+                var added = mutations[i].addedNodes;
+                for (var j = 0; j < added.length; j++) collect(added[j]);
+            }
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+    }
+
     function init() {
         if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.8 } });
         document.querySelectorAll('[data-logout]').forEach(function (button) {
@@ -281,6 +315,7 @@
         initScrollProgress();
         initCardSpotlight();
         initMobileNavActive();
+        initImageFade();
     }
 
     window.Senzhi = { ctx: context, esc: esc, toast: toast, form: form, api: api, dateText: dateText, pagination: pagination, logout: logout };
