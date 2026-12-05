@@ -59,7 +59,6 @@ if ($LASTEXITCODE -eq 0 -and (($result -join " ") -match "SSH_OK")) {
     Write-Host ""
     Write-Host "[OK] 免密登录已可用" -ForegroundColor Green
     Write-Host "下一步：.\deploy.ps1" -ForegroundColor Cyan
-    Write-Host "首次部署且线上库未升级时：.\deploy.ps1 -MigrateDb" -ForegroundColor Cyan
 } else {
     Write-Host ""
     Write-Host "[!] 免密还没配好（或队长还没加公钥）" -ForegroundColor Yellow
