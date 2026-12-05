@@ -24,7 +24,7 @@
         </form>
     </section>
 </main>
-<div id="appToast" class="app-toast"></div>
+<div id="appToast" class="app-toast" role="status" aria-live="polite"></div>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('registerForm').addEventListener('submit', function (event) {

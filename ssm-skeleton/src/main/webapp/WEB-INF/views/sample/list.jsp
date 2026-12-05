@@ -7,18 +7,17 @@
     <title>物种样本 - ${applicationScope.PLATFORM_NAME}</title>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        .panel { background:#fff; border-radius:10px; padding:20px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:20px; }
+        .panel { background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:20px; box-shadow:0 2px 12px rgba(18,45,36,.06); margin-top:20px; }
         .toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
         .toolbar input, .toolbar select { height:34px; font-size:13px; }
         .tag { font-size:11px; padding:2px 8px; border-radius:10px; }
-        .tag-img { background:#e3f2fd; color:#1565c0; }
+        .tag-img { background:var(--info-soft); color:var(--info); }
         .tag-audio { background:#f3e5f5; color:#6a1b9a; }
-        .tag-wait { background:#fff3e0; color:#e65100; }
-        .thumb { width:44px; height:44px; object-fit:cover; border-radius:4px; background:#eee; }
-        .batchbar { position:sticky; bottom:0; background:#fff; border-top:1px solid #eee; padding:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
-        .pager a, .pager span { margin:0 4px; padding:4px 9px; border:1px solid #ddd; border-radius:4px; font-size:13px; text-decoration:none; color:#333; }
-        .pager span.cur { background:#2e7d32; color:#fff; border-color:#2e7d32; }
+        .tag-wait { background:var(--gold-soft); color:#8d671f; }
+        .thumb { width:44px; height:44px; object-fit:cover; border-radius:4px; background:var(--line); }
+        .batchbar { position:sticky; bottom:0; background:var(--paper); border-top:1px solid var(--line); padding:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+        .pager a, .pager span { margin:0 4px; padding:4px 9px; border:1px solid var(--line); border-radius:4px; font-size:13px; text-decoration:none; color:var(--ink); }
+        .pager span.cur { background:var(--forest-700); color:#fff; border-color:var(--forest-700); }
     </style>
 </head>
 <body>
@@ -27,15 +26,19 @@
 <c:set var="isManager"
        value="${sessionScope.LOGIN_ROLE eq 'ADMIN' or sessionScope.LOGIN_ROLE eq 'SUPER_ADMIN'
                 or sessionScope.LOGIN_ROLE eq 'EXPERT'}"/>
-<div class="container" style="max-width:1280px;padding:16px;">
+<main id="mainContent" role="main" class="app-main page-shell">
 
-    <div class="d-flex justify-content-between align-items-center">
-        <h4 style="color:#1e3a5f;margin:0;">📦 物种样本管理</h4>
+    <div class="page-heading">
         <div>
+            <span class="eyebrow">Samples</span>
+            <h1>📦 物种样本管理</h1>
+            <p>管理图像与音频样本，支持筛选、批量关联与删除。</p>
+        </div>
+        <div class="heading-actions">
             <span class="text-muted me-3">👤 ${sessionScope.LOGIN_USER.realName}</span>
-            <a class="btn btn-sm btn-primary"
+            <a class="btn-app"
                href="${pageContext.request.contextPath}/page/sample/edit">➕ 新增样本</a>
-            <a class="btn btn-sm btn-outline-secondary"
+            <a class="btn-app secondary"
                href="${pageContext.request.contextPath}/index.jsp">首页</a>
         </div>
     </div>
@@ -65,8 +68,8 @@
             </label>
             <input type="text" name="keyword" class="form-control" style="width:180px;"
                    placeholder="物种名/文件名" value="${keyword}"/>
-            <button class="btn btn-success btn-sm" type="submit">查询</button>
-            <a class="btn btn-outline-secondary btn-sm"
+            <button class="btn-app" type="submit">查询</button>
+            <a class="btn-app secondary"
                href="${pageContext.request.contextPath}/page/sample/list">重置</a>
         </form>
 
@@ -95,7 +98,7 @@
                         <c:choose>
                             <c:when test="${s.mediaType eq 'IMAGE' and not empty s.fileUrl}">
                                 <img class="thumb"
-                                     src="${pageContext.request.contextPath}${s.fileUrl}" alt=""/>
+                                     src="${pageContext.request.contextPath}${s.fileUrl}" alt="" loading="lazy" decoding="async"/>
                             </c:when>
                             <c:when test="${s.mediaType eq 'AUDIO' and not empty s.fileUrl}">
                                 <audio controls preload="none" style="height:32px;max-width:110px;"
@@ -168,15 +171,15 @@
         <!-- 批量操作条 -->
         <div class="batchbar">
             <span style="font-size:13px;">已选 <b id="selCount">0</b> 项</span>
-            <button id="btnBatch" class="btn btn-danger btn-sm" disabled onclick="batchDelete()">
+            <button id="btnBatch" class="btn-app danger" disabled onclick="batchDelete()">
                 批量删除
             </button>
             <c:if test="${isManager}">
-                <span class="vr mx-1" style="border-left:1px solid #ddd;height:22px;"></span>
+                <span class="vr mx-1" style="border-left:1px solid var(--line);height:22px;"></span>
                 <select id="assignSpeciesId" class="form-select" style="width:200px;height:32px;">
                     <option value="">选择要关联的物种</option>
                 </select>
-                <button id="btnAssign" class="btn btn-success btn-sm" disabled onclick="batchAssign()">
+                <button id="btnAssign" class="btn-app" disabled onclick="batchAssign()">
                     批量关联物种
                 </button>
             </c:if>
@@ -185,7 +188,7 @@
             </span>
         </div>
     </div>
-</div>
+</main>
 
 <script>
     var ctx = '${pageContext.request.contextPath}';

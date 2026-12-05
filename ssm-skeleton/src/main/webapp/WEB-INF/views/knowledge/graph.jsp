@@ -7,34 +7,36 @@
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <script src="${pageContext.request.contextPath}/static/vendor/echarts/echarts.min.js"></script>
     <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        .panel { background:#fff; border-radius:10px; padding:16px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:18px; }
         #chart { width:100%; height:620px; }
-        #info { font-size:13px; color:#555; min-height:40px; }
+        #info { font-size:13px; color:var(--muted); min-height:40px; }
     </style>
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-<div class="container-fluid" style="max-width:1400px;padding:16px;">
-    <div class="d-flex justify-content-between align-items-center">
-        <h4 style="color:#1e3a5f;margin:0;">🕸️ 物种知识图谱</h4>
+<main id="mainContent" role="main" class="app-main page-shell">
+    <div class="page-heading">
         <div>
-            <span class="text-muted me-3">👤 ${sessionScope.LOGIN_USER.realName}</span>
-            <a class="btn btn-sm btn-outline-secondary" href="${pageContext.request.contextPath}/index.jsp">首页</a>
+            <span class="eyebrow">KNOWLEDGE GRAPH</span>
+            <h1>物种知识图谱</h1>
+            <p>检索物种与实体关联的生境、行为、食物关系，点击节点查看描述。</p>
+        </div>
+        <div class="heading-actions">
+            <span class="text-muted">👤 ${sessionScope.LOGIN_USER.realName}</span>
+            <a class="btn-app secondary" href="${pageContext.request.contextPath}/index.jsp">首页</a>
         </div>
     </div>
 
     <div class="panel">
-        <div class="d-flex gap-2 mb-2">
+        <div class="filter-bar">
             <input id="speciesId" class="form-control" style="width:180px;" placeholder="物种ID（可选）"/>
             <input id="entityId" class="form-control" style="width:180px;" placeholder="实体ID（可选）"/>
-            <button class="btn btn-success btn-sm" onclick="loadGraph()">查询</button>
-            <button class="btn btn-outline-secondary btn-sm" onclick="resetGraph()">显示全部</button>
+            <button class="btn-app" onclick="loadGraph()">查询</button>
+            <button class="btn-app secondary" onclick="resetGraph()">显示全部</button>
         </div>
         <div id="chart"></div>
         <div id="info">点击节点查看描述；拖拽可调整布局。</div>
     </div>
-</div>
+</main>
 
 <script>
     var ctx = '${pageContext.request.contextPath}';

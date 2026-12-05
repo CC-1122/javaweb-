@@ -64,8 +64,9 @@ Write-OK "SSH 免密正常"
 # ─── 只重启（紧急用）───
 if ($RestartOnly) {
     Write-Step "紧急重启 Tomcat"
+    Run-Cmd "停止 Tomcat" "ssh $SERVER `"systemctl stop senzhi-tomcat`""
     Run-Cmd "清理旧目录" "ssh $SERVER `"rm -rf $REMOTE_APP $REMOTE_WORK`""
-    Run-Cmd "重启 Tomcat" "ssh $SERVER `"systemctl restart senzhi-tomcat`""
+    Run-Cmd "重启 Tomcat" "ssh $SERVER `"systemctl start senzhi-tomcat`""
     Write-OK "已发送重启命令，等待 20 秒..."
     Start-Sleep 20
     try {
@@ -183,7 +184,7 @@ Write-OK "上传完成"
 
 # ─── 6. 清理旧文件 + 重启 ───
 Write-Step "清理旧文件 + 重启 Tomcat"
-ssh $SERVER "rm -rf $REMOTE_APP $REMOTE_WORK; systemctl restart senzhi-tomcat" 2>&1 | Out-Host
+ssh $SERVER "systemctl stop senzhi-tomcat; sleep 1; rm -rf $REMOTE_APP $REMOTE_WORK; systemctl start senzhi-tomcat" 2>&1 | Out-Host
 if ($LASTEXITCODE -ne 0) { Write-Fail "重启命令发送失败"; exit 1 }
 Write-OK "已发送重启命令，等待启动..."
 Start-Sleep 20

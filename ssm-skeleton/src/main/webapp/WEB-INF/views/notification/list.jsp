@@ -6,28 +6,7 @@
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>通知中心</title>
     <style>
-        * { margin:0; padding:0; box-sizing:border-box; }
-        body { font-family:'Microsoft YaHei',sans-serif; background:#f5f7fa; }
-        header {
-            background:#1e3a5f; color:#fff; padding:14px 28px;
-            display:flex; justify-content:space-between; align-items:center;
-        }
-        header a { color:#fff; text-decoration:none; margin-right:18px; font-size:14px; }
-        .container { padding:24px 30px; }
-        .page-title { font-size:20px; color:#1e3a5f; margin-bottom:18px; font-weight:600; }
-
-        .toolbar {
-            display:flex; justify-content:space-between; align-items:center;
-            margin-bottom:14px;
-        }
-        .toolbar .unread-count { color:#d32f2f; font-size:13px; }
-        .btn {
-            padding:7px 16px; border:none; border-radius:5px; cursor:pointer;
-            font-size:13px; transition:background .2s;
-        }
-        .btn-primary { background:#2e7d32; color:#fff; }
-        .btn-primary:hover { background:#1b5e20; }
-        .btn-primary:disabled { background:#a5d6a7; cursor:not-allowed; }
+        .unread-count { color:var(--danger); font-size:13px; }
 
         /* 通知列表 */
         .notice-list {
@@ -35,7 +14,7 @@
             overflow:hidden;
         }
         .notice-item {
-            padding:16px 20px; border-bottom:1px solid #f0f0f0;
+            padding:16px 20px; border-bottom:1px solid var(--line);
             display:flex; gap:14px; transition:background .15s;
             cursor:pointer;
         }
@@ -52,7 +31,7 @@
         .notice-icon.SYSTEM { background:#e3f2fd; color:#1565c0; }
         .notice-icon.COMMENT { background:#fce4ec; color:#c2185b; }
         .notice-icon.TASK { background:#fff3e0; color:#ef6c00; }
-        .notice-icon.EXPERT { background:#e8f5e9; color:#2e7d32; }
+        .notice-icon.EXPERT { background:#e8f5e9; color:var(--forest-700); }
 
         .notice-body { flex:1; min-width:0; }
         .notice-top {
@@ -63,14 +42,14 @@
             font-size:15px; color:#333;
             font-weight:normal;
         }
-        .notice-item.unread .notice-title { font-weight:700; color:#1e3a5f; }
+        .notice-item.unread .notice-title { font-weight:700; color:var(--forest-950); }
         .notice-type {
             font-size:11px; padding:2px 8px; border-radius:10px; margin-left:8px;
         }
         .notice-type.SYSTEM { background:#e3f2fd; color:#1565c0; }
         .notice-type.COMMENT { background:#fce4ec; color:#c2185b; }
         .notice-type.TASK { background:#fff3e0; color:#ef6c00; }
-        .notice-type.EXPERT { background:#e8f5e9; color:#2e7d32; }
+        .notice-type.EXPERT { background:#e8f5e9; color:var(--forest-700); }
 
         .notice-summary {
             font-size:13px; color:#666; line-height:1.5;
@@ -85,9 +64,9 @@
 
         .empty { text-align:center; color:#999; padding:60px 20px; }
         .pager { margin-top:20px; text-align:center; font-size:13px; color:#666; }
-        .pager button { padding:5px 12px; margin:0 3px; border:1px solid #ddd; background:#fff; border-radius:3px; cursor:pointer; }
+        .pager button { padding:5px 12px; margin:0 3px; border:1px solid var(--line); background:#fff; border-radius:3px; cursor:pointer; }
         .pager button:disabled { color:#bbb; cursor:not-allowed; }
-        .pager button.active { background:#2e7d32; color:#fff; border-color:#2e7d32; }
+        .pager button.active { background:var(--forest-700); color:#fff; border-color:var(--forest-700); }
 
         .toast {
             position:fixed; top:60px; left:50%; transform:translateX(-50%);
@@ -100,33 +79,23 @@
 </head>
 <body>
     <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a style="font-weight:700;color:#a5d6a7">🔔 通知中心</a>
-        </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
 
-    <div class="container">
-        <div class="page-title">🔔 通知中心</div>
-
-        <div class="toolbar">
-            <div class="unread-count" id="unreadCount">未读：0</div>
-            <button class="btn btn-primary" id="markAllBtn" onclick="markAllRead()">全部标记已读</button>
+    <main id="mainContent" role="main" class="app-main page-shell">
+        <div class="page-heading">
+            <div>
+                <span class="eyebrow">NOTIFICATION CENTER</span>
+                <h1>通知中心</h1>
+                <p>系统、评论、任务与专家通知汇总在此，未读消息可逐条或批量标记为已读。</p>
+            </div>
+            <div class="heading-actions">
+                <span class="unread-count" id="unreadCount">未读：0</span>
+                <button class="btn-app" id="markAllBtn" onclick="markAllRead()">全部标记已读</button>
+            </div>
         </div>
 
         <div class="notice-list" id="noticeList"><div class="empty">加载中...</div></div>
         <div class="pager" id="pager"></div>
-    </div>
+    </main>
 
     <div class="toast" id="toast"></div>
 

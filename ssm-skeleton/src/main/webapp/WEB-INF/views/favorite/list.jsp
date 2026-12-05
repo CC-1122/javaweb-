@@ -6,21 +6,7 @@
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>我的收藏</title>
     <style>
-        * { margin:0; padding:0; box-sizing:border-box; }
-        body { font-family:'Microsoft YaHei',sans-serif; background:#f5f7fa; }
-        header {
-            background:#1e3a5f; color:#fff; padding:14px 28px;
-            display:flex; justify-content:space-between; align-items:center;
-        }
-        header a { color:#fff; text-decoration:none; margin-right:18px; font-size:14px; }
-        .container { padding:24px 30px; }
-        .page-title { font-size:20px; color:#1e3a5f; margin-bottom:18px; font-weight:600; }
-
-        .toolbar {
-            display:flex; justify-content:space-between; align-items:center;
-            margin-bottom:16px;
-        }
-        .toolbar .count-info { color:#666; font-size:13px; }
+        .count-info { color:var(--muted); font-size:13px; }
 
         .species-grid {
             display:grid;
@@ -43,25 +29,25 @@
             color:#aaa; font-size:30px; cursor:pointer;
         }
         .sp-card .info { padding:10px 12px; }
-        .sp-card .cn { font-size:14px; font-weight:600; color:#333; cursor:pointer; }
+        .sp-card .cn { font-size:14px; font-weight:600; color:var(--ink); cursor:pointer; }
         .sp-card .la { font-size:11px; color:#888; font-style:italic; margin-top:2px; }
 
         .sp-card .actions {
-            display:flex; gap:8px; padding:8px 12px; border-top:1px solid #f0f0f0;
+            display:flex; gap:8px; padding:8px 12px; border-top:1px solid var(--line);
         }
         .btn {
             flex:1; padding:6px 8px; border:none; border-radius:4px;
             cursor:pointer; font-size:12px; transition:background .2s;
         }
-        .btn-detail { background:#e8f5e9; color:#2e7d32; }
+        .btn-detail { background:#e8f5e9; color:var(--forest-700); }
         .btn-detail:hover { background:#c8e6c9; }
         .btn-unfav { background:#ffebee; color:#c62828; }
         .btn-unfav:hover { background:#ffcdd2; }
 
         .empty { text-align:center; color:#999; padding:80px 20px; }
         .empty-icon { font-size:48px; margin-bottom:12px; }
-        .empty h3 { color:#666; margin-bottom:6px; font-weight:normal; }
-        .empty a { color:#2e7d32; text-decoration:none; font-size:13px; }
+        .empty h3 { color:var(--muted); margin-bottom:6px; font-weight:normal; }
+        .empty a { color:var(--forest-700); text-decoration:none; font-size:13px; }
 
         .toast {
             position:fixed; top:60px; left:50%; transform:translateX(-50%);
@@ -76,32 +62,21 @@
 </head>
 <body>
     <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a href="${pageContext.request.contextPath}/page/species/list">📚 物种图鉴</a>
-            <a style="font-weight:700;color:#a5d6a7">⭐ 我的收藏</a>
-        </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
 
-    <div class="container">
-        <div class="page-title">⭐ 我的收藏</div>
-
-        <div class="toolbar">
-            <div class="count-info" id="countInfo">加载中...</div>
+    <main id="mainContent" role="main" class="app-main page-shell">
+        <div class="page-heading">
+            <div>
+                <span class="eyebrow">MY FAVORITES</span>
+                <h1>我的收藏</h1>
+                <p>收藏的物种集中显示在这里，可随时查看详情或取消收藏。</p>
+            </div>
+            <div class="heading-actions">
+                <span class="count-info" id="countInfo">加载中...</span>
+            </div>
         </div>
 
         <div class="species-grid" id="grid"><div class="empty">加载中...</div></div>
-    </div>
+    </main>
 
     <div class="toast" id="toast"></div>
 
@@ -157,7 +132,7 @@ function renderFavorites(list) {
         var cover = sp.imageUrl || item.imageUrl || '';
 
         var coverHtml = cover
-            ? '<img src="' + cover + '" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.innerHTML=\'🌿\'"/>'
+            ? '<img src="' + cover + '" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.innerHTML=\'🌿\'"/>'
             : '🌿';
 
         return '<div class="sp-card" data-fid="' + fid + '">' +

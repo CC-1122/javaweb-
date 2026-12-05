@@ -114,6 +114,134 @@
             .catch(function () { location.replace(context + '/page/login'); });
     }
 
+    function initBackToTop() {
+        if (document.querySelector('.back-to-top')) return;
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'back-to-top';
+        button.setAttribute('aria-label', '回到顶部');
+        button.title = '回到顶部';
+        button.innerHTML = '<i data-lucide="arrow-up"></i>';
+        document.body.appendChild(button);
+        if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.8 } });
+        var ticking = false;
+        function sync() {
+            button.classList.toggle('show', window.scrollY > 600);
+            ticking = false;
+        }
+        window.addEventListener('scroll', function () {
+            if (!ticking) {
+                ticking = true;
+                window.requestAnimationFrame(sync);
+            }
+        }, { passive: true });
+        button.addEventListener('click', function () {
+            var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+        });
+        sync();
+    }
+
+    function initScrollReveal() {
+        if (!window.IntersectionObserver) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var nodes = [].slice.call(document.querySelectorAll(
+            '.core-entry, .home-species, .section-heading, .page-heading, .filter-bar, ' +
+            '.data-panel, .species-card, .detail-section, .sample-item, .home-grid > *'
+        ));
+        if (!nodes.length) return;
+        var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('sz-in');
+                observer.unobserve(entry.target);
+            });
+        }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' });
+        nodes.forEach(function (node, index) {
+            if (node.closest('.chat-layout, .app-modal, .app-header, .mobile-bottom-nav')) return;
+            node.classList.add('sz-reveal');
+            node.style.transitionDelay = (Math.min(index, 8) % 5) * 55 + 'ms';
+            observer.observe(node);
+        });
+    }
+
+    function initHeaderScroll() {
+        var header = document.querySelector('.app-header');
+        if (!header) return;
+        var ticking = false;
+        function sync() {
+            header.classList.toggle('scrolled', window.scrollY > 6);
+            ticking = false;
+        }
+        window.addEventListener('scroll', function () {
+            if (!ticking) {
+                ticking = true;
+                window.requestAnimationFrame(sync);
+            }
+        }, { passive: true });
+        sync();
+    }
+
+    function initMobileNavActive() {
+        var links = document.querySelectorAll('.mobile-bottom-nav a');
+        if (!links.length) return;
+        var path = window.location.pathname;
+        links.forEach(function (link) {
+            var target = link.pathname || '';
+            if (target === path) {
+                link.classList.add('active');
+                return;
+            }
+            if (/\/index\.jsp$/.test(target) && path === target.replace(/index\.jsp$/, '')) {
+                link.classList.add('active');
+            }
+        });
+    }
+
+    function initScrollProgress() {
+        var bar = document.createElement('div');
+        bar.className = 'scroll-progress';
+        bar.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(bar);
+        var ticking = false;
+        function sync() {
+            var doc = document.documentElement;
+            var max = doc.scrollHeight - window.innerHeight;
+            var ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+            bar.style.transform = 'scaleX(' + ratio + ')';
+            ticking = false;
+        }
+        window.addEventListener('scroll', function () {
+            if (!ticking) {
+                ticking = true;
+                window.requestAnimationFrame(sync);
+            }
+        }, { passive: true });
+        window.addEventListener('resize', sync, { passive: true });
+        sync();
+    }
+
+    function initCardSpotlight() {
+        if (!window.matchMedia) return;
+        if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+        var pending = null, ticking = false;
+        document.addEventListener('pointermove', function (event) {
+            var card = event.target && event.target.closest
+                ? event.target.closest('.core-entry, .species-card, .home-species') : null;
+            if (!card) return;
+            pending = { card: card, x: event.clientX, y: event.clientY };
+            if (ticking) return;
+            ticking = true;
+            window.requestAnimationFrame(function () {
+                ticking = false;
+                if (!pending) return;
+                var rect = pending.card.getBoundingClientRect();
+                pending.card.style.setProperty('--spot-x', (pending.x - rect.left) + 'px');
+                pending.card.style.setProperty('--spot-y', (pending.y - rect.top) + 'px');
+            });
+        }, { passive: true });
+    }
+
     function init() {
         if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.8 } });
         document.querySelectorAll('[data-logout]').forEach(function (button) {
@@ -147,6 +275,12 @@
             });
         });
         if (/senzhi_density=compact/.test(document.cookie)) document.body.classList.add('density-compact');
+        initBackToTop();
+        initScrollReveal();
+        initHeaderScroll();
+        initScrollProgress();
+        initCardSpotlight();
+        initMobileNavActive();
     }
 
     window.Senzhi = { ctx: context, esc: esc, toast: toast, form: form, api: api, dateText: dateText, pagination: pagination, logout: logout };

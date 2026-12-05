@@ -30,7 +30,7 @@
         </form>
     </section>
 </main>
-<div id="appToast" class="app-toast" role="status"></div>
+<div id="appToast" class="app-toast" role="status" aria-live="polite"></div>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var form = document.getElementById('loginForm');

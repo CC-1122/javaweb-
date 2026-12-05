@@ -11,6 +11,7 @@
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
 <main id="mainContent" class="app-main">
     <section class="home-hero">
+        <div class="hero-media" aria-hidden="true"></div>
         <div class="hero-content">
             <div class="hero-kicker"><i data-lucide="leaf"></i> 识别、记录、复核、共建</div>
             <h1>森知野生动植物<br/>识别与知识服务平台</h1>
@@ -69,7 +70,11 @@
                 <div><span class="eyebrow">FIELD GUIDE</span><h2>推荐物种</h2><p>资料与样本均来自平台数据库</p></div>
                 <a href="${pageContext.request.contextPath}/page/species/list">查看完整图鉴 <i data-lucide="arrow-right"></i></a>
             </div>
-            <div class="species-strip" id="homeSpecies"><div class="loading-state">正在读取物种档案...</div></div>
+            <div class="species-strip" id="homeSpecies" aria-busy="true">
+                <div class="species-skeleton" aria-hidden="true"><span class="sk-media"></span><span class="sk-body"><span class="sk-line"></span><span class="sk-line short"></span></span></div>
+                <div class="species-skeleton" aria-hidden="true"><span class="sk-media"></span><span class="sk-body"><span class="sk-line"></span><span class="sk-line short"></span></span></div>
+                <div class="species-skeleton" aria-hidden="true"><span class="sk-media"></span><span class="sk-body"><span class="sk-line"></span><span class="sk-line short"></span></span></div>
+            </div>
         </div>
     </section>
 
@@ -112,6 +117,7 @@
     function loadSpecies() {
         Senzhi.api('/api/species/list?pageNum=1&pageSize=3').then(function (data) {
             var box = document.getElementById('homeSpecies');
+            box.setAttribute('aria-busy', 'false');
             box.innerHTML = '';
             if (!data.list || !data.list.length) { empty(box, '物种档案正在整理中'); return; }
             data.list.forEach(function (species) {
@@ -140,7 +146,11 @@
                 copy.appendChild(title); copy.appendChild(latin); copy.appendChild(habitat);
                 link.appendChild(visual); link.appendChild(copy); box.appendChild(link);
             });
-        }).catch(function (error) { empty(document.getElementById('homeSpecies'), error.message); });
+        }).catch(function (error) {
+            var box = document.getElementById('homeSpecies');
+            if (box) box.setAttribute('aria-busy', 'false');
+            empty(box, error.message);
+        });
     }
     function activity(url, containerId, detailPrefix, dateField) {
         Senzhi.api(url).then(function (data) {

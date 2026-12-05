@@ -7,23 +7,13 @@
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <link href="${pageContext.request.contextPath}/static/vendor/leaflet/leaflet.css" rel="stylesheet"/>
     <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        .panel { background:#fff; border-radius:10px; padding:18px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:16px; }
-        .card-num { font-size:26px; font-weight:700; color:#1e3a5f; }
-        .card-label { font-size:12px; color:#888; }
+        .card-num { font-size:26px; font-weight:700; color:var(--forest-950); }
+        .card-label { font-size:12px; color:var(--muted); }
         #map { height:360px; border-radius:8px; }
         .chart { height:300px; }
-        .filters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-        .filters input, .filters select { height:34px; font-size:13px; }
         tr.clickable { cursor:pointer; }
-        tr.clickable:hover { background:#f1f8e9; }
-        .overview-meta { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+        tr.clickable:hover { background:var(--forest-50); }
         @media (max-width:700px) {
-            .overview-heading { display:block !important; }
-            .overview-heading h4 { font-size:20px !important; margin-bottom:10px !important; }
-            .overview-meta { display:grid; grid-template-columns:1fr; justify-items:start; gap:3px; }
-            .overview-meta span { display:block; max-width:100%; margin:0 !important; font-size:11px; overflow-wrap:anywhere; }
-            .overview-meta .btn { margin-top:5px; }
             .chart { height:280px; }
             #map { height:320px; }
         }
@@ -31,39 +21,41 @@
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-<div class="container-fluid" style="max-width:1440px;padding:16px;">
+<main id="mainContent" role="main" class="app-main page-shell">
 
-    <div class="d-flex justify-content-between align-items-center overview-heading">
-        <h4 style="color:#1e3a5f;margin:0;">超级管理员概览</h4>
-        <div class="overview-meta">
-            <span class="text-muted me-3">👤 ${sessionScope.LOGIN_USER.realName}</span>
-            <span class="text-muted me-3" id="scopeInfo"></span>
-            <span class="text-muted me-3" id="statsTime"></span>
-            <a class="btn btn-sm btn-outline-secondary"
+    <div class="page-heading">
+        <div>
+            <span class="eyebrow">SYSTEM OVERVIEW</span>
+            <h1>超级管理员概览</h1>
+            <p>汇总物种、样本、观察与任务数据，可按单位、作业区、类别和日期筛选。</p>
+        </div>
+        <div class="heading-actions">
+            <span class="text-muted">👤 ${sessionScope.LOGIN_USER.realName}</span>
+            <span class="text-muted" id="scopeInfo"></span>
+            <span class="text-muted" id="statsTime"></span>
+            <a class="btn-app secondary"
                href="${pageContext.request.contextPath}/index.jsp">首页</a>
         </div>
     </div>
 
     <!-- 四维筛选 -->
-    <div class="panel">
-        <div class="filters">
-            <input type="date" id="startDate" class="form-control"/>
-            <span>至</span>
-            <input type="date" id="endDate" class="form-control"/>
-            <select id="orgId" class="form-select" style="width:180px;">
-                <option value="">全部单位</option>
-            </select>
-            <select id="areaId" class="form-select" style="width:200px;">
-                <option value="">全部作业区</option>
-            </select>
-            <select id="category" class="form-select" style="width:140px;">
-                <option value="">动物+植物</option>
-                <option value="ANIMAL">动物</option>
-                <option value="PLANT">植物</option>
-            </select>
-            <button class="btn btn-success btn-sm" onclick="applyFilters()">查询</button>
-            <button class="btn btn-outline-secondary btn-sm" onclick="resetFilters()">重置</button>
-        </div>
+    <div class="filter-bar">
+        <input type="date" id="startDate" class="form-control" style="width:150px;"/>
+        <span class="text-muted">至</span>
+        <input type="date" id="endDate" class="form-control" style="width:150px;"/>
+        <select id="orgId" class="form-select" style="width:180px;">
+            <option value="">全部单位</option>
+        </select>
+        <select id="areaId" class="form-select" style="width:200px;">
+            <option value="">全部作业区</option>
+        </select>
+        <select id="category" class="form-select" style="width:140px;">
+            <option value="">动物+植物</option>
+            <option value="ANIMAL">动物</option>
+            <option value="PLANT">植物</option>
+        </select>
+        <button class="btn-app" onclick="applyFilters()">查询</button>
+        <button class="btn-app secondary" onclick="resetFilters()">重置</button>
     </div>
 
     <!-- 统计卡片 -->
@@ -73,13 +65,13 @@
     <div class="row g-3">
         <div class="col-lg-4">
             <div class="panel">
-                <div class="mb-2" style="font-weight:600;color:#1e3a5f;">任务状态分布</div>
+                <div class="mb-2" style="font-weight:600;color:var(--forest-950);">任务状态分布</div>
                 <div id="chartTask" class="chart"></div>
             </div>
         </div>
         <div class="col-lg-4">
             <div class="panel">
-                <div class="mb-2" style="font-weight:600;color:#1e3a5f;">
+                <div class="mb-2" style="font-weight:600;color:var(--forest-950);">
                     样本按物种分布
                     <span class="text-muted" style="font-size:12px;">点击柱子看明细</span>
                 </div>
@@ -88,7 +80,7 @@
         </div>
         <div class="col-lg-4">
             <div class="panel">
-                <div class="mb-2" style="font-weight:600;color:#1e3a5f;">
+                <div class="mb-2" style="font-weight:600;color:var(--forest-950);">
                     样本介质占比
                     <span class="text-muted" style="font-size:12px;">点击扇区看明细</span>
                 </div>
@@ -99,7 +91,7 @@
 
     <!-- 地图 -->
     <div class="panel">
-        <div class="mb-2" style="font-weight:600;color:#1e3a5f;">
+        <div class="mb-2" style="font-weight:600;color:var(--forest-950);">
             地理分布（点击标记按作业区联动）
             <span class="text-muted" style="font-size:12px;">点位由数据库聚合生成</span>
         </div>
@@ -107,18 +99,25 @@
     </div>
 
     <!-- 明细：物种 × 介质；点击进入样本明细 -->
-    <div class="panel">
-        <div class="mb-2" style="font-weight:600;color:#1e3a5f;">物种样本明细（点击行进入样本列表）</div>
-        <table class="table table-sm table-hover">
-            <thead class="table-light">
-            <tr><th>物种</th><th>类别</th><th>图像</th><th>音频</th><th>合计</th></tr>
-            </thead>
-            <tbody id="speciesBody">
-            <tr><td colspan="5" class="text-muted">加载中…</td></tr>
-            </tbody>
-        </table>
+    <div class="section-heading" style="margin-top:24px;">
+        <div>
+            <h2>物种样本明细</h2>
+            <p>点击行进入样本列表</p>
+        </div>
     </div>
-</div>
+    <div class="data-panel">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover">
+                <thead class="table-light">
+                <tr><th>物种</th><th>类别</th><th>图像</th><th>音频</th><th>合计</th></tr>
+                </thead>
+                <tbody id="speciesBody">
+                <tr><td colspan="5" class="text-muted">加载中…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
 
 <script src="${pageContext.request.contextPath}/static/vendor/echarts/echarts.min.js"></script>
 <script src="${pageContext.request.contextPath}/static/vendor/leaflet/leaflet.js"></script>
@@ -249,7 +248,7 @@
             xAxis: { type: 'category', data: names, axisLabel: { rotate: 30, fontSize: 11 } },
             yAxis: { type: 'value', minInterval: 1 },
             series: [{ type: 'bar', data: values, barMaxWidth: 36,
-                       itemStyle: { color: '#2e7d32' } }]
+                       itemStyle: { color: '#27624b' } }]
         });
     }
 

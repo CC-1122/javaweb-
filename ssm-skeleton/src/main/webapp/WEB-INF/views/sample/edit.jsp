@@ -7,22 +7,31 @@
     <title>样本编辑 - ${applicationScope.PLATFORM_NAME}</title>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        .panel { background:#fff; border-radius:10px; padding:24px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:20px; max-width:760px; }
+        .panel { background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:24px; box-shadow:0 2px 12px rgba(18,45,36,.06); margin-top:20px; }
     </style>
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-<div class="container">
+<main id="mainContent" role="main" class="app-main page-shell narrow">
+    <div class="page-heading">
+        <div>
+            <span class="eyebrow">Samples</span>
+            <h1>${empty sample ? '➕ 新增样本' : '✏️ 编辑样本'}</h1>
+            <p>上传图片或音频附件，并补全物种与采集信息。</p>
+        </div>
+        <div class="heading-actions">
+            <a class="btn-app secondary"
+               href="${pageContext.request.contextPath}/page/sample/list">返回列表</a>
+        </div>
+    </div>
+
     <div class="panel">
-        <h5 style="color:#1e3a5f;">${empty sample ? '➕ 新增样本' : '✏️ 编辑样本'}</h5>
-        <hr/>
 
         <div class="mb-3">
             <label class="form-label">附件（图片 / 音频）</label>
             <div class="d-flex gap-2">
                 <input type="file" id="file" class="form-control" accept="image/*,audio/*"/>
-                <button class="btn btn-outline-primary" onclick="upload()">上传</button>
+                <button class="btn-app secondary" onclick="upload()">上传</button>
             </div>
             <div class="mt-2" id="preview"></div>
             <div class="form-text">先上传拿到 fileId，再保存样本；同一附件重复保存会复用同一条样本</div>
@@ -55,16 +64,14 @@
         </div>
 
         <div class="d-flex gap-2">
-            <button class="btn btn-success" onclick="save()">保存</button>
-            <a class="btn btn-outline-secondary"
-               href="${pageContext.request.contextPath}/page/sample/list">返回列表</a>
+            <button class="btn-app" onclick="save()">保存</button>
             <c:if test="${not empty sample}">
-                <button class="btn btn-outline-danger ms-auto" onclick="delThis()">删除该样本</button>
+                <button class="btn-app danger ms-auto" onclick="delThis()">删除该样本</button>
             </c:if>
         </div>
         <div class="mt-3 text-muted" style="font-size:12px;" id="tip"></div>
     </div>
-</div>
+</main>
 
 <script>
     var ctx = '${pageContext.request.contextPath}';

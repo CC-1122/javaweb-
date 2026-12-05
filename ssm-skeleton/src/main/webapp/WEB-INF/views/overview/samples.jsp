@@ -7,29 +7,39 @@
     <title>样本明细 - ${applicationScope.PLATFORM_NAME}</title>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        .panel { background:#fff; border-radius:10px; padding:20px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:16px; }
-        .thumb { width:44px; height:44px; object-fit:cover; border-radius:4px; background:#eee; }
-        .pager a, .pager span { margin:0 4px; padding:4px 9px; border:1px solid #ddd; border-radius:4px; font-size:13px; text-decoration:none; color:#333; }
+        .thumb { width:44px; height:44px; object-fit:cover; border-radius:4px; background:var(--line); }
+        .pager { padding:14px; }
+        .pager a, .pager span { margin:0 4px; padding:4px 9px; border:1px solid var(--line); border-radius:4px; font-size:13px; text-decoration:none; color:var(--ink); }
+        .pager a:hover { border-color:var(--forest-600); color:var(--forest-800); }
     </style>
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-<div class="container" style="max-width:1200px;padding:16px;">
-    <div class="d-flex justify-content-between align-items-center">
-        <h5 style="color:#1e3a5f;margin:0;">📋 样本明细</h5>
-        <a class="btn btn-sm btn-outline-secondary"
-           href="${pageContext.request.contextPath}/page/overview/report?${queryString}">
-            ← 返回概览（保留筛选）
-        </a>
+<main id="mainContent" role="main" class="app-main page-shell">
+    <div class="page-heading">
+        <div>
+            <span class="eyebrow">SAMPLE DETAILS</span>
+            <h1>样本明细</h1>
+            <p>概览页筛选条件下钻的样本清单，可返回概览并保留筛选。</p>
+        </div>
+        <div class="heading-actions">
+            <a class="btn-app secondary"
+               href="${pageContext.request.contextPath}/page/overview/report?${queryString}">
+                ← 返回概览（保留筛选）
+            </a>
+        </div>
     </div>
 
-    <div class="panel">
-        <div class="mb-2 text-muted" style="font-size:13px;">
+    <div class="filter-bar">
+        <span class="text-muted" style="font-size:13px;">
             当前筛选：物种=${empty speciesId ? '全部' : speciesId}，
             介质=${empty mediaType ? '全部' : mediaType}，
             日期=${empty startDate ? '不限' : startDate} ~ ${empty endDate ? '不限' : endDate}
-        </div>
+        </span>
+    </div>
+
+    <div class="data-panel">
+        <div class="table-responsive">
         <table class="table table-sm table-hover align-middle">
             <thead class="table-light">
             <tr>
@@ -49,7 +59,7 @@
                         <c:choose>
                             <c:when test="${s.mediaType eq 'IMAGE' and not empty s.fileUrl}">
                                 <img class="thumb"
-                                     src="${pageContext.request.contextPath}${s.fileUrl}"/>
+                                     src="${pageContext.request.contextPath}${s.fileUrl}" alt="" loading="lazy" decoding="async"/>
                             </c:when>
                             <c:when test="${s.mediaType eq 'AUDIO'}">🎵</c:when>
                             <c:otherwise>—</c:otherwise>
@@ -66,6 +76,7 @@
             </c:if>
             </tbody>
         </table>
+        </div>
 
         <div class="text-center pager" style="font-size:13px;">
             共 ${page.total} 条，第 ${page.pageNum}/${page.pages} 页
@@ -77,6 +88,6 @@
             </c:if>
         </div>
     </div>
-</div>
+</main>
 </body>
 </html>

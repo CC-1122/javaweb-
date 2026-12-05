@@ -6,43 +6,44 @@
     <title>文件管理 - ${applicationScope.PLATFORM_NAME}</title>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        .panel { background:#fff; border-radius:10px; padding:20px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:20px; }
-        .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
-        .tag-img { background:#e3f2fd; color:#1565c0; }
+        .tag-img { background:var(--info-soft); color:var(--info); }
         .tag-aud { background:#f3e5f5; color:#6a1b9a; }
         .tag-doc { background:#eceff1; color:#455a64; }
-        .pager button { margin:0 3px; padding:4px 10px; border:1px solid #ddd; background:#fff; border-radius:4px; }
-        .pager button:disabled { color:#bbb; }
+        .pager { margin-top:14px; font-size:13px; }
+        .pager button { margin:0 3px; padding:4px 10px; border:1px solid var(--line); background:var(--paper); border-radius:4px; }
+        .pager button:disabled { color:#a6afa9; }
     </style>
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-<div class="container" style="max-width:1200px;padding:16px;">
-    <div class="d-flex justify-content-between align-items-center">
-        <h4 style="color:#1e3a5f;margin:0;">📁 文件管理</h4>
+<main id="mainContent" role="main" class="app-main page-shell">
+    <div class="page-heading">
         <div>
-            <span class="text-muted me-3">👤 ${sessionScope.LOGIN_USER.realName}</span>
-            <a class="btn btn-sm btn-outline-secondary ms-2"
+            <span class="eyebrow">FILE LIBRARY</span>
+            <h1>文件管理</h1>
+            <p>查看上传文件、引用情况并清理不再使用的资源。</p>
+        </div>
+        <div class="heading-actions">
+            <span class="text-muted">👤 ${sessionScope.LOGIN_USER.realName}</span>
+            <a class="btn-app secondary"
                href="${pageContext.request.contextPath}/page/admin/user">账号管理</a>
-            <a class="btn btn-sm btn-outline-secondary ms-2"
-               href="${pageContext.request.contextPath}/index.jsp">首页</a>
+            <a class="btn-app secondary" href="${pageContext.request.contextPath}/index.jsp">首页</a>
         </div>
     </div>
 
-    <div class="panel">
-        <div class="toolbar">
-            <input id="keyword" class="form-control" style="width:240px;" placeholder="文件名关键字"/>
-            <select id="fileType" class="form-select" style="width:140px;">
-                <option value="">全部类型</option>
-                <option value="IMAGE">图片</option>
-                <option value="AUDIO">音频</option>
-                <option value="DOC">文档</option>
-            </select>
-            <button class="btn btn-success btn-sm" onclick="PAGE=1;loadList()">查询</button>
-            <button class="btn btn-outline-secondary btn-sm" onclick="resetFilter()">重置</button>
-        </div>
+    <div class="filter-bar">
+        <input id="keyword" class="form-control" style="width:240px;" placeholder="文件名关键字"/>
+        <select id="fileType" class="form-select" style="width:140px;">
+            <option value="">全部类型</option>
+            <option value="IMAGE">图片</option>
+            <option value="AUDIO">音频</option>
+            <option value="DOC">文档</option>
+        </select>
+        <button class="btn-app" onclick="PAGE=1;loadList()">查询</button>
+        <button class="btn-app secondary" onclick="resetFilter()">重置</button>
+    </div>
 
+    <section class="data-panel">
         <table class="table table-hover align-middle">
             <thead class="table-light">
             <tr>
@@ -57,9 +58,9 @@
             </thead>
             <tbody id="tbody"><tr><td colspan="7" class="text-muted text-center py-4">加载中…</td></tr></tbody>
         </table>
-        <div class="pager text-center" id="pager" style="font-size:13px;"></div>
-    </div>
-</div>
+    </section>
+    <div class="pager text-center" id="pager"></div>
+</main>
 
 <script>
     var ctx = '${pageContext.request.contextPath}';

@@ -6,43 +6,43 @@
     <title>账号管理 - ${applicationScope.PLATFORM_NAME}</title>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        .panel { background:#fff; border-radius:10px; padding:20px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:20px; }
-        .toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
-        .toolbar input, .toolbar select { height:34px; font-size:13px; }
-        .badge-on { background:#e8f5e9; color:#2e7d32; }
-        .badge-off { background:#ffebee; color:#c62828; }
+        .badge-on { background:var(--forest-100); color:var(--forest-700); }
+        .badge-off { background:var(--danger-soft); color:var(--danger); }
         .role-tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:10px;
-                    background:#e3f2fd; color:#1565c0; margin:2px 4px 2px 0; }
-        .pager button { margin:0 3px; padding:4px 10px; border:1px solid #ddd; background:#fff; border-radius:4px; }
-        .pager button:disabled { color:#bbb; }
+                    background:var(--info-soft); color:var(--info); margin:2px 4px 2px 0; }
+        .pager { margin-top:14px; font-size:13px; }
+        .pager button { margin:0 3px; padding:4px 10px; border:1px solid var(--line); background:var(--paper); border-radius:4px; }
+        .pager button:disabled { color:#a6afa9; }
     </style>
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-<div class="container" style="max-width:1200px;padding:16px;">
-    <div class="d-flex justify-content-between align-items-center">
-        <h4 style="color:#1e3a5f;margin:0;">👥 账号管理</h4>
+<main id="mainContent" role="main" class="app-main page-shell">
+    <div class="page-heading">
         <div>
-            <span class="text-muted me-3">👤 ${sessionScope.LOGIN_USER.realName}</span>
-            <a class="btn btn-sm btn-outline-secondary"
-               href="${pageContext.request.contextPath}/index.jsp">首页</a>
+            <span class="eyebrow">ACCOUNT MANAGEMENT</span>
+            <h1>账号管理</h1>
+            <p>维护后台账号状态、角色分配与密码重置，变更即时生效。</p>
+        </div>
+        <div class="heading-actions">
+            <span class="text-muted">👤 ${sessionScope.LOGIN_USER.realName}</span>
+            <a class="btn-app secondary" href="${pageContext.request.contextPath}/index.jsp">首页</a>
         </div>
     </div>
 
-    <div class="panel">
-        <div class="toolbar">
-            <input type="text" id="keyword" class="form-control" style="width:220px;"
-                   placeholder="账号 / 姓名"/>
-            <select id="status" class="form-select" style="width:140px;">
-                <option value="">全部状态</option>
-                <option value="1">启用</option>
-                <option value="0">禁用</option>
-            </select>
-            <button class="btn btn-success btn-sm" onclick="PAGE=1;loadList()">查询</button>
-            <button class="btn btn-outline-secondary btn-sm" onclick="resetFilter()">重置</button>
-        </div>
+    <div class="filter-bar">
+        <input type="text" id="keyword" class="form-control" style="width:220px;"
+               placeholder="账号 / 姓名"/>
+        <select id="status" class="form-select" style="width:140px;">
+            <option value="">全部状态</option>
+            <option value="1">启用</option>
+            <option value="0">禁用</option>
+        </select>
+        <button class="btn-app" onclick="PAGE=1;loadList()">查询</button>
+        <button class="btn-app secondary" onclick="resetFilter()">重置</button>
+    </div>
 
+    <section class="data-panel">
         <table class="table table-hover align-middle">
             <thead class="table-light">
             <tr>
@@ -57,14 +57,14 @@
             </thead>
             <tbody id="tbody"><tr><td colspan="7" class="text-muted text-center py-4">加载中…</td></tr></tbody>
         </table>
-        <div class="pager text-center" id="pager" style="font-size:13px;"></div>
-    </div>
-</div>
+    </section>
+    <div class="pager text-center" id="pager"></div>
+</main>
 
 <!-- 角色分配弹窗 -->
-<div id="roleMask" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;">
+<div id="roleMask" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:2000;">
     <div style="background:#fff;width:420px;margin:120px auto;border-radius:10px;padding:20px;">
-        <h5 style="color:#1e3a5f;">分配角色 <small id="roleUser" class="text-muted"></small></h5>
+        <h5 style="color:var(--forest-950);">分配角色 <small id="roleUser" class="text-muted"></small></h5>
         <div id="roleBox" style="margin:14px 0;"></div>
         <div class="text-end">
             <button class="btn btn-sm btn-outline-secondary" onclick="closeRole()">取消</button>

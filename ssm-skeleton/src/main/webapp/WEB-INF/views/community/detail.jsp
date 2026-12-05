@@ -6,126 +6,99 @@
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>帖子详情</title>
     <style>
-        * { margin:0; padding:0; box-sizing:border-box; }
-        body { font-family:'Microsoft YaHei',sans-serif; background:#f5f7fa; }
-        header {
-            background:#1e3a5f; color:#fff; padding:14px 28px;
-            display:flex; justify-content:space-between; align-items:center;
-        }
-        header a { color:#fff; text-decoration:none; margin-right:18px; font-size:14px; }
-        .wrap { max-width:820px; margin:24px auto; padding:0 20px; }
-
-        .back-btn {
-            display:inline-block; padding:7px 16px; background:#fff; border:1px solid #ddd;
-            border-radius:5px; cursor:pointer; font-size:13px; color:#333; text-decoration:none;
-            margin-bottom:16px;
-        }
-        .back-btn:hover { background:#f0f0f0; }
-
         .post-card {
-            background:#fff; border-radius:10px; box-shadow:0 2px 12px rgba(0,0,0,.06); padding:28px; margin-bottom:20px;
+            background:var(--paper); border:1px solid var(--line); border-radius:10px; box-shadow:0 2px 12px rgba(18,45,36,.06); padding:28px; margin-bottom:20px;
         }
-        .post-card .title { font-size:22px; color:#1e3a5f; margin-bottom:14px; line-height:1.4; }
+        .post-card .title { font-size:22px; color:var(--forest-950); margin-bottom:14px; line-height:1.4; }
         .post-card .meta {
-            display:flex; gap:16px; font-size:13px; color:#888; padding-bottom:14px; border-bottom:1px solid #eee; margin-bottom:18px;
+            display:flex; gap:16px; font-size:13px; color:var(--muted); padding-bottom:14px; border-bottom:1px solid var(--line); margin-bottom:18px;
             align-items:center;
         }
         .post-card .cat-tag {
-            padding:2px 10px; border-radius:10px; background:#e8f5e9; color:#2e7d32; font-size:12px; font-weight:600;
+            padding:2px 10px; border-radius:10px; background:var(--forest-100); color:var(--forest-700); font-size:12px; font-weight:600;
         }
         .post-card .content {
-            font-size:15px; color:#333; line-height:1.9; white-space:pre-wrap; word-break:break-word;
+            font-size:15px; color:var(--ink); line-height:1.9; white-space:pre-wrap; word-break:break-word;
         }
 
         .like-row {
             margin-top:22px; display:flex; align-items:center; gap:14px; padding-top:14px;
-            border-top:1px solid #eee;
+            border-top:1px solid var(--line);
         }
         .like-btn {
-            padding:8px 20px; border:1px solid #ddd; background:#fff; border-radius:20px;
-            cursor:pointer; font-size:14px; color:#666; display:flex; align-items:center; gap:6px;
+            padding:8px 20px; border:1px solid var(--line); background:var(--paper); border-radius:20px;
+            cursor:pointer; font-size:14px; color:var(--muted); display:flex; align-items:center; gap:6px;
             transition:all .15s;
         }
-        .like-btn:hover { border-color:#ff9800; color:#ff9800; }
-        .like-btn.liked { background:#ff9800; color:#fff; border-color:#ff9800; }
+        .like-btn:hover { border-color:var(--gold); color:var(--gold); }
+        .like-btn.liked { background:var(--gold); color:#fff; border-color:var(--gold); }
 
-        .stat-tags { font-size:13px; color:#999; }
+        .stat-tags { font-size:13px; color:var(--muted); }
         .stat-tags span { margin-right:18px; }
 
         .comments-panel {
-            background:#fff; border-radius:10px; box-shadow:0 2px 12px rgba(0,0,0,.06); padding:24px 28px;
+            background:var(--paper); border:1px solid var(--line); border-radius:10px; box-shadow:0 2px 12px rgba(18,45,36,.06); padding:24px 28px;
         }
-        .comments-panel h3 { font-size:16px; color:#1e3a5f; margin-bottom:18px; }
+        .comments-panel h3 { font-size:16px; color:var(--forest-950); margin-bottom:18px; }
 
         .comment-form { margin-bottom:22px; }
         .comment-form textarea {
-            width:100%; padding:12px; border:1px solid #ddd; border-radius:6px; min-height:80px;
+            width:100%; padding:12px; border:1px solid var(--line); border-radius:6px; min-height:80px;
             font-family:inherit; font-size:13px; resize:vertical;
         }
-        .comment-form textarea:focus { border-color:#2e7d32; outline:none; }
+        .comment-form textarea:focus { border-color:var(--forest-700); outline:none; }
         .comment-form .actions { display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
-        .btn {
-            padding:7px 18px; border:none; border-radius:5px; cursor:pointer; font-size:13px;
-            background:#2e7d32; color:#fff; text-decoration:none; display:inline-block; text-align:center;
-        }
-        .btn:hover { background:#256228; }
-        .btn:disabled { background:#bbb; cursor:not-allowed; }
-        .comment-form .tip { color:#888; font-size:12px; }
+        .comment-form .tip { color:var(--muted); font-size:12px; }
 
         .comment-list .cmt-item {
-            padding:14px 0; border-bottom:1px solid #f5f5f5;
+            padding:14px 0; border-bottom:1px solid var(--line);
         }
         .comment-list .cmt-item:last-child { border-bottom:none; }
         .cmt-item .cmt-head {
             display:flex; justify-content:space-between; margin-bottom:6px; font-size:13px;
         }
-        .cmt-item .cmt-author { color:#1e3a5f; font-weight:600; }
-        .cmt-item .cmt-time { color:#bbb; font-size:12px; }
-        .cmt-item .cmt-content { color:#333; font-size:14px; line-height:1.7; white-space:pre-wrap; word-break:break-word; }
+        .cmt-item .cmt-author { color:var(--forest-950); font-weight:600; }
+        .cmt-item .cmt-time { color:var(--muted); font-size:12px; }
+        .cmt-item .cmt-content { color:var(--ink); font-size:14px; line-height:1.7; white-space:pre-wrap; word-break:break-word; }
 
-        .empty { text-align:center; color:#999; padding:60px 20px; font-size:14px; }
-        .loading { text-align:center; color:#aaa; padding:40px; }
-        .login-hint { color:#888; font-size:13px; }
-        .login-hint a { color:#1976d2; text-decoration:none; }
+        .empty { text-align:center; color:var(--muted); padding:60px 20px; font-size:14px; }
+        .loading { text-align:center; color:var(--muted); padding:40px; }
+        .login-hint { color:var(--muted); font-size:13px; }
+        .login-hint a { color:var(--forest-700); text-decoration:none; }
     </style>
 </head>
 <body>
     <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a href="${pageContext.request.contextPath}/page/community/list" style="font-weight:700;color:#a5d6a7">💬 社区</a>
-        </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
+    <% Object u = session.getAttribute("LOGIN_USER"); %>
 
-    <div class="wrap">
-        <a class="back-btn" href="${pageContext.request.contextPath}/page/community/list">← 返回列表</a>
+    <main id="mainContent" role="main" class="app-main page-shell">
+        <div class="page-heading">
+            <div>
+                <span class="eyebrow">Community</span>
+                <h1>💬 帖子详情</h1>
+                <p>浏览帖子内容、点赞并参与评论。</p>
+            </div>
+            <div class="heading-actions">
+                <a class="btn-app secondary" href="${pageContext.request.contextPath}/page/community/list">← 返回列表</a>
+            </div>
+        </div>
 
         <div id="postArea"><div class="loading">🔄 加载中...</div></div>
 
         <div class="comments-panel">
-            <h3>💬 评论 <span id="cmtCount" style="color:#999;font-size:13px;font-weight:normal"></span></h3>
+            <h3>💬 评论 <span id="cmtCount" style="color:var(--muted);font-size:13px;font-weight:normal"></span></h3>
 
             <% if (u != null) { %>
             <div class="comment-form">
                 <textarea id="cmtInput" placeholder="写下你的评论..."></textarea>
                 <div class="actions">
                     <span class="tip">请文明发言，尊重他人</span>
-                    <button class="btn" id="cmtBtn" onclick="postComment()">发表评论</button>
+                    <button class="btn-app" id="cmtBtn" onclick="postComment()">发表评论</button>
                 </div>
             </div>
             <% } else { %>
             <div class="comment-form" style="margin-bottom:22px">
-                <div class="login-hint" style="padding:12px;background:#f9f9f9;border-radius:5px;text-align:center">
+                <div class="login-hint" style="padding:12px;background:var(--canvas);border-radius:5px;text-align:center">
                     请先 <a href="${pageContext.request.contextPath}/page/login">登录</a> 后发表评论
                 </div>
             </div>
@@ -133,7 +106,7 @@
 
             <div class="comment-list" id="cmtList"><div class="loading">加载评论...</div></div>
         </div>
-    </div>
+    </main>
 
 <script>
 var ctx = '${pageContext.request.contextPath}';
