@@ -93,7 +93,7 @@
 </main>
 <footer class="home-footer">
     <div class="footer-inner">
-        <span>森知平台 · Java Web 课程设计 · 数据服务于生态观察与知识共建</span>
+        <span>© 2026 森知平台 · Java Web 课程设计 · 数据服务于生态观察与知识共建</span>
         <span><a href="${pageContext.request.contextPath}/page/knowledge/graph">知识图谱</a> · <a href="${pageContext.request.contextPath}/page/expert/question">专家求证</a></span>
     </div>
 </footer>
