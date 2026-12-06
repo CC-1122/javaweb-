@@ -11,6 +11,7 @@ public class TaxonNode {
     private String  source;
     private Integer sortOrder;
     private Integer hasSpecies;
+    private Integer directChildCount;
 
     public TaxonNode() {}
 
@@ -32,4 +33,6 @@ public class TaxonNode {
     public void setSortOrder(Integer sortOrder) { this.sortOrder = sortOrder; }
     public Integer getHasSpecies()          { return hasSpecies; }
     public void setHasSpecies(Integer hasSpecies) { this.hasSpecies = hasSpecies; }
+    public Integer getDirectChildCount()    { return directChildCount; }
+    public void setDirectChildCount(Integer directChildCount) { this.directChildCount = directChildCount; }
 }

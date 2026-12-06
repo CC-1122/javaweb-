@@ -30,6 +30,48 @@
         SELECT * FROM knowledge_relation WHERE relation_id = #{relationId}
     </select>
 
+    <select id="selectPublicGraphRelations" resultMap="BaseMap">
+        SELECT r.*
+        FROM knowledge_relation r
+        WHERE r.audit_status = 1 AND TRIM(r.relation_type) &lt;&gt; ''
+          AND (
+            (CAST(r.subject_type AS BINARY) = 'SPECIES' AND EXISTS (
+              SELECT 1 FROM biz_species s
+              WHERE s.species_id = r.subject_id AND s.audit_status = 1 AND s.deleted_flag = 0
+            ))
+            OR (CAST(r.subject_type AS BINARY) = 'ENTITY' AND EXISTS (
+              SELECT 1 FROM knowledge_entity e WHERE e.entity_id = r.subject_id
+            ))
+          )
+          AND (
+            (CAST(r.object_type AS BINARY) = 'SPECIES' AND EXISTS (
+              SELECT 1 FROM biz_species s
+              WHERE s.species_id = r.object_id AND s.audit_status = 1 AND s.deleted_flag = 0
+            ))
+            OR (CAST(r.object_type AS BINARY) = 'ENTITY' AND EXISTS (
+              SELECT 1 FROM knowledge_entity e WHERE e.entity_id = r.object_id
+            ))
+          )
+        <if test="entityId != null">
+          AND ((r.subject_type = 'ENTITY' AND r.subject_id = #{entityId})
+               OR (r.object_type = 'ENTITY' AND r.object_id = #{entityId}))
+        </if>
+        ORDER BY r.relation_id DESC
+    </select>
+
+    <select id="selectPublicGraphObservations" resultType="com.senzhi.entity.KnowledgeObservation">
+        SELECT o.obs_id AS observationId, o.species_id AS speciesId, s.cn_name AS speciesName,
+               o.obs_date AS observationDate, o.quantity
+        FROM biz_observation o
+        INNER JOIN biz_species s ON s.species_id = o.species_id
+        WHERE CAST(o.public_scope AS BINARY) = 'PUBLIC' AND o.audit_status = 1 AND o.deleted_flag = 0
+          AND s.audit_status = 1 AND s.deleted_flag = 0
+        <if test="speciesId != null">AND o.species_id = #{speciesId}</if>
+        <if test="observationId != null">AND o.obs_id = #{observationId}</if>
+        ORDER BY o.obs_date DESC, o.obs_id DESC
+        LIMIT 30
+    </select>
+
     <insert id="insert" parameterType="com.senzhi.entity.KnowledgeRelation"
             useGeneratedKeys="true" keyProperty="relationId">
         INSERT INTO knowledge_relation (subject_id, subject_type, relation_type, object_id, object_type, source, audit_status)

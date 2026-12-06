@@ -13,7 +13,14 @@
         <result column="source"     property="source"/>
         <result column="sort_order" property="sortOrder"/>
         <result column="has_species" property="hasSpecies"/>
+        <result column="direct_child_count" property="directChildCount"/>
     </resultMap>
+
+    <sql id="columnsWithChildCount">
+        node.*,
+        (SELECT COUNT(*) FROM taxon_node child
+         WHERE child.parent_id = node.taxon_id AND child.category = node.category) AS direct_child_count
+    </sql>
 
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM taxon_node
@@ -29,7 +36,8 @@
     </select>
 
     <select id="selectById" resultMap="BaseMap">
-        SELECT * FROM taxon_node WHERE taxon_id = #{taxonId}
+        SELECT <include refid="columnsWithChildCount"/>
+        FROM taxon_node node WHERE node.taxon_id = #{taxonId}
     </select>
 
     <insert id="insert" parameterType="com.senzhi.entity.TaxonNode"
@@ -67,15 +75,16 @@
 
     <!-- 分类树懒加载 -->
     <select id="selectChildren" resultMap="BaseMap">
-        SELECT * FROM taxon_node
+        SELECT <include refid="columnsWithChildCount"/>
+        FROM taxon_node node
         <where>
             <choose>
-                <when test="parentId != null">parent_id = #{parentId}</when>
-                <otherwise>parent_id IS NULL</otherwise>
+                <when test="parentId != null">node.parent_id = #{parentId}</when>
+                <otherwise>node.parent_id IS NULL</otherwise>
             </choose>
-            <if test="category != null and category != ''">AND category = #{category}</if>
+            <if test="category != null and category != ''">AND node.category = #{category}</if>
         </where>
-        ORDER BY sort_order ASC, taxon_id ASC
+        ORDER BY node.sort_order ASC, node.taxon_id ASC
     </select>
 
     <!-- 查物种叶节点 -->
@@ -84,9 +93,14 @@
         ORDER BY category ASC, cn_name ASC
     </select>
 
-<!-- 模糊搜索 -->
+    <!-- 两列匹配；输入的 %、_ 和 ! 按字面值查询 -->
     <select id="selectByNameLike" resultMap="BaseMap">
-        SELECT * FROM taxon_node WHERE cn_name LIKE CONCAT('%', #{keyword}, '%') ORDER BY rank
+        <bind name="pattern" value='"%" + keyword.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"'/>
+        SELECT <include refid="columnsWithChildCount"/>
+        FROM taxon_node node
+        WHERE node.cn_name LIKE #{pattern} ESCAPE '!'
+           OR node.latin_name LIKE #{pattern} ESCAPE '!'
+        ORDER BY node.`rank`, node.sort_order, node.taxon_id
     </select>
 
 </mapper>

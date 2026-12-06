@@ -44,13 +44,18 @@ javaweb-/
 mysql -uroot -p123456 < sql/schema.sql
 mysql -uroot -p123456 senzhi_platform < sql/init-data.sql
 mysql -uroot -p123456 senzhi_platform < sql/09-sample-overview.sql
+mysql -uroot -p123456 senzhi_platform < sql/10-demo-fill.sql
 mysql -uroot -p123456 senzhi_platform < sql/11-extra-data.sql
+mysql -uroot -p123456 senzhi_platform < sql/13-catalog-taxonomy.sql
 ```
 
-- `schema.sql`：37 张表的完整结构（由当前本地库导出），含 `DROP TABLE`，只能对空库执行。
+- `schema.sql`：完整表结构，含 `DROP TABLE`，只能对空库执行。
 - `init-data.sql`：基础演示数据（用户、角色、物种、分类、单位、任务、社区、专家问答等），只在空库执行一次。
-- `09-sample-overview.sql`：62 个演示文件、62 条样本、6 条样本观察关联；可重复执行，只清理并重建 1–62 号样本和 4–65 号文件。
+- `09-sample-overview.sql`：初始化演示媒体、样本与样本观察关联。脚本会重建样本观察关联，适用于隔离的演示库。
+- `sql/10-demo-fill.sql`：补齐物种、分类、知识关系等演示数据，使物种达到 30 种、知识关系达到 20 条。
 - `11-extra-data.sql`：作业区分区（3 个作业区各 2 个分区）、个体比对与无人机计数两类识图样例、素材实际体积校正；可重复执行。
+- `sql/13-catalog-taxonomy.sql`：校正银杏、喜鹊的分类路径，可重复执行，保留物种编号。
+- 已安装旧结构的数据库在使用新版目录维护前，执行 `sql/12-catalog-revision.sql`（增加档案版本字段及修订表）和 `sql/13-catalog-taxonomy.sql`（分类校正）。
 - 演示图片与鸟鸣的来源见 `ssm-skeleton/src/main/resources/static/media/SOURCES.md`。
 
 如需给旧版 javaweb-1 库做增量升级，可从 git 历史取回已删除的脚本：
