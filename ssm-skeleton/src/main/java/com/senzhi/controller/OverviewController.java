@@ -39,6 +39,7 @@ public class OverviewController extends BaseController {
 
     @GetMapping("/sample-top")
     public Result<List<Map<String, Object>>> sampleTop(@RequestParam(defaultValue = "10") int limit) {
+        if (limit <= 0 || limit > 100) limit = 10;
         return Result.ok(overviewService.getSampleBySpecies(limit));
     }
 }

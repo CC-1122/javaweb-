@@ -28,6 +28,8 @@ Thumbs.db
 *.py
 *.sh
 *.txt
+*.b64
+deploy/
 
 # build artifacts
 mysql-*.sql

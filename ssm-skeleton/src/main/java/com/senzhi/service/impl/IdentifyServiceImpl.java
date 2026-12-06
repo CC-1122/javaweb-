@@ -79,6 +79,7 @@ public class IdentifyServiceImpl implements IdentifyService {
             throw new BusinessException("当前任务状态不允许重复执行");
         }
 
+        boolean succeeded = false;
         try {
             task.setStatus("PROCESSING");
             task.setStartedAt(LocalDateTime.now());
@@ -117,7 +118,11 @@ public class IdentifyServiceImpl implements IdentifyService {
             task.setFinishedAt(LocalDateTime.now());
             task.setErrorMsg(null);
             taskMapper.update(task);
+            succeeded = true;
         } catch (Exception e) {
+            if (!succeeded) {
+                try { resultMapper.deleteByTaskId(taskId); } catch (Exception ignore) { /* 清理失败不影响状态回写 */ }
+            }
             task.setStatus("FAILED");
             task.setFinishedAt(LocalDateTime.now());
             task.setErrorMsg(e.getMessage());
@@ -265,6 +270,7 @@ public class IdentifyServiceImpl implements IdentifyService {
 
     @Override
     public List<IdentifyTask> listByUser(Integer userId, String mediaType, String status, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         return taskMapper.selectList(userId, mediaType, null, status);
     }

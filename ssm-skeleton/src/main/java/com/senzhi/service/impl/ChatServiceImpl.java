@@ -55,6 +55,7 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     public PageInfo<ChatSession> listSessionsByUser(Integer userId, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         return new PageInfo<ChatSession>(sessionMapper.selectList(userId));
     }
@@ -164,7 +165,7 @@ public class ChatServiceImpl implements ChatService {
     @Transactional
     public ChatMessage sendMessage(Integer sessionId, Integer userId, String content) {
         ChatSession session = getSession(sessionId);
-        if (!session.getUserId().equals(userId)) {
+        if ((session.getUserId() == null || !session.getUserId().equals(userId))) {
             throw new BusinessException(403, "无权向他人会话发送消息");
         }
         return sendMessage(sessionId, content, "AUTO");
@@ -181,6 +182,7 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     public PageInfo<ChatMessage> getMessages(Integer sessionId, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         return new PageInfo<ChatMessage>(listMessages(sessionId));
     }
@@ -201,7 +203,7 @@ public class ChatServiceImpl implements ChatService {
     @Transactional
     public void deleteSession(Integer sessionId, Integer userId) {
         ChatSession session = getSession(sessionId);
-        if (!session.getUserId().equals(userId)) {
+        if ((session.getUserId() == null || !session.getUserId().equals(userId))) {
             throw new BusinessException(403, "无权删除他人会话");
         }
         deleteSession(sessionId);

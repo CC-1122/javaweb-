@@ -62,4 +62,8 @@
         </where>
     </select>
 
+    <delete id="deleteByTaskId">
+        DELETE FROM identify_result WHERE task_id = #{taskId}
+    </delete>
+
 </mapper>

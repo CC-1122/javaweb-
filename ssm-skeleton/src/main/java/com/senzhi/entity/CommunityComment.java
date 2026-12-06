@@ -25,4 +25,10 @@ public class CommunityComment {
     public void setStatus(Integer status)      { this.status = status; }
     public LocalDateTime getCreatedAt()        { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    /** 展示扩展字段：评论作者显示名，由查询 JOIN sys_user 填充 */
+    private String authorName;
+
+    public String getAuthorName() { return authorName; }
+    public void setAuthorName(String authorName) { this.authorName = authorName; }
 }

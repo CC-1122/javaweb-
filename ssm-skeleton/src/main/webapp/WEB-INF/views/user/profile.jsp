@@ -6,16 +6,6 @@
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>个人中心</title>
     <style>
-        * { margin:0; padding:0; box-sizing:border-box; }
-        body { font-family:'Microsoft YaHei',sans-serif; background:#f5f7fa; }
-        header {
-            background:#1e3a5f; color:#fff; padding:14px 28px;
-            display:flex; justify-content:space-between; align-items:center;
-        }
-        header a { color:#fff; text-decoration:none; margin-right:18px; font-size:14px; }
-        .container { padding:24px 30px; }
-        .page-title { font-size:20px; color:#1e3a5f; margin-bottom:18px; font-weight:600; }
-
         /* 顶部信息卡 */
         .profile-header {
             background:#fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.06);
@@ -24,7 +14,7 @@
         }
         .avatar {
             width:90px; height:90px; border-radius:50%;
-            background:linear-gradient(135deg,#1e3a5f,#2e7d32);
+            background:linear-gradient(135deg,var(--forest-950),var(--forest-700));
             color:#fff; font-size:36px; font-weight:700;
             display:flex; align-items:center; justify-content:center;
             flex-shrink:0;
@@ -33,10 +23,10 @@
         .profile-info .name-row {
             display:flex; align-items:center; gap:12px; margin-bottom:8px;
         }
-        .profile-info .display-name { font-size:22px; font-weight:600; color:#1e3a5f; }
+        .profile-info .display-name { font-size:22px; font-weight:600; color:var(--forest-950); }
         .profile-info .username { font-size:13px; color:#999; }
         .profile-info .role-tag {
-            background:#e8f5e9; color:#2e7d32; padding:2px 10px;
+            background:#e8f5e9; color:var(--forest-700); padding:2px 10px;
             border-radius:12px; font-size:12px;
         }
         .profile-info .meta-row {
@@ -50,15 +40,15 @@
             background:#fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.06);
         }
         .tabs {
-            display:flex; border-bottom:1px solid #eee;
+            display:flex; border-bottom:1px solid var(--line);
         }
         .tabs button {
             padding:14px 28px; border:none; background:none; cursor:pointer;
             font-size:14px; color:#666; border-bottom:2px solid transparent;
             transition:color .2s, border-color .2s;
         }
-        .tabs button:hover { color:#2e7d32; }
-        .tabs button.active { color:#2e7d32; border-bottom-color:#2e7d32; font-weight:600; }
+        .tabs button:hover { color:var(--forest-700); }
+        .tabs button.active { color:var(--forest-700); border-bottom-color:var(--forest-700); font-weight:600; }
 
         .tab-content { padding:26px 30px; }
         .tab-pane { display:none; }
@@ -69,27 +59,18 @@
         .form-group label {
             display:block; color:#333; font-size:14px; margin-bottom:6px; font-weight:500;
         }
-        .form-group label .required { color:#d32f2f; margin-left:2px; }
+        .form-group label .required { color:var(--danger); margin-left:2px; }
         .form-group input, .form-group textarea {
-            width:100%; padding:10px 12px; border:1px solid #ddd; border-radius:6px;
+            width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:6px;
             font-size:14px; outline:none; transition:border .2s; font-family:inherit;
         }
         .form-group textarea { resize:vertical; min-height:80px; }
-        .form-group input:focus, .form-group textarea:focus { border-color:#2e7d32; }
-        .form-group input[readonly] { background:#f5f5f5; color:#888; }
+        .form-group input:focus, .form-group textarea:focus { border-color:var(--forest-700); }
+        .form-group input[readonly] { background:var(--canvas); color:#888; }
 
         .btn-group { display:flex; gap:12px; margin-top:10px; }
-        .btn {
-            padding:10px 24px; border:none; border-radius:6px; cursor:pointer;
-            font-size:14px; font-weight:500; transition:background .2s;
-        }
-        .btn-primary { background:#2e7d32; color:#fff; }
-        .btn-primary:hover { background:#1b5e20; }
-        .btn-primary:disabled { background:#a5d6a7; cursor:not-allowed; }
-        .btn-default { background:#f5f5f5; color:#666; }
-        .btn-default:hover { background:#e8e8e8; }
 
-        .tips { font-size:12px; color:#999; margin-top:4px; }
+        .tips { font-size:12px; color:var(--muted); margin-top:4px; }
 
         .toast {
             position:fixed; top:60px; left:50%; transform:translateX(-50%);
@@ -102,24 +83,15 @@
 </head>
 <body>
     <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a style="font-weight:700;color:#a5d6a7">👤 个人中心</a>
-        </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
 
-    <div class="container">
-        <div class="page-title">👤 个人中心</div>
+    <main id="mainContent" role="main" class="app-main page-shell">
+        <div class="page-heading">
+            <div>
+                <span class="eyebrow">ACCOUNT PROFILE</span>
+                <h1>个人中心</h1>
+                <p>维护账号资料与登录密码，保存后立即生效。</p>
+            </div>
+        </div>
 
         <!-- 顶部信息卡 -->
         <div class="profile-header" id="profileHeader">
@@ -170,8 +142,8 @@
                         <textarea id="f-bio" placeholder="介绍一下你自己吧..."></textarea>
                     </div>
                     <div class="btn-group">
-                        <button class="btn btn-primary" onclick="saveProfile()">保存修改</button>
-                        <button class="btn btn-default" onclick="loadMe()">重置</button>
+                        <button class="btn-app" onclick="saveProfile()">保存修改</button>
+                        <button class="btn-app secondary" onclick="loadMe()">重置</button>
                     </div>
                 </div>
 
@@ -190,13 +162,13 @@
                         <input id="p-confirm" type="password" placeholder="请再次输入新密码"/>
                     </div>
                     <div class="btn-group">
-                        <button class="btn btn-primary" onclick="changePwd()">保存新密码</button>
-                        <button class="btn btn-default" onclick="clearPwd()">清空</button>
+                        <button class="btn-app" onclick="changePwd()">保存新密码</button>
+                        <button class="btn-app secondary" onclick="clearPwd()">清空</button>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
     <div class="toast" id="toast"></div>
 
@@ -234,7 +206,7 @@ function loadMe() {
                 document.getElementById('roleTag').textContent = (u.roles || []).map(function(r){ return roleNames[r] || r; }).join(' / ') || '注册用户';
                 document.getElementById('email').textContent = u.email || '未设置';
                 document.getElementById('phone').textContent = u.phone || '未设置';
-                document.getElementById('createTime').textContent = (u.createdAt || '-').toString().replace('T',' ').slice(0,16);
+                document.getElementById('createTime').textContent = Senzhi.dateText(u.createdAt);
 
                 // 表单
                 document.getElementById('f-username').value = u.username || '';

@@ -231,15 +231,18 @@ public class AuthController extends BaseController {
         validatePassword(newPassword);
         String key = username == null ? "" : username.trim().toLowerCase();
         long now = System.currentTimeMillis();
-        long[] rec = FORGOT_ATTEMPTS.get(key);
-        if (rec == null || now - rec[0] > FORGOT_WINDOW) {
-            rec = new long[]{now, 0L};
-            FORGOT_ATTEMPTS.put(key, rec);
+        long[] rec;
+        synchronized (FORGOT_ATTEMPTS) {
+            rec = FORGOT_ATTEMPTS.get(key);
+            if (rec == null || now - rec[0] > FORGOT_WINDOW) {
+                rec = new long[]{now, 0L};
+                FORGOT_ATTEMPTS.put(key, rec);
+            }
+            if (rec[1] >= FORGOT_MAX) {
+                throw new BusinessException(429, "尝试次数过多，请 10 分钟后再试");
+            }
+            rec[1]++;
         }
-        if (rec[1] >= FORGOT_MAX) {
-            throw new BusinessException(429, "尝试次数过多，请 10 分钟后再试");
-        }
-        rec[1]++;
 
         SysUser user = userService.getByUsername(username == null ? "" : username.trim());
         boolean matched = user != null

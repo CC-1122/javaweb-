@@ -1,4 +1,10 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<c:set var="areaQs" value=""/>
+<c:if test="${not empty param.areaId}">
+    <c:catch var="_parseErr"><c:set var="_aid" value="${param.areaId + 0}"/></c:catch>
+    <c:if test="${empty _parseErr and _aid > 0}"><c:set var="areaQs" value="?workAreaId=${_aid}"/></c:if>
+</c:if>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -7,23 +13,17 @@
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <link href="${pageContext.request.contextPath}/static/vendor/leaflet/leaflet.css" rel="stylesheet"/>
     <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        .panel { background:#fff; border-radius:10px; padding:18px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:16px; }
-        .card-num { font-size:26px; font-weight:700; color:#1e3a5f; }
-        .card-label { font-size:12px; color:#888; }
+        .card-num { font-size:26px; font-weight:700; color:var(--forest-950); font-variant-numeric:tabular-nums; }
+        .card-label { font-size:12px; color:var(--muted); }
+        #cards .panel { transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+        @media (hover:hover) and (pointer:fine) {
+            #cards .panel:hover { transform:translateY(-2px); box-shadow:var(--shadow); border-color:var(--forest-100); }
+        }
         #map { height:360px; border-radius:8px; }
         .chart { height:300px; }
-        .filters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-        .filters input, .filters select { height:34px; font-size:13px; }
         tr.clickable { cursor:pointer; }
-        tr.clickable:hover { background:#f1f8e9; }
-        .overview-meta { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+        tr.clickable:hover { background:var(--forest-50); }
         @media (max-width:700px) {
-            .overview-heading { display:block !important; }
-            .overview-heading h4 { font-size:20px !important; margin-bottom:10px !important; }
-            .overview-meta { display:grid; grid-template-columns:1fr; justify-items:start; gap:3px; }
-            .overview-meta span { display:block; max-width:100%; margin:0 !important; font-size:11px; overflow-wrap:anywhere; }
-            .overview-meta .btn { margin-top:5px; }
             .chart { height:280px; }
             #map { height:320px; }
         }
@@ -31,38 +31,54 @@
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-<div class="container-fluid" style="max-width:1440px;padding:16px;">
+<main id="mainContent" role="main" class="app-main page-shell">
 
-    <div class="d-flex justify-content-between align-items-center overview-heading">
-        <h4 style="color:#1e3a5f;margin:0;">超级管理员概览</h4>
-        <div class="overview-meta">
-            <span class="text-muted me-3">👤 ${sessionScope.LOGIN_USER.realName}</span>
-            <span class="text-muted me-3" id="scopeInfo"></span>
-            <span class="text-muted me-3" id="statsTime"></span>
-            <a class="btn btn-sm btn-outline-secondary"
+    <div class="page-heading">
+        <div>
+            <span class="eyebrow">SYSTEM OVERVIEW</span>
+            <h1>超级管理员概览</h1>
+            <p>汇总物种、样本、观察与任务数据，可按单位、作业区、类别和日期筛选。</p>
+        </div>
+        <div class="heading-actions">
+            <span class="text-muted">👤 <c:out value="${sessionScope.LOGIN_USER.realName}"/></span>
+            <span class="text-muted" id="scopeInfo"></span>
+            <span class="text-muted" id="statsTime"></span>
+            <a class="btn-app secondary"
                href="${pageContext.request.contextPath}/index.jsp">首页</a>
         </div>
     </div>
 
     <!-- 四维筛选 -->
-    <div class="panel">
-        <div class="filters">
-            <input type="date" id="startDate" class="form-control"/>
-            <span>至</span>
-            <input type="date" id="endDate" class="form-control"/>
-            <select id="orgId" class="form-select" style="width:180px;">
-                <option value="">全部单位</option>
-            </select>
-            <select id="areaId" class="form-select" style="width:200px;">
-                <option value="">全部作业区</option>
-            </select>
-            <select id="category" class="form-select" style="width:140px;">
-                <option value="">动物+植物</option>
-                <option value="ANIMAL">动物</option>
-                <option value="PLANT">植物</option>
-            </select>
-            <button class="btn btn-success btn-sm" onclick="applyFilters()">查询</button>
-            <button class="btn btn-outline-secondary btn-sm" onclick="resetFilters()">重置</button>
+    <div class="filter-bar">
+        <input type="date" id="startDate" class="form-control" style="width:150px;"/>
+        <span class="text-muted">至</span>
+        <input type="date" id="endDate" class="form-control" style="width:150px;"/>
+        <select id="orgId" class="form-select" style="width:180px;">
+            <option value="">全部单位</option>
+        </select>
+        <select id="areaId" class="form-select" style="width:200px;">
+            <option value="">全部作业区</option>
+        </select>
+        <select id="category" class="form-select" style="width:140px;">
+            <option value="">动物+植物</option>
+            <option value="ANIMAL">动物</option>
+            <option value="PLANT">植物</option>
+        </select>
+        <button class="btn-app" onclick="applyFilters()">查询</button>
+        <button class="btn-app secondary" onclick="resetFilters()">重置</button>
+    </div>
+
+    <!-- 数据导出：CSV（UTF-8 BOM），按当前账号数据权限过滤，自动携带当前作业区筛选 -->
+    <div class="panel" style="margin-top:16px;">
+        <div style="font-weight:600;color:var(--forest-950);margin-bottom:10px;">
+            数据导出
+            <span class="text-muted" style="font-size:12px;">CSV 格式，Excel 可直接打开；已按当前账号数据权限过滤（超级管理员全量 / 单位管理员本单位 / 普通用户仅本人）</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn-app" href="${pageContext.request.contextPath}/api/export/points${areaQs}">计划/采集点位</a>
+            <a class="btn-app secondary" href="${pageContext.request.contextPath}/api/export/samples${areaQs}">样本</a>
+            <a class="btn-app secondary" href="${pageContext.request.contextPath}/api/export/gps${areaQs}">观察定位</a>
+            <a class="btn-app secondary" href="${pageContext.request.contextPath}/api/export/acceptance">任务验收结果</a>
         </div>
     </div>
 
@@ -73,13 +89,13 @@
     <div class="row g-3">
         <div class="col-lg-4">
             <div class="panel">
-                <div class="mb-2" style="font-weight:600;color:#1e3a5f;">任务状态分布</div>
+                <div class="mb-2" style="font-weight:600;color:var(--forest-950);">任务状态分布</div>
                 <div id="chartTask" class="chart"></div>
             </div>
         </div>
         <div class="col-lg-4">
             <div class="panel">
-                <div class="mb-2" style="font-weight:600;color:#1e3a5f;">
+                <div class="mb-2" style="font-weight:600;color:var(--forest-950);">
                     样本按物种分布
                     <span class="text-muted" style="font-size:12px;">点击柱子看明细</span>
                 </div>
@@ -88,7 +104,7 @@
         </div>
         <div class="col-lg-4">
             <div class="panel">
-                <div class="mb-2" style="font-weight:600;color:#1e3a5f;">
+                <div class="mb-2" style="font-weight:600;color:var(--forest-950);">
                     样本介质占比
                     <span class="text-muted" style="font-size:12px;">点击扇区看明细</span>
                 </div>
@@ -99,7 +115,7 @@
 
     <!-- 地图 -->
     <div class="panel">
-        <div class="mb-2" style="font-weight:600;color:#1e3a5f;">
+        <div class="mb-2" style="font-weight:600;color:var(--forest-950);">
             地理分布（点击标记按作业区联动）
             <span class="text-muted" style="font-size:12px;">点位由数据库聚合生成</span>
         </div>
@@ -107,18 +123,25 @@
     </div>
 
     <!-- 明细：物种 × 介质；点击进入样本明细 -->
-    <div class="panel">
-        <div class="mb-2" style="font-weight:600;color:#1e3a5f;">物种样本明细（点击行进入样本列表）</div>
-        <table class="table table-sm table-hover">
-            <thead class="table-light">
-            <tr><th>物种</th><th>类别</th><th>图像</th><th>音频</th><th>合计</th></tr>
-            </thead>
-            <tbody id="speciesBody">
-            <tr><td colspan="5" class="text-muted">加载中…</td></tr>
-            </tbody>
-        </table>
+    <div class="section-heading" style="margin-top:24px;">
+        <div>
+            <h2>物种样本明细</h2>
+            <p>点击行进入样本列表</p>
+        </div>
     </div>
-</div>
+    <div class="data-panel">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover">
+                <thead class="table-light">
+                <tr><th>物种</th><th>类别</th><th>图像</th><th>音频</th><th>合计</th></tr>
+                </thead>
+                <tbody id="speciesBody">
+                <tr><td colspan="5" class="text-muted">加载中…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
 
 <script src="${pageContext.request.contextPath}/static/vendor/echarts/echarts.min.js"></script>
 <script src="${pageContext.request.contextPath}/static/vendor/leaflet/leaflet.js"></script>
@@ -225,7 +248,59 @@
                  +  '<div class="card-label">' + kv[1] + '</div></div></div>';
         });
         document.getElementById('cards').innerHTML = html;
+        Array.prototype.forEach.call(document.querySelectorAll('#cards .card-num'), function (el) {
+            countUp(el, 800);
+        });
         document.getElementById('statsTime').textContent = '统计时间：' + (m.statsTime || '');
+    }
+
+    var prefersReducedMotion = !!(window.matchMedia
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    /** 按原文本的小数位与千分位格式渲染数字 */
+    function formatCount(v, decimals, grouping) {
+        var s = decimals > 0 ? v.toFixed(decimals) : String(Math.round(v));
+        if (grouping) {
+            var seg = s.split('.');
+            seg[0] = seg[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            s = seg.join('.');
+        }
+        return s;
+    }
+
+    /** 从 0 缓动到元素内的目标数字，保留前后缀（单位/百分比）与非数字文本 */
+    function countUp(el, duration) {
+        var text = el.textContent;
+        var hit = /-?\d[\d,]*(?:\.\d+)?/.exec(text);
+        if (!hit) return;
+        var raw = hit[0];
+        var target = parseFloat(raw.replace(/,/g, ''));
+        if (!isFinite(target)) return;
+        var dot = raw.indexOf('.');
+        var decimals = dot > -1 ? raw.length - dot - 1 : 0;
+        var grouping = raw.indexOf(',') > -1;
+        var prefix = text.slice(0, hit.index);
+        var suffix = text.slice(hit.index + raw.length);
+        function paint(v) {
+            el.textContent = prefix + formatCount(v, decimals, grouping) + suffix;
+        }
+        if (prefersReducedMotion || duration <= 0) {
+            paint(target);
+            return;
+        }
+        var start = null;
+        function step(ts) {
+            if (start === null) start = ts;
+            var p = Math.min(1, (ts - start) / duration);
+            paint(target * (1 - Math.pow(1 - p, 3)));
+            if (p < 1) {
+                window.requestAnimationFrame(step);
+            } else {
+                paint(target);
+            }
+        }
+        paint(0);
+        window.requestAnimationFrame(step);
     }
 
     var chartTask = echarts.init(document.getElementById('chartTask'));
@@ -249,7 +324,7 @@
             xAxis: { type: 'category', data: names, axisLabel: { rotate: 30, fontSize: 11 } },
             yAxis: { type: 'value', minInterval: 1 },
             series: [{ type: 'bar', data: values, barMaxWidth: 36,
-                       itemStyle: { color: '#2e7d32' } }]
+                       itemStyle: { color: '#27624b' } }]
         });
     }
 

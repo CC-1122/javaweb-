@@ -69,9 +69,13 @@ public class CommunityController extends BaseController {
     /** 帖子详情：未发布内容仅作者与管理员可见 */
     @GetMapping("/{postId}")
     public Result<Map<String, Object>> detail(@PathVariable Integer postId, HttpServletRequest req) {
+        SysUser viewer = SessionUtil.getUser(req);
         CommunityPost p = communityService.getPost(postId);
         if (p == null) return Result.notFound();
-        if (!canView(p, SessionUtil.getUser(req))) return Result.forbidden();
+        if (!canView(p, viewer)) return Result.forbidden();
+        if (viewer != null) {
+            p.setLiked(communityService.isLiked(postId, viewer.getUserId()));
+        }
 
         Map<String, Object> m = new HashMap<String, Object>();
         m.put("post", p);

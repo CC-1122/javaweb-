@@ -67,6 +67,7 @@ public class AreaServiceImpl implements AreaService {
 
     @Override
     public PageInfo<FieldWorkArea> list(Integer orgId, String keyword, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         List<FieldWorkArea> list = areaMapper.selectList(orgId, keyword, 1);
         return new PageInfo<>(list);

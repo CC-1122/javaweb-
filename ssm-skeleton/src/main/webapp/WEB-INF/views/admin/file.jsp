@@ -1,4 +1,5 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -6,46 +7,50 @@
     <title>文件管理 - ${applicationScope.PLATFORM_NAME}</title>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        .panel { background:#fff; border-radius:10px; padding:20px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:20px; }
-        .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
-        .tag-img { background:#e3f2fd; color:#1565c0; }
+        .tag-img { background:var(--info-soft); color:var(--info); }
         .tag-aud { background:#f3e5f5; color:#6a1b9a; }
         .tag-doc { background:#eceff1; color:#455a64; }
-        .pager button { margin:0 3px; padding:4px 10px; border:1px solid #ddd; background:#fff; border-radius:4px; }
-        .pager button:disabled { color:#bbb; }
+        .pager { margin-top:14px; font-size:13px; }
+        .pager button { margin:0 3px; padding:4px 10px; border:1px solid var(--line); background:var(--paper); border-radius:4px; }
+        .pager button:disabled { color:#a6afa9; }
     </style>
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-<div class="container" style="max-width:1200px;padding:16px;">
-    <div class="d-flex justify-content-between align-items-center">
-        <h4 style="color:#1e3a5f;margin:0;">📁 文件管理</h4>
+<main id="mainContent" role="main" class="app-main page-shell">
+    <div class="page-heading">
         <div>
-            <span class="text-muted me-3">👤 ${sessionScope.LOGIN_USER.realName}</span>
-            <a class="btn btn-sm btn-outline-secondary ms-2"
+            <span class="eyebrow">FILE LIBRARY</span>
+            <h1>文件管理</h1>
+            <p>查看上传文件、引用情况并清理不再使用的资源。</p>
+        </div>
+        <div class="heading-actions">
+            <span class="text-muted">👤 <c:out value="${sessionScope.LOGIN_USER.realName}"/></span>
+            <a class="btn-app secondary"
                href="${pageContext.request.contextPath}/page/admin/user">账号管理</a>
-            <a class="btn btn-sm btn-outline-secondary ms-2"
-               href="${pageContext.request.contextPath}/index.jsp">首页</a>
+            <a class="btn-app secondary" href="${pageContext.request.contextPath}/index.jsp">首页</a>
         </div>
     </div>
 
-    <div class="panel">
-        <div class="toolbar">
-            <input id="keyword" class="form-control" style="width:240px;" placeholder="文件名关键字"/>
-            <select id="fileType" class="form-select" style="width:140px;">
-                <option value="">全部类型</option>
-                <option value="IMAGE">图片</option>
-                <option value="AUDIO">音频</option>
-                <option value="DOC">文档</option>
-            </select>
-            <button class="btn btn-success btn-sm" onclick="PAGE=1;loadList()">查询</button>
-            <button class="btn btn-outline-secondary btn-sm" onclick="resetFilter()">重置</button>
-        </div>
+    <div class="filter-bar">
+        <input id="keyword" class="form-control" style="width:240px;" placeholder="文件名关键字"/>
+        <select id="fileType" class="form-select" style="width:140px;">
+            <option value="">全部类型</option>
+            <option value="IMAGE">图片</option>
+            <option value="AUDIO">音频</option>
+            <option value="DOC">文档</option>
+        </select>
+        <button class="btn-app" onclick="PAGE=1;loadList()">查询</button>
+        <button class="btn-app secondary" onclick="resetFilter()">重置</button>
+        <span class="ms-auto text-muted" style="font-size:13px;">已选 <span id="selectedCount">0</span> 项</span>
+        <button class="btn btn-outline-danger" id="btnBatchDel" type="button" disabled onclick="batchDel()">批量删除</button>
+    </div>
 
+    <section class="data-panel">
         <table class="table table-hover align-middle">
             <thead class="table-light">
             <tr>
+                <th style="width:40px;"><input type="checkbox" id="checkAll" title="全选本页"/></th>
                 <th style="width:70px;">ID</th>
                 <th>原文件名</th>
                 <th style="width:90px;">类型</th>
@@ -55,11 +60,11 @@
                 <th style="width:180px;">操作</th>
             </tr>
             </thead>
-            <tbody id="tbody"><tr><td colspan="7" class="text-muted text-center py-4">加载中…</td></tr></tbody>
+            <tbody id="tbody"><tr><td colspan="8" class="text-muted text-center py-4">加载中…</td></tr></tbody>
         </table>
-        <div class="pager text-center" id="pager" style="font-size:13px;"></div>
-    </div>
-</div>
+    </section>
+    <div class="pager text-center" id="pager"></div>
+</main>
 
 <script>
     var ctx = '${pageContext.request.contextPath}';
@@ -99,17 +104,19 @@
     function render(data) {
         var tb = document.getElementById('tbody');
         if (!data.list || !data.list.length) {
-            tb.innerHTML = '<tr><td colspan="7" class="text-muted text-center py-4">暂无文件</td></tr>';
+            tb.innerHTML = '<tr><td colspan="8" class="text-muted text-center py-4">暂无文件</td></tr>';
             document.getElementById('pager').innerHTML = '';
+            bindChecks();
             return;
         }
         tb.innerHTML = data.list.map(function (f) {
             return '<tr>' +
+                '<td><input type="checkbox" class="row-check" value="' + f.fileId + '"/></td>' +
                 '<td>' + f.fileId + '</td>' +
                 '<td style="word-break:break-all;">' + esc(f.originalName) + '</td>' +
                 '<td>' + typeTag(f.fileType) + '</td>' +
                 '<td>' + sizeText(f.fileSize) + '</td>' +
-                '<td style="font-size:12px;">' + esc(f.createdAt || '-') + '</td>' +
+                '<td style="font-size:12px;">' + Senzhi.dateText(f.createdAt) + '</td>' +
                 '<td id="ref_' + f.fileId + '" class="text-muted">—</td>' +
                 '<td>' +
                     '<button class="btn btn-sm btn-outline-primary" onclick="checkRef(' + f.fileId + ')">引用检查</button> ' +
@@ -117,6 +124,44 @@
                 '</td></tr>';
         }).join('');
         renderPager(data);
+        bindChecks();
+    }
+
+    function rowChecks() {
+        return Array.prototype.slice.call(document.querySelectorAll('#tbody .row-check'));
+    }
+    function selectedIds() {
+        return rowChecks().filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+    }
+    function updateSelected() {
+        var ids = selectedIds(), n = ids.length;
+        document.getElementById('selectedCount').textContent = n;
+        document.getElementById('btnBatchDel').disabled = (n === 0);
+        var all = rowChecks(), ca = document.getElementById('checkAll');
+        if (ca) {
+            ca.checked = all.length > 0 && all.every(function (c) { return c.checked; });
+            ca.indeterminate = n > 0 && n < all.length;
+        }
+    }
+    function bindChecks() {
+        rowChecks().forEach(function (c) { c.onchange = updateSelected; });
+        updateSelected();
+    }
+    function batchDel() {
+        var ids = selectedIds();
+        if (!ids.length) return;
+        if (!confirm('确认删除选中的 ' + ids.length + ' 个文件？被业务引用时将拒绝删除。')) return;
+        Promise.all(ids.map(function (id) {
+            return fetch(ctx + '/api/admin/file/' + id, {
+                method: 'DELETE',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(function (r) { return r.json(); }).then(function (d) { return d.code === 0; }).catch(function () { return false; });
+        })).then(function (results) {
+            var ok = 0, fail = 0;
+            results.forEach(function (r) { if (r) ok++; else fail++; });
+            alert('已删除 ' + ok + ' 项，失败 ' + fail + ' 项');
+            loadList();
+        });
     }
 
     function renderPager(data) {
@@ -159,6 +204,13 @@
         PAGE = 1;
         loadList();
     }
+
+    var ca = document.getElementById('checkAll');
+    if (ca) ca.addEventListener('change', function () {
+        var on = this.checked;
+        rowChecks().forEach(function (c) { if (!c.disabled) c.checked = on; });
+        updateSelected();
+    });
 
     loadList();
 </script>

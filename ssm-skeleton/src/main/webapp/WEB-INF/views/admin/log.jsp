@@ -1,4 +1,5 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -6,41 +7,42 @@
     <title>操作日志 - ${applicationScope.PLATFORM_NAME}</title>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        .panel { background:#fff; border-radius:10px; padding:20px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:20px; }
-        .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
-        .ok { color:#2e7d32; } .fail { color:#c62828; }
-        .pager button { margin:0 3px; padding:4px 10px; border:1px solid #ddd; background:#fff; border-radius:4px; }
-        .pager button:disabled { color:#bbb; }
-        td.detail { max-width:420px; word-break:break-all; font-size:12px; color:#666; }
+        .ok { color:var(--forest-700); } .fail { color:var(--danger); }
+        .pager { margin-top:14px; font-size:13px; }
+        .pager button { margin:0 3px; padding:4px 10px; border:1px solid var(--line); background:var(--paper); border-radius:4px; }
+        .pager button:disabled { color:#a6afa9; }
+        td.detail { max-width:420px; word-break:break-all; font-size:12px; color:var(--muted); }
     </style>
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-<div class="container" style="max-width:1300px;padding:16px;">
-    <div class="d-flex justify-content-between align-items-center">
-        <h4 style="color:#1e3a5f;margin:0;">📝 操作日志</h4>
+<main id="mainContent" role="main" class="app-main page-shell">
+    <div class="page-heading">
         <div>
-            <span class="text-muted me-3">👤 ${sessionScope.LOGIN_USER.realName}</span>
-            <a class="btn btn-sm btn-outline-secondary ms-2"
+            <span class="eyebrow">AUDIT LOG</span>
+            <h1>操作日志</h1>
+            <p>追溯后台关键操作与失败原因，便于审计与问题定位。</p>
+        </div>
+        <div class="heading-actions">
+            <span class="text-muted">👤 <c:out value="${sessionScope.LOGIN_USER.realName}"/></span>
+            <a class="btn-app secondary"
                href="${pageContext.request.contextPath}/page/admin/user">账号管理</a>
-            <a class="btn btn-sm btn-outline-secondary ms-2"
-               href="${pageContext.request.contextPath}/index.jsp">首页</a>
+            <a class="btn-app secondary" href="${pageContext.request.contextPath}/index.jsp">首页</a>
         </div>
     </div>
 
-    <div class="panel">
-        <div class="toolbar">
-            <input id="operation" class="form-control" style="width:240px;" placeholder="操作名（如 delete）"/>
-            <select id="result" class="form-select" style="width:140px;">
-                <option value="">全部结果</option>
-                <option value="SUCCESS">成功</option>
-                <option value="FAIL">失败</option>
-            </select>
-            <button class="btn btn-success btn-sm" onclick="PAGE=1;loadList()">查询</button>
-            <button class="btn btn-outline-secondary btn-sm" onclick="resetFilter()">重置</button>
-        </div>
+    <div class="filter-bar">
+        <input id="operation" class="form-control" style="width:240px;" placeholder="操作名（如 delete）"/>
+        <select id="result" class="form-select" style="width:140px;">
+            <option value="">全部结果</option>
+            <option value="SUCCESS">成功</option>
+            <option value="FAIL">失败</option>
+        </select>
+        <button class="btn-app" onclick="PAGE=1;loadList()">查询</button>
+        <button class="btn-app secondary" onclick="resetFilter()">重置</button>
+    </div>
 
+    <section class="data-panel">
         <table class="table table-sm table-hover align-middle">
             <thead class="table-light">
             <tr>
@@ -54,9 +56,9 @@
             </thead>
             <tbody id="tbody"><tr><td colspan="6" class="text-muted text-center py-4">加载中…</td></tr></tbody>
         </table>
-        <div class="pager text-center" id="pager" style="font-size:13px;"></div>
-    </div>
-</div>
+    </section>
+    <div class="pager text-center" id="pager"></div>
+</main>
 
 <script>
     var ctx = '${pageContext.request.contextPath}';
@@ -93,7 +95,7 @@
             var extra = l.detail || '';
             if (l.failReason) extra += (extra ? ' | ' : '') + l.failReason;
             return '<tr>' +
-                '<td style="font-size:12px;">' + esc(l.createdAt || '-') + '</td>' +
+                '<td style="font-size:12px;">' + Senzhi.dateText(l.createdAt) + '</td>' +
                 '<td>' + (l.operatorId == null ? '匿名' : l.operatorId) + '</td>' +
                 '<td style="font-size:12px;">' + esc(l.operation) + '</td>' +
                 '<td style="font-size:12px;">' + esc(l.targetType || '-') + (l.targetId != null ? '#' + l.targetId : '') + '</td>' +

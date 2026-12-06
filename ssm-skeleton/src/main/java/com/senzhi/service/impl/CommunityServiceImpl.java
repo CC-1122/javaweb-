@@ -95,6 +95,7 @@ public class CommunityServiceImpl implements CommunityService {
     public PageInfo<CommunityPost> listPosts(String category, String status, String keyword, int pageNum, int pageSize) {
         // 游客不传 status 时默认仅查已发布
         String effectiveStatus = (status == null) ? "PUBLISHED" : status;
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         List<CommunityPost> list = postMapper.selectList(null, category, effectiveStatus,
                 keyword == null ? null : keyword.trim());
@@ -103,6 +104,7 @@ public class CommunityServiceImpl implements CommunityService {
 
     @Override
     public PageInfo<CommunityPost> listMyPosts(Integer authorId, String status, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         return new PageInfo<CommunityPost>(postMapper.selectList(authorId, null, status, null));
     }
@@ -227,6 +229,9 @@ public class CommunityServiceImpl implements CommunityService {
         CommunityPost post = postMapper.selectById(postId);
         if (post == null) throw new BusinessException("帖子不存在");
         if (!"PUBLISHED".equals(post.getStatus())) throw new BusinessException("仅已发布内容可以点赞");
+        if (likeMapper.count(postId, userId) > 0) {
+            throw new BusinessException("您已经点过赞了");
+        }
         try {
             CommunityLike like = new CommunityLike();
             like.setPostId(postId);
@@ -244,6 +249,12 @@ public class CommunityServiceImpl implements CommunityService {
         List<CommunityLike> list = likeMapper.selectList(postId, userId);
         if (list.isEmpty()) throw new BusinessException("尚未点赞，无法取消");
         likeMapper.deleteById(list.get(0).getId());
+    }
+
+    @Override
+    public boolean isLiked(Integer postId, Integer userId) {
+        if (postId == null || userId == null) return false;
+        return likeMapper.count(postId, userId) > 0;
     }
 
     // ---- 举报 ----
@@ -283,6 +294,7 @@ public class CommunityServiceImpl implements CommunityService {
 
     @Override
     public PageInfo<CommunityReport> listReports(Integer status, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         return new PageInfo<CommunityReport>(reportMapper.selectList(null, null, null, status));
     }

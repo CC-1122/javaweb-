@@ -132,13 +132,9 @@ public class ExpertServiceImpl implements ExpertService {
                     userRoleMapper.insert(ur);
                 }
             }
-        } else {
-            SysRole expertRole = roleMapper.selectByCode(ROLE_CODE_EXPERT);
-            if (expertRole != null) {
-                List<SysUserRole> existing = userRoleMapper.selectList(p.getUserId(), expertRole.getRoleId());
-                for (SysUserRole role : existing) userRoleMapper.deleteById(role.getId());
-            }
         }
+        // 驳回申请不自动回收 EXPERT 角色：避免误删用户已有的（如管理员直接授予的）专家权限；
+        // 角色回收交由“用户管理-角色分配”显式操作。
         notificationService.send(p.getUserId(),
                 status == 1 ? "您的专家申请已通过，可以进入专家工作台" : "您的专家申请被驳回：" + comment,
                 "EXPERT_PROFILE", profileId);
@@ -157,6 +153,7 @@ public class ExpertServiceImpl implements ExpertService {
 
     @Override
     public List<ExpertProfile> listPendingAudit(int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         return profileMapper.selectList(null, 0, null);
     }
@@ -214,6 +211,7 @@ public class ExpertServiceImpl implements ExpertService {
     @Override
     public List<ExpertQuestion> listQuestions(Integer expertId, String status,
                                                int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         if (status != null && !status.isEmpty()) {
             return questionMapper.selectList(null, expertId, status, null);
@@ -224,6 +222,7 @@ public class ExpertServiceImpl implements ExpertService {
     @Override
     public PageInfo<ExpertQuestion> getQuestionsByExpert(Integer expertId, String status,
                                                          int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         List<ExpertQuestion> list;
         if (status != null && !status.isEmpty()) {
@@ -392,6 +391,7 @@ public class ExpertServiceImpl implements ExpertService {
 
     @Override
     public PageInfo<ExpertQuestion> listPublicQuestions(String status, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         // isPublic=1 只查公开问题
         // 只有已形成答复或已关闭的公开问答进入游客列表。
@@ -402,6 +402,7 @@ public class ExpertServiceImpl implements ExpertService {
 
     @Override
     public PageInfo<ExpertQuestion> listMyQuestions(Integer userId, String status, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         List<ExpertQuestion> list = questionMapper.selectList(userId, null, status, null);
         return new PageInfo<ExpertQuestion>(list);
@@ -409,6 +410,7 @@ public class ExpertServiceImpl implements ExpertService {
 
     @Override
     public PageInfo<ExpertQuestion> listPendingAssignments(int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         return new PageInfo<ExpertQuestion>(questionMapper.selectList(null, null, "PENDING_ASSIGN", null));
     }

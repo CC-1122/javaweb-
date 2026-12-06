@@ -84,6 +84,7 @@ public class TaskServiceImpl implements TaskService {
     @Override
     public PageInfo<FieldTask> list(Integer orgId, Integer executorId, String status,
                                     int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         // 单位过滤下推到 SQL（EXISTS 子查询），保证 total 与实际结果一致
         List<FieldTask> list = taskMapper.selectListByOrg(executorId, status, orgId);
@@ -96,6 +97,7 @@ public class TaskServiceImpl implements TaskService {
         boolean admin = isAdmin(userId);
         boolean manager = hasRole(userId, "ORG_MGR");
         if (!admin && !manager) executorId = userId;
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         List<FieldTask> list = taskMapper.selectAccessibleList(
                 orgId, executorId, status, userId, manager, admin);
@@ -333,6 +335,7 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public PageInfo<FieldTask> listMyTasks(Integer userId, String status, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         List<FieldTask> list = taskMapper.selectList(null, null, userId, status);
         return new PageInfo<>(list);

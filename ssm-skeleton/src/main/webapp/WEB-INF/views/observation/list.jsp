@@ -13,46 +13,52 @@
     <title>我的观察 - ${applicationScope.PLATFORM_NAME}</title>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        .panel { background:#fff; border-radius:10px; padding:20px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:20px; }
-        .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
-        .badge-wait { background:#fff8e1; color:#ef6c00; }
-        .badge-ok { background:#e8f5e9; color:#2e7d32; }
-        .badge-no { background:#ffebee; color:#c62828; }
-        .pager button { margin:0 3px; padding:4px 10px; border:1px solid #ddd; background:#fff; border-radius:4px; }
+        .badge-wait { background:var(--gold-soft); color:#866016; }
+        .badge-ok { background:var(--forest-100); color:var(--forest-800); }
+        .badge-no { background:var(--danger-soft); color:var(--danger); }
+        .pager { padding:14px; }
+        .pager button { margin:0 3px; padding:4px 10px; border:1px solid var(--line); background:#fff; border-radius:4px; }
         .pager button:disabled { color:#bbb; }
-        #detailMask { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:200; }
+        #detailMask { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:2000; }
         #detailBox { background:#fff; width:560px; margin:80px auto; border-radius:10px; padding:22px; }
     </style>
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-<div class="container" style="max-width:1200px;padding:16px;">
-    <div class="d-flex justify-content-between align-items-center">
-        <h4 style="color:#1e3a5f;margin:0;">🔎 我的观察</h4>
+<main id="mainContent" role="main" class="app-main page-shell">
+    <div class="page-heading">
         <div>
-            <span class="text-muted me-3">👤 ${sessionScope.LOGIN_USER.realName}</span>
-            <a class="btn btn-sm btn-outline-secondary" href="${pageContext.request.contextPath}/index.jsp">首页</a>
+            <span class="eyebrow">OBSERVATION LOG</span>
+            <h1>我的观察</h1>
+            <p>按关键词和核实状态检索观察记录，专家与管理员可直接核实或驳回。</p>
+        </div>
+        <div class="heading-actions">
+            <span class="text-muted">👤 <c:out value="${sessionScope.LOGIN_USER.realName}"/></span>
+            <a class="btn-app secondary" href="${pageContext.request.contextPath}/index.jsp">首页</a>
         </div>
     </div>
 
-    <div class="panel">
-        <div class="toolbar">
-            <input id="keyword" class="form-control" style="width:220px;" placeholder="物种 / 暂定名 / 描述"/>
-            <select id="auditStatus" class="form-select" style="width:150px;">
-                <option value="">全部状态</option>
-                <option value="0">待核实</option>
-                <option value="1">已核实</option>
-                <option value="2">已驳回</option>
-            </select>
-            <button class="btn btn-success btn-sm" onclick="PAGE=1;loadList()">查询</button>
-            <a class="btn btn-outline-primary btn-sm ms-auto"
-               href="${pageContext.request.contextPath}/page/task/list">去采集</a>
-        </div>
+    <div class="filter-bar">
+        <input id="keyword" class="form-control" style="width:220px;" placeholder="物种 / 暂定名 / 描述"/>
+        <select id="auditStatus" class="form-select" style="width:150px;">
+            <option value="">全部状态</option>
+            <option value="0">待核实</option>
+            <option value="1">已核实</option>
+            <option value="2">已驳回</option>
+        </select>
+        <button class="btn-app" onclick="PAGE=1;loadList()">查询</button>
+        <span class="text-muted" style="font-size:13px;margin-left:8px;">已选 <span id="selectedCount">0</span> 项</span>
+        <button class="btn btn-outline-danger" id="btnBatchDel" type="button" disabled onclick="batchDelObs()">批量删除</button>
+        <a class="btn-app secondary ms-auto"
+           href="${pageContext.request.contextPath}/page/task/list">去采集</a>
+    </div>
 
+    <div class="data-panel">
+        <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead class="table-light">
             <tr>
+                <th style="width:40px;"><input type="checkbox" id="checkAll" title="全选本页"/></th>
                 <th style="width:60px;">ID</th>
                 <th>物种</th>
                 <th>任务</th>
@@ -63,15 +69,16 @@
                 <th style="width:150px;">操作</th>
             </tr>
             </thead>
-            <tbody id="tbody"><tr><td colspan="8" class="text-muted text-center py-4">加载中…</td></tr></tbody>
+            <tbody id="tbody"><tr><td colspan="9" class="text-muted text-center py-4">加载中…</td></tr></tbody>
         </table>
+        </div>
         <div class="pager text-center" id="pager" style="font-size:13px;"></div>
     </div>
-</div>
+</main>
 
 <div id="detailMask">
     <div id="detailBox">
-        <h5 style="color:#1e3a5f;">观察详情</h5>
+        <h5 style="color:var(--forest-950);">观察详情</h5>
         <div id="detailBody" style="margin:14px 0;font-size:14px;line-height:1.9;"></div>
         <div class="text-end">
             <button class="btn btn-sm btn-outline-secondary" onclick="closeDetail()">关闭</button>
@@ -82,6 +89,7 @@
 <script>
     var ctx = '${pageContext.request.contextPath}';
     var CAN_AUDIT = ${canAudit};
+    var CUR_UID = Number('${sessionScope.LOGIN_USER.userId}');
     var PAGE = 1, PAGESIZE = 10;
 
     function esc(s) {
@@ -112,19 +120,25 @@
     function render(data) {
         var tb = document.getElementById('tbody');
         if (!data.list || !data.list.length) {
-            tb.innerHTML = '<tr><td colspan="8" class="text-muted text-center py-4">暂无观察记录</td></tr>';
+            tb.innerHTML = '<tr><td colspan="9" class="text-muted text-center py-4">暂无观察记录</td></tr>';
             document.getElementById('pager').innerHTML = '';
+            bindChecks();
             return;
         }
         tb.innerHTML = data.list.map(function (o) {
             var name = o.speciesName || (o.tentativeName ? '待鉴定：' + o.tentativeName : '未鉴定');
             var loc = (o.lng != null && o.lat != null) ? (o.lng + ', ' + o.lat) : '-';
+            var canDelete = (o.observerId != null && o.observerId === CUR_UID) && o.auditStatus !== 1;
             var ops = '<button class="btn btn-sm btn-outline-primary" onclick="showDetail(' + o.obsId + ')">详情</button>';
             if (CAN_AUDIT && o.auditStatus !== 1) {
                 ops += ' <button class="btn btn-sm btn-outline-success" onclick="audit(' + o.obsId + ',1)">核实</button>';
                 ops += ' <button class="btn btn-sm btn-outline-danger" onclick="audit(' + o.obsId + ',2)">驳回</button>';
             }
+            if (canDelete) {
+                ops += ' <button class="btn btn-sm btn-outline-danger" onclick="delObs(' + o.obsId + ')">删除</button>';
+            }
             return '<tr>' +
+                '<td><input type="checkbox" class="row-check" value="' + o.obsId + '" ' + (canDelete ? '' : 'disabled') + '/></td>' +
                 '<td>' + o.obsId + '</td>' +
                 '<td>' + esc(name) + '</td>' +
                 '<td>' + esc(o.taskName || '-') + '</td>' +
@@ -135,6 +149,54 @@
                 '<td>' + ops + '</td></tr>';
         }).join('');
         renderPager(data);
+        bindChecks();
+    }
+
+    function rowChecks() {
+        return Array.prototype.slice.call(document.querySelectorAll('#tbody .row-check'));
+    }
+    function selectedIds() {
+        return rowChecks().filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+    }
+    function updateSelected() {
+        var ids = selectedIds(), n = ids.length;
+        document.getElementById('selectedCount').textContent = n;
+        document.getElementById('btnBatchDel').disabled = (n === 0);
+        var all = rowChecks(), ca = document.getElementById('checkAll');
+        if (ca) {
+            ca.checked = all.length > 0 && all.every(function (c) { return c.checked; });
+            ca.indeterminate = n > 0 && n < all.length;
+        }
+    }
+    function bindChecks() {
+        rowChecks().forEach(function (c) { c.onchange = updateSelected; });
+        updateSelected();
+    }
+    function delObs(id) {
+        if (!confirm('确认删除该观察记录？已核实的记录不可删除。')) return;
+        fetch(ctx + '/api/observation/' + id, {
+            method: 'DELETE',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).then(function (r) { return r.json(); }).then(function (d) {
+            alert(d.msg || '操作完成');
+            if (d.code === 0) loadList();
+        }).catch(function () { alert('操作失败'); });
+    }
+    function batchDelObs() {
+        var ids = selectedIds();
+        if (!ids.length) return;
+        if (!confirm('确认删除选中的 ' + ids.length + ' 条观察记录？')) return;
+        Promise.all(ids.map(function (id) {
+            return fetch(ctx + '/api/observation/' + id, {
+                method: 'DELETE',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(function (r) { return r.json(); }).then(function (d) { return d.code === 0; }).catch(function () { return false; });
+        })).then(function (results) {
+            var ok = 0, fail = 0;
+            results.forEach(function (r) { if (r) ok++; else fail++; });
+            alert('已删除 ' + ok + ' 项，失败 ' + fail + ' 项');
+            loadList();
+        });
     }
 
     function renderPager(data) {
@@ -172,6 +234,13 @@
             body: 'status=' + status
         }).then(d => { alert(d.msg || '操作完成'); if (d.code === 0) loadList(); });
     }
+
+    var ca = document.getElementById('checkAll');
+    if (ca) ca.addEventListener('change', function () {
+        var on = this.checked;
+        rowChecks().forEach(function (c) { if (!c.disabled) c.checked = on; });
+        updateSelected();
+    });
 
     loadList();
 </script>

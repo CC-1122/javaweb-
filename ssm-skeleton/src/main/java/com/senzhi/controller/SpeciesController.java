@@ -112,8 +112,8 @@ public class SpeciesController extends BaseController {
     }
 
     @GetMapping("/favorite/my")
-    public Result<List<BizFavorite>> myFavorites(HttpServletRequest req) {
+    public Result<List<java.util.Map<String, Object>>> myFavorites(HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
-        return Result.ok(favoriteMapper.selectByUserId(user.getUserId()));
+        return Result.ok(favoriteMapper.selectDetailByUserId(user.getUserId()));
     }
 }

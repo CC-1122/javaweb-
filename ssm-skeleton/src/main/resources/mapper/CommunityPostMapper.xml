@@ -15,23 +15,41 @@
         <result column="published_at" property="publishedAt"/>
         <result column="created_at"   property="createdAt"/>
         <result column="updated_at"   property="updatedAt"/>
+        <!-- 展示扩展字段：JOIN sys_user + 子查询计算，非 community_post 表列 -->
+        <result column="author_name"   property="authorName"/>
+        <result column="view_count"    property="viewCount"/>
+        <result column="like_count"    property="likeCount"/>
+        <result column="comment_count" property="commentCount"/>
     </resultMap>
 
     <select id="selectList" resultMap="BaseMap">
-        SELECT * FROM community_post
+        SELECT cp.*,
+               COALESCE(NULLIF(u.real_name, ''), u.username) AS author_name,
+               0 AS view_count,
+               (SELECT COUNT(*) FROM community_like l WHERE l.post_id = cp.post_id) AS like_count,
+               (SELECT COUNT(*) FROM community_comment c WHERE c.post_id = cp.post_id AND c.status = 1) AS comment_count
+        FROM community_post cp
+        LEFT JOIN sys_user u ON u.user_id = cp.author_id
         <where>
-            <if test="authorId != null">AND author_id = #{authorId}</if>
-            <if test="category != null and category != ''">AND category = #{category}</if>
-            <if test="status != null and status != ''">AND status = #{status}</if>
+            <if test="authorId != null">AND cp.author_id = #{authorId}</if>
+            <if test="category != null and category != ''">AND cp.category = #{category}</if>
+            <if test="status != null and status != ''">AND cp.status = #{status}</if>
             <if test="title != null and title != ''">
-                AND (title LIKE CONCAT('%', #{title}, '%') OR content LIKE CONCAT('%', #{title}, '%'))
+                AND (cp.title LIKE CONCAT('%', #{title}, '%') OR cp.content LIKE CONCAT('%', #{title}, '%'))
             </if>
         </where>
-        ORDER BY post_id DESC
+        ORDER BY cp.post_id DESC
     </select>
 
     <select id="selectById" resultMap="BaseMap">
-        SELECT * FROM community_post WHERE post_id = #{postId}
+        SELECT cp.*,
+               COALESCE(NULLIF(u.real_name, ''), u.username) AS author_name,
+               0 AS view_count,
+               (SELECT COUNT(*) FROM community_like l WHERE l.post_id = cp.post_id) AS like_count,
+               (SELECT COUNT(*) FROM community_comment c WHERE c.post_id = cp.post_id AND c.status = 1) AS comment_count
+        FROM community_post cp
+        LEFT JOIN sys_user u ON u.user_id = cp.author_id
+        WHERE cp.post_id = #{postId}
     </select>
 
     <insert id="insert" parameterType="com.senzhi.entity.CommunityPost"
@@ -73,8 +91,15 @@
 
     <!-- 查询已发布的帖子 -->
     <select id="selectPublished" resultMap="BaseMap">
-        SELECT * FROM community_post WHERE status = 'PUBLISHED'
-        ORDER BY published_at DESC, post_id DESC
+        SELECT cp.*,
+               COALESCE(NULLIF(u.real_name, ''), u.username) AS author_name,
+               0 AS view_count,
+               (SELECT COUNT(*) FROM community_like l WHERE l.post_id = cp.post_id) AS like_count,
+               (SELECT COUNT(*) FROM community_comment c WHERE c.post_id = cp.post_id AND c.status = 1) AS comment_count
+        FROM community_post cp
+        LEFT JOIN sys_user u ON u.user_id = cp.author_id
+        WHERE cp.status = 'PUBLISHED'
+        ORDER BY cp.published_at DESC, cp.post_id DESC
     </select>
 
 </mapper>

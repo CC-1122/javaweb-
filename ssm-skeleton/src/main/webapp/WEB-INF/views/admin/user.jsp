@@ -1,4 +1,5 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -6,46 +7,49 @@
     <title>账号管理 - ${applicationScope.PLATFORM_NAME}</title>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        .panel { background:#fff; border-radius:10px; padding:20px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:20px; }
-        .toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
-        .toolbar input, .toolbar select { height:34px; font-size:13px; }
-        .badge-on { background:#e8f5e9; color:#2e7d32; }
-        .badge-off { background:#ffebee; color:#c62828; }
+        .badge-on { background:var(--forest-100); color:var(--forest-700); }
+        .badge-off { background:var(--danger-soft); color:var(--danger); }
         .role-tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:10px;
-                    background:#e3f2fd; color:#1565c0; margin:2px 4px 2px 0; }
-        .pager button { margin:0 3px; padding:4px 10px; border:1px solid #ddd; background:#fff; border-radius:4px; }
-        .pager button:disabled { color:#bbb; }
+                    background:var(--info-soft); color:var(--info); margin:2px 4px 2px 0; }
+        .pager { margin-top:14px; font-size:13px; }
+        .pager button { margin:0 3px; padding:4px 10px; border:1px solid var(--line); background:var(--paper); border-radius:4px; }
+        .pager button:disabled { color:#a6afa9; }
     </style>
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-<div class="container" style="max-width:1200px;padding:16px;">
-    <div class="d-flex justify-content-between align-items-center">
-        <h4 style="color:#1e3a5f;margin:0;">👥 账号管理</h4>
+<main id="mainContent" role="main" class="app-main page-shell">
+    <div class="page-heading">
         <div>
-            <span class="text-muted me-3">👤 ${sessionScope.LOGIN_USER.realName}</span>
-            <a class="btn btn-sm btn-outline-secondary"
-               href="${pageContext.request.contextPath}/index.jsp">首页</a>
+            <span class="eyebrow">ACCOUNT MANAGEMENT</span>
+            <h1>账号管理</h1>
+            <p>维护后台账号状态、角色分配与密码重置，变更即时生效。</p>
+        </div>
+        <div class="heading-actions">
+            <span class="text-muted">👤 <c:out value="${sessionScope.LOGIN_USER.realName}"/></span>
+            <a class="btn-app secondary" href="${pageContext.request.contextPath}/index.jsp">首页</a>
         </div>
     </div>
 
-    <div class="panel">
-        <div class="toolbar">
-            <input type="text" id="keyword" class="form-control" style="width:220px;"
-                   placeholder="账号 / 姓名"/>
-            <select id="status" class="form-select" style="width:140px;">
-                <option value="">全部状态</option>
-                <option value="1">启用</option>
-                <option value="0">禁用</option>
-            </select>
-            <button class="btn btn-success btn-sm" onclick="PAGE=1;loadList()">查询</button>
-            <button class="btn btn-outline-secondary btn-sm" onclick="resetFilter()">重置</button>
-        </div>
+    <div class="filter-bar">
+        <input type="text" id="keyword" class="form-control" style="width:220px;"
+               placeholder="账号 / 姓名"/>
+        <select id="status" class="form-select" style="width:140px;">
+            <option value="">全部状态</option>
+            <option value="1">启用</option>
+            <option value="0">禁用</option>
+        </select>
+        <button class="btn-app" onclick="PAGE=1;loadList()">查询</button>
+        <button class="btn-app secondary" onclick="resetFilter()">重置</button>
+        <span class="ms-auto text-muted" style="font-size:13px;">已选 <span id="selectedCount">0</span> 项</span>
+        <button class="btn btn-outline-danger" id="btnBatchDisable" type="button" disabled onclick="batchDisable()">批量禁用</button>
+    </div>
 
+    <section class="data-panel">
         <table class="table table-hover align-middle">
             <thead class="table-light">
             <tr>
+                <th style="width:40px;"><input type="checkbox" id="checkAll" title="全选本页"/></th>
                 <th style="width:60px;">ID</th>
                 <th style="width:150px;">账号</th>
                 <th style="width:120px;">姓名</th>
@@ -55,16 +59,16 @@
                 <th style="width:260px;">操作</th>
             </tr>
             </thead>
-            <tbody id="tbody"><tr><td colspan="7" class="text-muted text-center py-4">加载中…</td></tr></tbody>
+            <tbody id="tbody"><tr><td colspan="8" class="text-muted text-center py-4">加载中…</td></tr></tbody>
         </table>
-        <div class="pager text-center" id="pager" style="font-size:13px;"></div>
-    </div>
-</div>
+    </section>
+    <div class="pager text-center" id="pager"></div>
+</main>
 
 <!-- 角色分配弹窗 -->
-<div id="roleMask" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;">
+<div id="roleMask" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:2000;">
     <div style="background:#fff;width:420px;margin:120px auto;border-radius:10px;padding:20px;">
-        <h5 style="color:#1e3a5f;">分配角色 <small id="roleUser" class="text-muted"></small></h5>
+        <h5 style="color:var(--forest-950);">分配角色 <small id="roleUser" class="text-muted"></small></h5>
         <div id="roleBox" style="margin:14px 0;"></div>
         <div class="text-end">
             <button class="btn btn-sm btn-outline-secondary" onclick="closeRole()">取消</button>
@@ -83,6 +87,10 @@
         return String(s == null ? '' : s)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;')
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    // 内联事件处理器中 JS 字符串字面量专用：在 esc 基础上额外转义反斜杠与单引号，防止破出字符串
+    function jsStr(s) {
+        return esc(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
 
     function api(url, opts) {
@@ -110,13 +118,15 @@
     function render(data) {
         var tb = document.getElementById('tbody');
         if (!data.list || !data.list.length) {
-            tb.innerHTML = '<tr><td colspan="7" class="text-muted text-center py-4">暂无用户</td></tr>';
+            tb.innerHTML = '<tr><td colspan="8" class="text-muted text-center py-4">暂无用户</td></tr>';
             document.getElementById('pager').innerHTML = '';
+            bindChecks();
             return;
         }
         tb.innerHTML = data.list.map(function (u) {
             var on = u.status === 1;
             return '<tr>' +
+                '<td><input type="checkbox" class="row-check" value="' + u.userId + '"/></td>' +
                 '<td>' + u.userId + '</td>' +
                 '<td>' + esc(u.username) + '</td>' +
                 '<td>' + esc(u.realName) + '</td>' +
@@ -128,12 +138,53 @@
                     '<button class="btn btn-sm ' + (on ? 'btn-outline-danger' : 'btn-outline-success') + '" ' +
                         'onclick="toggleStatus(' + u.userId + ',' + (on ? 0 : 1) + ')">'
                         + (on ? '禁用' : '启用') + '</button> ' +
-                    '<button class="btn btn-sm btn-outline-primary" onclick="openRole(' + u.userId + ',\'' + esc(u.username) + '\')">角色</button> ' +
+                    '<button class="btn btn-sm btn-outline-primary" onclick="openRole(' + u.userId + ',\'' + jsStr(u.username) + '\')">角色</button> ' +
                     '<button class="btn btn-sm btn-outline-secondary" onclick="resetPwd(' + u.userId + ')">重置密码</button>' +
                 '</td></tr>';
         }).join('');
         renderPager(data);
         data.list.forEach(function (u) { loadUserRoles(u.userId); });
+        bindChecks();
+    }
+
+    function rowChecks() {
+        return Array.prototype.slice.call(document.querySelectorAll('#tbody .row-check'));
+    }
+    function selectedIds() {
+        return rowChecks().filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+    }
+    function updateSelected() {
+        var ids = selectedIds(), n = ids.length;
+        document.getElementById('selectedCount').textContent = n;
+        document.getElementById('btnBatchDisable').disabled = (n === 0);
+        var all = rowChecks(), ca = document.getElementById('checkAll');
+        if (ca) {
+            ca.checked = all.length > 0 && all.every(function (c) { return c.checked; });
+            ca.indeterminate = n > 0 && n < all.length;
+        }
+    }
+    function bindChecks() {
+        rowChecks().forEach(function (c) {
+            c.onchange = updateSelected;
+        });
+        updateSelected();
+    }
+    function batchDisable() {
+        var ids = selectedIds();
+        if (!ids.length) return;
+        if (!confirm('确认禁用选中的 ' + ids.length + ' 个账号？')) return;
+        Promise.all(ids.map(function (id) {
+            return api('/api/admin/user/' + id + '/status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+                body: 'status=0'
+            }).then(function (d) { return d.code === 0; }).catch(function () { return false; });
+        })).then(function (results) {
+            var ok = 0, fail = 0;
+            results.forEach(function (r) { if (r) ok++; else fail++; });
+            alert('已禁用 ' + ok + ' 项，失败 ' + fail + ' 项');
+            loadList();
+        });
     }
 
     function loadUserRoles(userId) {
@@ -225,6 +276,13 @@
         PAGE = 1;
         loadList();
     }
+
+    var ca = document.getElementById('checkAll');
+    if (ca) ca.addEventListener('change', function () {
+        var on = this.checked;
+        rowChecks().forEach(function (c) { if (!c.disabled) c.checked = on; });
+        updateSelected();
+    });
 
     loadRoles().then(loadList);
 </script>
