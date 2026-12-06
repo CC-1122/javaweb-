@@ -202,7 +202,9 @@
         <artifactId>maven-compiler-plugin</artifactId>
         <version>3.11.0</version>
         <configuration>
-          <release>8</release>
+          <!-- JDK 8 的 javac 不支持 release 参数（JDK 9+ 才有），本地改回 source/target -->
+          <source>8</source>
+          <target>8</target>
           <encoding>UTF-8</encoding>
         </configuration>
       </plugin>
