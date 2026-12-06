@@ -7,6 +7,7 @@ import com.senzhi.entity.SysUser;
 import com.senzhi.entity.SysUserRole;
 import com.senzhi.service.SysUserRoleService;
 import com.senzhi.mapper.BizFileMapper;
+import com.senzhi.mapper.CommunityPostMapper;
 import com.senzhi.entity.BizFile;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.method.HandlerMethod;
@@ -27,6 +28,9 @@ public class AuthInterceptor implements HandlerInterceptor {
 
     @Autowired(required = false)
     private BizFileMapper fileMapper;
+
+    @Autowired(required = false)
+    private CommunityPostMapper communityPostMapper;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
@@ -79,7 +83,10 @@ public class AuthInterceptor implements HandlerInterceptor {
             try {
                 Integer id = Integer.valueOf(path.split("/")[3]);
                 BizFile file = fileMapper.selectById(id);
-                return file != null && file.getStoredPath() != null && file.getStoredPath().startsWith("classpath:");
+                if (file != null && file.getStoredPath() != null && file.getStoredPath().startsWith("classpath:")) {
+                    return true;
+                }
+                return communityPostMapper != null && communityPostMapper.countPublishedByImage(id) > 0;
             } catch (Exception e) {
                 return false;
             }
