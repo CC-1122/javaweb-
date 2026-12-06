@@ -2,6 +2,7 @@ package com.senzhi.service.impl;
 
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
+import com.senzhi.common.result.BatchResult;
 import com.senzhi.common.result.BusinessException;
 import com.senzhi.entity.AnswerReference;
 import com.senzhi.entity.BizSpecies;
@@ -107,14 +108,14 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     public List<ChatSession> listByUser(Integer userId) {
-        return sessionMapper.selectList(userId);
+        return sessionMapper.selectList(userId, null);
     }
 
     @Override
-    public PageInfo<ChatSession> listSessionsByUser(Integer userId, int pageNum, int pageSize) {
+    public PageInfo<ChatSession> listSessionsByUser(Integer userId, String keyword, int pageNum, int pageSize) {
         if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
-        return new PageInfo<ChatSession>(sessionMapper.selectList(userId));
+        return new PageInfo<ChatSession>(sessionMapper.selectList(userId, keyword));
     }
 
     @Override
@@ -308,5 +309,21 @@ public class ChatServiceImpl implements ChatService {
             throw new BusinessException(403, "无权删除他人会话");
         }
         deleteSession(sessionId);
+    }
+
+    @Override
+    @Transactional
+    public BatchResult deleteSessions(Integer userId, List<Integer> sessionIds) {
+        BatchResult result = new BatchResult();
+        if (sessionIds == null || sessionIds.isEmpty()) return result;
+        for (Integer sessionId : sessionIds) {
+            try {
+                deleteSession(sessionId, userId);
+                result.success();
+            } catch (BusinessException e) {
+                result.fail(sessionId, e.getMessage());
+            }
+        }
+        return result;
     }
 }

@@ -15,6 +15,9 @@
         SELECT * FROM chat_session
         <where>
             <if test="userId != null">AND user_id = #{userId}</if>
+            <if test="keyword != null and keyword != ''">
+                AND title LIKE CONCAT('%', #{keyword}, '%')
+            </if>
         </where>
         ORDER BY updated_at DESC, session_id DESC
     </select>

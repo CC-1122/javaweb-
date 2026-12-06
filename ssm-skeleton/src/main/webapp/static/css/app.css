@@ -1059,3 +1059,44 @@ body.sz-modal-open { overflow: hidden; }
     ::view-transition-old(root), ::view-transition-new(root),
     ::view-transition-old(app-main), ::view-transition-new(app-main) { animation: none !important; }
 }
+
+/* ===== 4 号模块移动端适配（390px / 360px）===== */
+@media (max-width: 700px) {
+  /* 宽表转卡片：专家工作台等问题列表 */
+  .mobile-cards { display: block; border-collapse: separate; }
+  .mobile-cards > thead { display: none; }
+  .mobile-cards > tbody { display: block; }
+  .mobile-cards > tbody > tr {
+    display: block; margin: 0 0 10px; padding: 10px 12px;
+    border: 1px solid var(--line, rgba(0,0,0,.08)); border-radius: 14px; background: #fff;
+  }
+  .mobile-cards > tbody > tr > td {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 3px 0; border: 0; white-space: normal; word-break: break-word;
+  }
+  .mobile-cards > tbody > tr > td::before {
+    content: attr(data-label); flex: 0 0 66px; color: #6b7c72; font-size: 12px; line-height: 1.7;
+  }
+  .mobile-cards > tbody > tr > td:not([data-label])::before { content: none; }
+  .mobile-cards > tbody > tr > td .btn { white-space: nowrap; }
+
+  /* 问答页：让输入框落在首屏、不被底部导航遮住 */
+  .page-chat { padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+  .page-chat .chat-layout { height: calc(100vh - 250px); min-height: 360px; }
+  .page-chat .chat-header h1 { font-size: 18px; }
+  .page-chat .chat-sidebar-filter, .page-chat .chat-sidebar-tools { flex-wrap: wrap; }
+}
+
+/* 问答页在窄屏下撑满一屏，输入框不必滚动即可见 */
+@media (max-width: 700px) {
+  .page-chat {
+    display: flex; flex-direction: column;
+    height: calc(100dvh - 62px - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 62px - env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+  }
+  .page-chat .page-heading { flex: 0 0 auto; margin-bottom: 10px; }
+  .page-chat .chat-layout { flex: 1 1 auto; height: auto; min-height: 0; }
+  .page-chat .chat-main { min-height: 0; }
+  .page-chat .chat-messages { min-height: 0; overflow-y: auto; }
+}
