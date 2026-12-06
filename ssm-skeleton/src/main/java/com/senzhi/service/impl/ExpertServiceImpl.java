@@ -214,22 +214,18 @@ public class ExpertServiceImpl implements ExpertService {
         if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         if (status != null && !status.isEmpty()) {
-            return questionMapper.selectList(null, expertId, status, null);
+            return questionMapper.selectList(null, expertId, status, null, null);
         }
-        return questionMapper.selectList(null, expertId, null, null);
+        return questionMapper.selectList(null, expertId, null, null, null);
     }
 
     @Override
     public PageInfo<ExpertQuestion> getQuestionsByExpert(Integer expertId, String status,
+                                                         String keyword,
                                                          int pageNum, int pageSize) {
         if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
-        List<ExpertQuestion> list;
-        if (status != null && !status.isEmpty()) {
-            list = questionMapper.selectList(null, expertId, status, null);
-        } else {
-            list = questionMapper.selectList(null, expertId, null, null);
-        }
+        List<ExpertQuestion> list = questionMapper.selectList(null, expertId, status, null, keyword);
         return new PageInfo<>(list);
     }
 
@@ -390,21 +386,22 @@ public class ExpertServiceImpl implements ExpertService {
     // ============== 公开问题 API ==============
 
     @Override
-    public PageInfo<ExpertQuestion> listPublicQuestions(String status, int pageNum, int pageSize) {
+    public PageInfo<ExpertQuestion> listPublicQuestions(String status, String keyword, int pageNum, int pageSize) {
         if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         // isPublic=1 只查公开问题
         // 只有已形成答复或已关闭的公开问答进入游客列表。
         if (!Q_ANSWERED.equals(status) && !Q_CLOSED.equals(status)) status = Q_ANSWERED;
-        List<ExpertQuestion> list = questionMapper.selectList(null, null, status, 1);
+        List<ExpertQuestion> list = questionMapper.selectList(null, null, status, 1, keyword);
         return new PageInfo<>(list);
     }
 
     @Override
-    public PageInfo<ExpertQuestion> listMyQuestions(Integer userId, String status, int pageNum, int pageSize) {
+    public PageInfo<ExpertQuestion> listMyQuestions(Integer userId, String status, String keyword,
+                                                    int pageNum, int pageSize) {
         if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
-        List<ExpertQuestion> list = questionMapper.selectList(userId, null, status, null);
+        List<ExpertQuestion> list = questionMapper.selectList(userId, null, status, null, keyword);
         return new PageInfo<ExpertQuestion>(list);
     }
 
@@ -412,7 +409,7 @@ public class ExpertServiceImpl implements ExpertService {
     public PageInfo<ExpertQuestion> listPendingAssignments(int pageNum, int pageSize) {
         if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
-        return new PageInfo<ExpertQuestion>(questionMapper.selectList(null, null, "PENDING_ASSIGN", null));
+        return new PageInfo<ExpertQuestion>(questionMapper.selectList(null, null, "PENDING_ASSIGN", null, null));
     }
 
     @Override
