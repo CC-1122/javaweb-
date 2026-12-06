@@ -31,6 +31,12 @@ public interface AreaService {
     /** 创建作业区分区（Controller 已设置 areaId） */
     FieldSubArea addSubArea(FieldSubArea subArea, Integer userId);
 
+    /** 修改分区边界或名称，版本号自动递增 */
+    void updateSubArea(FieldSubArea subArea, Integer userId);
+
+    /** 停用分区，保留历史记录 */
+    void deactivateSubArea(Integer subAreaId, Integer userId);
+
     /** 查询作业区下的分区列表 */
     List<FieldSubArea> listSubAreas(Integer areaId);
 }
