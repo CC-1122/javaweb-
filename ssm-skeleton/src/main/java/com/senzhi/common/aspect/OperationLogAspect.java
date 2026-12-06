@@ -51,7 +51,10 @@ public class OperationLogAspect {
                 req = attr.getRequest();
                 user = SessionUtil.getUser(req);
             }
-        } catch (Exception ignore) { }
+        } catch (Exception e) {
+            // 读取请求上下文失败时按匿名记录，不影响业务主流程
+            log.debug("操作日志读取请求上下文失败，按匿名记录: {}", e.getMessage());
+        }
 
         String status = "SUCCESS";
         String errMsg = null;

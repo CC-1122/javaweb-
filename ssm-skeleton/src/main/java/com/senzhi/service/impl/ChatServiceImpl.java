@@ -164,7 +164,7 @@ public class ChatServiceImpl implements ChatService {
     @Transactional
     public ChatMessage sendMessage(Integer sessionId, Integer userId, String content) {
         ChatSession session = getSession(sessionId);
-        if (!session.getUserId().equals(userId)) {
+        if ((session.getUserId() == null || !session.getUserId().equals(userId))) {
             throw new BusinessException(403, "无权向他人会话发送消息");
         }
         return sendMessage(sessionId, content, "AUTO");
@@ -201,7 +201,7 @@ public class ChatServiceImpl implements ChatService {
     @Transactional
     public void deleteSession(Integer sessionId, Integer userId) {
         ChatSession session = getSession(sessionId);
-        if (!session.getUserId().equals(userId)) {
+        if ((session.getUserId() == null || !session.getUserId().equals(userId))) {
             throw new BusinessException(403, "无权删除他人会话");
         }
         deleteSession(sessionId);
