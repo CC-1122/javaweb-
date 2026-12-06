@@ -16,4 +16,7 @@ public interface IdentifyResultMapper {
     int update(IdentifyResult entity);
     int deleteById(@Param("resultId") Integer resultId);
     int count(@Param("taskId") Integer taskId);
+
+    /** 删除某任务下的全部识别结果（失败时清理半截数据） */
+    int deleteByTaskId(@Param("taskId") Integer taskId);
 }

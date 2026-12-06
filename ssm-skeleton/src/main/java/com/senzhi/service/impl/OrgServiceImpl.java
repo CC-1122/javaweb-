@@ -50,6 +50,7 @@ public class OrgServiceImpl implements OrgService {
 
     @Override
     public PageInfo<OrgOrganization> listOrgs(String keyword, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         // keyword 作为 name 模糊查询参数
         List<OrgOrganization> list = orgMapper.selectList(keyword, 1);
@@ -58,6 +59,7 @@ public class OrgServiceImpl implements OrgService {
 
     @Override
     public PageInfo<OrgOrganization> listOrgsForUser(String keyword, int pageNum, int pageSize, Integer userId) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         List<OrgOrganization> list = orgMapper.selectAccessible(keyword, userId, isAdmin(userId));
         return new PageInfo<OrgOrganization>(list);
@@ -147,6 +149,7 @@ public class OrgServiceImpl implements OrgService {
 
     @Override
     public PageInfo<FieldProject> listProjects(Integer orgId, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         List<FieldProject> list = projectMapper.selectList(orgId, null, null, 1);
         return new PageInfo<>(list);
@@ -154,6 +157,7 @@ public class OrgServiceImpl implements OrgService {
 
     @Override
     public PageInfo<FieldProject> listProjectsForUser(Integer orgId, int pageNum, int pageSize, Integer userId) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         List<FieldProject> list = projectMapper.selectAccessible(orgId, userId, isAdmin(userId));
         return new PageInfo<FieldProject>(list);

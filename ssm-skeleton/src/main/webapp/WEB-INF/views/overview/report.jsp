@@ -1,7 +1,10 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="areaQs" value=""/>
-<c:if test="${not empty param.areaId}"><c:set var="areaQs" value="?workAreaId=${param.areaId}"/></c:if>
+<c:if test="${not empty param.areaId}">
+    <c:catch var="_parseErr"><c:set var="_aid" value="${param.areaId + 0}"/></c:catch>
+    <c:if test="${empty _parseErr and _aid > 0}"><c:set var="areaQs" value="?workAreaId=${_aid}"/></c:if>
+</c:if>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>

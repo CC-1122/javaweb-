@@ -110,6 +110,8 @@ var TYPE_ICON = {
     EXPERT: '👨‍🔬'
 };
 
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
 function showToast(msg, isError) {
     var t = document.getElementById('toast');
     t.textContent = msg;
@@ -149,18 +151,19 @@ function renderNotices(data) {
     var html = '';
     list.forEach(function(n){
         if (!n.isRead) unreadTotal++;
-        var typeIcon = TYPE_ICON[n.type] || '📌';
-        html += '<div class="notice-item' + (n.isRead ? '' : ' unread') + '" data-id="' + n.noticeId + '" onclick="markOneRead(' + n.noticeId + ')">' +
-            '<div class="notice-icon ' + (n.type || 'SYSTEM') + '">' + typeIcon + '</div>' +
+        var nt = n.type || 'SYSTEM';
+        var typeIcon = TYPE_ICON[nt] || '📌';
+        html += '<div class="notice-item' + (n.isRead ? '' : ' unread') + '" data-id="' + esc(n.noticeId) + '" onclick="markOneRead(' + esc(n.noticeId) + ')">' +
+            '<div class="notice-icon ' + esc(nt) + '">' + typeIcon + '</div>' +
             '<div class="notice-body">' +
                 '<div class="notice-top">' +
                     '<div>' +
-                        '<span class="notice-title">' + (n.title || '无标题') + '</span>' +
-                        '<span class="notice-type ' + (n.type || 'SYSTEM') + '">' + (n.type || 'SYSTEM') + '</span>' +
+                        '<span class="notice-title">' + esc(n.title || '无标题') + '</span>' +
+                        '<span class="notice-type ' + esc(nt) + '">' + esc(nt) + '</span>' +
                     '</div>' +
                 '</div>' +
-                '<div class="notice-summary">' + (n.content || '') + '</div>' +
-                '<div class="notice-time">' + Senzhi.dateText(n.createdAt) + '</div>' +
+                '<div class="notice-summary">' + esc(n.content || '') + '</div>' +
+                '<div class="notice-time">' + esc(Senzhi.dateText(n.createdAt)) + '</div>' +
             '</div>' +
             (n.isRead ? '' : '<div class="unread-dot"></div>') +
         '</div>';
@@ -183,7 +186,7 @@ function markOneRead(id) {
 }
 
 function markAllRead() {
-    fetch(ctx + '/api/notification/my/read-all', { method: 'POST' })
+    fetch(ctx + '/api/notification/read-all', { method: 'POST' })
         .then(function(r){ return r.json(); })
         .then(function(d){
             if (d.code === 0) {

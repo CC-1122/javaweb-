@@ -55,6 +55,7 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     public PageInfo<ChatSession> listSessionsByUser(Integer userId, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         return new PageInfo<ChatSession>(sessionMapper.selectList(userId));
     }
@@ -181,6 +182,7 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     public PageInfo<ChatMessage> getMessages(Integer sessionId, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         return new PageInfo<ChatMessage>(listMessages(sessionId));
     }

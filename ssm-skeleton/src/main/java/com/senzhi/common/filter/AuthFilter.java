@@ -152,6 +152,7 @@ public class AuthFilter implements Filter {
     }
 
     private boolean isStatic(String path) {
+        if (path.startsWith("/api/")) return false;
         return path.startsWith("/static/") || path.startsWith("/media/")
             || path.endsWith(".css") || path.endsWith(".js")
             || path.endsWith(".png") || path.endsWith(".jpg") || path.endsWith(".jpeg")

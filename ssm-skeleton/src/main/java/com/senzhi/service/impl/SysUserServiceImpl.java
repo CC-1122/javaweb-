@@ -42,6 +42,7 @@ public class SysUserServiceImpl implements SysUserService {
 
     @Override
     public List<SysUser> list(String username, String realName, Integer status, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         return userMapper.selectList(username, realName, status);
     }

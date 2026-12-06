@@ -204,6 +204,16 @@ public class FileContentController {
         }
         File f = new File(storedPath);
         if (f.isAbsolute() && f.exists()) return f;
-        return new File(uploadPath, storedPath);
+        File resolved = new File(uploadPath, storedPath);
+        try {
+            String base = new File(uploadPath).getCanonicalPath();
+            String candidate = resolved.getCanonicalPath();
+            if (!candidate.equals(base) && !candidate.startsWith(base + File.separator)) {
+                return new File(uploadPath, "__missing__");
+            }
+        } catch (IOException e) {
+            return new File(uploadPath, "__missing__");
+        }
+        return resolved;
     }
 }

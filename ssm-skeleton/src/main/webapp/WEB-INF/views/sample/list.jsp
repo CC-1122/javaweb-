@@ -98,11 +98,11 @@
                         <c:choose>
                             <c:when test="${s.mediaType eq 'IMAGE' and not empty s.fileUrl}">
                                 <img class="thumb"
-                                     src="${pageContext.request.contextPath}${s.fileUrl}" alt="" loading="lazy" decoding="async"/>
+                                     src="${pageContext.request.contextPath}<c:out value="${s.fileUrl}"/>" alt="" loading="lazy" decoding="async"/>
                             </c:when>
                             <c:when test="${s.mediaType eq 'AUDIO' and not empty s.fileUrl}">
                                 <audio controls preload="none" style="height:32px;max-width:110px;"
-                                       src="${pageContext.request.contextPath}${s.fileUrl}"></audio>
+                                       src="${pageContext.request.contextPath}<c:out value="${s.fileUrl}"/>"></audio>
                             </c:when>
                             <c:when test="${s.mediaType eq 'AUDIO'}">🎵</c:when>
                             <c:otherwise>—</c:otherwise>
@@ -114,16 +114,16 @@
                                 <span class="tag tag-wait">待鉴定</span>
                             </c:when>
                             <c:otherwise>
-                                ${s.speciesName}
-                                <span class="text-muted" style="font-size:12px;">${s.latinName}</span>
+                                <c:out value="${s.speciesName}"/>
+                                <span class="text-muted" style="font-size:12px;"><c:out value="${s.latinName}"/></span>
                             </c:otherwise>
                         </c:choose>
                     </td>
                     <td>
-                        <span class="tag ${s.mediaType eq 'IMAGE' ? 'tag-img' : 'tag-audio'}">${s.mediaType}</span>
+                        <span class="tag ${s.mediaType eq 'IMAGE' ? 'tag-img' : 'tag-audio'}"><c:out value="${s.mediaType}"/></span>
                     </td>
-                    <td style="font-size:12px;">${s.collectedAtText}</td>
-                    <td style="font-size:12px;">${s.creatorName}</td>
+                    <td style="font-size:12px;"><c:out value="${s.collectedAtText}"/></td>
+                    <td style="font-size:12px;"><c:out value="${s.creatorName}"/></td>
                     <td>${s.obsCount}</td>
                     <td>
                         <a class="btn btn-sm btn-outline-primary"

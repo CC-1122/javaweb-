@@ -131,7 +131,7 @@ if (!POST_ID) {
     fetch(ctx + '/api/community/post/' + POST_ID)
         .then(r=>r.json())
         .then(d=>{
-            if (d.code === 0) renderPost(d.data);
+            if (d.code === 0) renderPost(d.data.post);
             else document.getElementById('postArea').innerHTML = '<div class="empty">' + (d.msg||'加载失败') + '</div>';
         })
         .catch(()=>{ alert('操作失败'); document.getElementById('postArea').innerHTML = '<div class="empty">网络错误</div>'; });

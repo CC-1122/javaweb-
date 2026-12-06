@@ -45,6 +45,7 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     public PageInfo<SysNotification> listByUser(Integer userId, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         List<SysNotification> list = notifMapper.selectList(userId, null, null);
         return new PageInfo<>(list);
