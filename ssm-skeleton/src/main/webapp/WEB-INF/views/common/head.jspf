@@ -3,7 +3,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" type="image/svg+xml" href="${pageContext.request.contextPath}/static/favicon.svg"/>
 <link rel="stylesheet" href="${pageContext.request.contextPath}/static/vendor/bootstrap/bootstrap.min.css"/>
-<link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/app.css?v=20261206"/>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/app.css?v=20261206r2"/>
 <script>window.APP_CONTEXT = '${pageContext.request.contextPath}';</script>
 <script defer src="${pageContext.request.contextPath}/static/vendor/lucide/lucide.min.js"></script>
-<script defer src="${pageContext.request.contextPath}/static/js/app.js?v=20261210"></script>
+<script defer src="${pageContext.request.contextPath}/static/js/app.js?v=20261206r2"></script>

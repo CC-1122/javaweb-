@@ -102,7 +102,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('fileMeta').hidden = true;
         document.getElementById('submitButton').disabled = true;
         document.getElementById('uploadError').textContent = '';
-        document.getElementById('uploadContent').innerHTML = '<span class="upload-icon"><i data-lucide="upload-cloud"></i></span><h3>点击选择或拖拽文件到这里</h3><p>' + document.getElementById('uploadHint').textContent + '</p>';
+        document.getElementById('uploadContent').innerHTML = '<span class="upload-icon"><i data-lucide="upload-cloud"></i></span><h3>点击选择或拖拽文件到这里</h3><p id="uploadHint">' + document.getElementById('uploadHint').textContent + '</p>';
         document.getElementById('resultBox').innerHTML = '<div class="result-placeholder"><div><i data-lucide="scan-line"></i><p>完成上传后，候选物种和分值将在这里显示</p></div></div>';
         iconRefresh();
     }
