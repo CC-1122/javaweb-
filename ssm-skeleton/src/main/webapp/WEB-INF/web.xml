@@ -19,6 +19,9 @@
   <listener>
     <listener-class>org.springframework.web.context.ContextLoaderListener</listener-class>
   </listener>
+  <listener>
+    <listener-class>com.senzhi.common.web.PlatformContextListener</listener-class>
+  </listener>
 
   <!-- ============ 2. Spring MVC 前端控制器 ============ -->
   <servlet>
@@ -39,6 +42,15 @@
     <url-pattern>/</url-pattern>
   </servlet-mapping>
 
+  <servlet>
+    <servlet-name>jdbcObservationServlet</servlet-name>
+    <servlet-class>com.senzhi.servlet.JdbcObservationServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>jdbcObservationServlet</servlet-name>
+    <url-pattern>/practice/observation</url-pattern>
+  </servlet-mapping>
+
   <!-- ============ 3. 字符集过滤器（全站 UTF-8） ============ -->
   <filter>
     <filter-name>encodingFilter</filter-name>
@@ -57,6 +69,25 @@
     <url-pattern>/*</url-pattern>
   </filter-mapping>
 
+  <!-- Tomcat 默认只解析 POST 表单；该过滤器补齐 PUT/PATCH/DELETE 的请求参数。 -->
+  <filter>
+    <filter-name>formContentFilter</filter-name>
+    <filter-class>org.springframework.web.filter.FormContentFilter</filter-class>
+  </filter>
+  <filter-mapping>
+    <filter-name>formContentFilter</filter-name>
+    <url-pattern>/*</url-pattern>
+  </filter-mapping>
+
+  <filter>
+    <filter-name>webSecurityFilter</filter-name>
+    <filter-class>com.senzhi.common.filter.WebSecurityFilter</filter-class>
+  </filter>
+  <filter-mapping>
+    <filter-name>webSecurityFilter</filter-name>
+    <url-pattern>/*</url-pattern>
+  </filter-mapping>
+
   <!-- ============ 4. 登录鉴权过滤器（自定义 AuthFilter） ============ -->
   <filter>
     <filter-name>authFilter</filter-name>
@@ -64,8 +95,8 @@
     <init-param>
       <param-name>excludeUrls</param-name>
       <param-value>
-        /page/login,/page/login.jsp,/page/register,/page/error/,
-        /api/auth/login,/api/auth/register,/api/auth/captcha,
+        /page/login,/page/login.jsp,/page/register,/page/forgot,/page/error/,
+        /api/auth/login,/api/auth/register,/api/auth/captcha,/api/auth/forgot-password,
         /css/,/js/,/images/,/fonts/,/static/,/error/
       </param-value>
     </init-param>
@@ -79,6 +110,9 @@
   <session-config>
     <session-timeout>60</session-timeout>
     <tracking-mode>COOKIE</tracking-mode>
+    <cookie-config>
+      <http-only>true</http-only>
+    </cookie-config>
   </session-config>
 
   <!-- 默认欢迎页 -->

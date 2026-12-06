@@ -69,7 +69,11 @@
     <select id="selectChildren" resultMap="BaseMap">
         SELECT * FROM taxon_node
         <where>
-            parent_id = #{parentId}
+            <choose>
+                <when test="parentId != null">parent_id = #{parentId}</when>
+                <otherwise>parent_id IS NULL</otherwise>
+            </choose>
+            <if test="category != null and category != ''">AND category = #{category}</if>
         </where>
         ORDER BY sort_order ASC, taxon_id ASC
     </select>

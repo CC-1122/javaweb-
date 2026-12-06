@@ -39,6 +39,20 @@
         SELECT * FROM field_work_area WHERE area_id = #{areaId} AND deleted_flag = 0
     </select>
 
+    <select id="selectAccessible" resultMap="BaseMap">
+        SELECT a.* FROM field_work_area a
+        <where>
+            a.deleted_flag = 0 AND a.status = 1
+            <if test="orgId != null">AND a.org_id = #{orgId}</if>
+            <if test="name != null and name != ''">AND a.name LIKE CONCAT('%', #{name}, '%')</if>
+            <if test="!admin">
+                AND EXISTS (SELECT 1 FROM org_member m
+                            WHERE m.org_id = a.org_id AND m.user_id = #{userId} AND m.status = 1)
+            </if>
+        </where>
+        ORDER BY a.area_id DESC
+    </select>
+
     <insert id="insert" parameterType="com.senzhi.entity.FieldWorkArea"
             useGeneratedKeys="true" keyProperty="areaId">
         INSERT INTO field_work_area (org_id, name, type, habitat, admin_div, center_lng, center_lat, boundary_type, boundary_json, version_no, status, creator_id)
@@ -65,6 +79,10 @@
 
     <update id="logicDelete">
         UPDATE field_work_area SET deleted_flag = 1 WHERE area_id = #{areaId}
+    </update>
+
+    <update id="deactivate">
+        UPDATE field_work_area SET status = 0, updated_at = NOW() WHERE area_id = #{areaId}
     </update>
 
     <select id="count" resultType="int">

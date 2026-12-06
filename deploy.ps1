@@ -1,48 +1,74 @@
-﻿<# 
-  森知平台 一键部署脚本
-  用法:
-    ./deploy.ps1                  # 拉最新 main → 构建 → 上传 → 重启 → 验证
-    ./deploy.ps1 -Branch feature  # 部署指定分支
-    ./deploy.ps1 -SkipBuild       # 跳过 Maven 构建
-    ./deploy.ps1 -RestartOnly     # 只重启服务器（紧急用）
+﻿<#
+  森知平台 一键自动部署脚本（javaweb- 分支 → 阿里云 47.114.123.218）
 
-  前置条件: Git + JDK8 + Maven3.8+ + SSH免密 root@47.114.123.218
-            第一次使用请跑 ./setup-ssh.ps1
+  用法:
+    .\deploy.ps1                  # 当前分支 → 构建 → 备份 → 上传 → 重启 → 健康检查
+    .\deploy.ps1 -SkipGit         # 不执行 git fetch/checkout/pull
+    .\deploy.ps1 -SkipBuild       # 用已有 war（会校验 war 内上传目录）
+    .\deploy.ps1 -RestartOnly     # 只清理旧目录并重启
+    .\deploy.ps1 -Branch main     # 指定分支
+    .\deploy.ps1 -UploadPath /opt/senzhi/uploads/
+
+  前置条件:
+    1. 已运行 .\setup-ssh.ps1 并让队长把公钥加到服务器（免密 ssh/scp）
+    2. 本机有 Git + JDK 9+ + Maven 3.8+（构建用；运行服务器 JDK 8+ 即可）
+
+  说明:
+    构建前脚本会把 db.properties 的 upload.store.path 临时改成服务器路径，
+    构建结束（无论成功失败）都会还原源码文件，不需要手工改配置。
 #>
 
 param(
-    [string]$Branch = "main",
+    [string]$Branch = "",
+    [switch]$SkipGit,
     [switch]$SkipBuild,
-    [switch]$RestartOnly
+    [switch]$RestartOnly,
+    [string]$UploadPath = "/opt/senzhi/uploads/"
 )
 
 $PROJECT_ROOT = Split-Path -Parent $MyInvocation.MyCommand.Path
-$WAR_NAME = "senzhi-platform.war"
-$LOCAL_WAR = "$PROJECT_ROOT\ssm-skeleton\target\$WAR_NAME"
-$REMOTE_WAR = "/opt/apache-tomcat-9.0.124/webapps/$WAR_NAME"
-$REMOTE_APP = "/opt/apache-tomcat-9.0.124/webapps/senzhi-platform"
-$REMOTE_WORK = "/opt/apache-tomcat-9.0.124/work/Catalina/localhost/senzhi-platform"
-$SERVER = "root@47.114.123.218"
-$URL = "http://47.114.123.218:8080/senzhi-platform"
+$WAR_NAME     = "senzhi-platform.war"
+$LOCAL_WAR    = Join-Path $PROJECT_ROOT "ssm-skeleton\target\$WAR_NAME"
+$DB_PROPS     = Join-Path $PROJECT_ROOT "ssm-skeleton\src\main\resources\db.properties"
+$BUILT_PROPS  = Join-Path $PROJECT_ROOT "ssm-skeleton\target\senzhi-platform\WEB-INF\classes\db.properties"
+
+$TOMCAT       = "/opt/apache-tomcat-9.0.124"
+$REMOTE_WAR   = "$TOMCAT/webapps/$WAR_NAME"
+$REMOTE_APP   = "$TOMCAT/webapps/senzhi-platform"
+$REMOTE_WORK  = "$TOMCAT/work/Catalina/localhost/senzhi-platform"
+$BACKUP_DIR   = "/opt/backup/war"
+$SERVER       = "root@47.114.123.218"
+$URL          = "http://47.114.123.218:8080/senzhi-platform"
 
 function Write-Step { param([string]$T) Write-Host ""; Write-Host "==== $T ====" -ForegroundColor Cyan }
 function Write-OK   { param([string]$M) Write-Host "[OK] $M" -ForegroundColor Green }
 function Write-Fail { param([string]$M) Write-Host "[FAIL] $M" -ForegroundColor Red }
 
-# helper: run external cmd, show output, check exit code
-function Run-Cmd { param([string]$Desc, [string]$Cmd)
+function Run-Cmd {
+    param([string]$Desc, [string]$Cmd)
     Write-Host "  > $Desc" -ForegroundColor DarkGray
     Invoke-Expression $Cmd 2>&1 | Out-Host
     if ($LASTEXITCODE -ne 0) { Write-Fail "$Desc 失败 (exit=$LASTEXITCODE)"; exit 1 }
 }
 
-# ─── RestartOnly ───
+# ─── 0. SSH 免密预检 ───
+Write-Step "检查 SSH 免密"
+$sshResult = ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 $SERVER "echo SSH_OK" 2>&1
+if ($LASTEXITCODE -ne 0 -or (($sshResult -join " ") -notmatch "SSH_OK")) {
+    Write-Fail "无法免密登录 $SERVER"
+    Write-Host "  请先运行 .\setup-ssh.ps1，把公钥交给队长加到服务器后再试" -ForegroundColor Yellow
+    exit 1
+}
+Write-OK "SSH 免密正常"
+
+# ─── 只重启（紧急用）───
 if ($RestartOnly) {
     Write-Step "紧急重启 Tomcat"
+    Run-Cmd "停止 Tomcat" "ssh $SERVER `"systemctl stop senzhi-tomcat`""
     Run-Cmd "清理旧目录" "ssh $SERVER `"rm -rf $REMOTE_APP $REMOTE_WORK`""
-    Run-Cmd "重启 Tomcat" "ssh $SERVER `"systemctl restart senzhi-tomcat`""
-    Write-OK "已发送重启命令，等待 25 秒..."
-    Start-Sleep 25
+    Run-Cmd "重启 Tomcat" "ssh $SERVER `"systemctl start senzhi-tomcat`""
+    Write-OK "已发送重启命令，等待 20 秒..."
+    Start-Sleep 20
     try {
         $code = (Invoke-WebRequest -Uri "$URL/page/login" -UseBasicParsing -TimeoutSec 15).StatusCode
         if ($code -eq 200) { Write-OK "服务已恢复  HTTP $code" }
@@ -51,78 +77,140 @@ if ($RestartOnly) {
     return
 }
 
-# ─── 1. 环境检查 ───
+# ─── 1. 本机工具检查 ───
 Write-Step "前置检查"
+$need = @("ssh", "scp")
+if (-not $SkipGit)   { $need += "git" }
+if (-not $SkipBuild) { $need += @("java", "mvn") }
 $missing = @()
-foreach ($c in "git","java","mvn","ssh","scp") {
+foreach ($c in $need) {
     if (-not (Get-Command $c -ErrorAction SilentlyContinue)) { $missing += $c }
 }
 if ($missing.Count -gt 0) { Write-Fail "缺少: $($missing -join ', ')"; exit 1 }
-Write-OK "Git / JDK / Maven / SSH 都在"
+Write-OK "本机工具齐全: $($need -join ' / ')"
 
-# ─── 2. 拉最新 ───
-Write-Step "拉取 $Branch 分支最新代码"
-Push-Location $PROJECT_ROOT
-git fetch origin 2>&1 | Out-Host
-git checkout $Branch 2>&1 | Out-Host
-git pull origin $Branch 2>&1 | Out-Host
-if ($LASTEXITCODE -ne 0) { Write-Fail "git 拉取失败"; Pop-Location; exit 1 }
-Pop-Location
-Write-OK "代码已是最新"
-
-# ─── 3. Maven 构建 ───
-if (-not $SkipBuild) {
-    Write-Step "Maven 构建 (skipTests)"
-    Push-Location "$PROJECT_ROOT\ssm-skeleton"
-    mvn clean package -DskipTests 2>&1 | Out-Host
-    if ($LASTEXITCODE -ne 0) { Write-Fail "Maven 构建失败"; Pop-Location; exit 1 }
+# ─── 2. 拉取代码（默认当前分支）───
+if (-not $SkipGit) {
+    Write-Step "拉取代码"
+    Push-Location $PROJECT_ROOT
+    if ([string]::IsNullOrWhiteSpace($Branch)) {
+        $current = git rev-parse --abbrev-ref HEAD 2>$null
+        if ($current) { $Branch = ($current | Select-Object -First 1).Trim() }
+    }
+    if ([string]::IsNullOrWhiteSpace($Branch)) {
+        Write-Fail "无法确定当前分支，请在 Git 仓库内运行或用 -Branch 指定"
+        Pop-Location
+        exit 1
+    }
+    Write-Host "  当前分支: $Branch" -ForegroundColor DarkGray
+    git fetch origin 2>&1 | Out-Host
+    git checkout $Branch 2>&1 | Out-Host
+    git pull origin $Branch 2>&1 | Out-Host
+    if ($LASTEXITCODE -ne 0) { Write-Fail "git 拉取失败"; Pop-Location; exit 1 }
     Pop-Location
-    if (-not (Test-Path $LOCAL_WAR)) { Write-Fail "war 没生成: $LOCAL_WAR"; exit 1 }
-    $sizeMB = [math]::Round((Get-Item $LOCAL_WAR).Length / 1MB, 1)
-    Write-OK "构建完成  $WAR_NAME  ($sizeMB MB)"
+    Write-OK "代码已是最新"
 } else {
-    if (-not (Test-Path $LOCAL_WAR)) { Write-Fail "war 不存在，去掉 -SkipBuild 先构建"; exit 1 }
-    Write-OK "跳过构建，使用已有 war"
+    Write-OK "已跳过 git 操作（-SkipGit）"
 }
 
-# ─── 4. 备份旧 war + 上传新 war ───
+# ─── 3. 构建（临时注入服务器上传目录，结束后还原）───
+Write-Step "Maven 构建 (skipTests)"
+$buildError   = $null
+$originalBytes = $null
+
+Push-Location (Join-Path $PROJECT_ROOT "ssm-skeleton")
+try {
+    if (-not $SkipBuild) {
+        if (-not (Test-Path $DB_PROPS)) { throw "找不到 $DB_PROPS" }
+
+        $originalBytes = [System.IO.File]::ReadAllBytes($DB_PROPS)
+        $text = [System.Text.Encoding]::UTF8.GetString($originalBytes)
+        if ($text -notmatch '(?m)^upload\.store\.path=') { throw "db.properties 中没有 upload.store.path 行" }
+        $replacement = '${k}' + $UploadPath
+        $patched = [regex]::Replace($text, '(?m)^(?<k>upload\.store\.path=).*$', $replacement)
+        [System.IO.File]::WriteAllText($DB_PROPS, $patched, [System.Text.UTF8Encoding]::new($false))
+        Write-Host "  > 构建时上传目录: $UploadPath" -ForegroundColor DarkGray
+
+        mvn clean package -DskipTests 2>&1 | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "Maven 构建失败 (exit=$LASTEXITCODE)" }
+        if (-not (Test-Path $LOCAL_WAR)) { throw "war 没生成: $LOCAL_WAR" }
+
+        $sizeMB = [math]::Round((Get-Item $LOCAL_WAR).Length / 1MB, 1)
+        Write-OK "构建完成  $WAR_NAME  ($sizeMB MB)"
+    } else {
+        if (-not (Test-Path $LOCAL_WAR)) { throw "war 不存在，去掉 -SkipBuild 先构建" }
+        Write-OK "跳过构建，使用已有 war"
+    }
+}
+catch {
+    $buildError = $_.Exception.Message
+}
+finally {
+    Pop-Location
+    if ($null -ne $originalBytes) {
+        [System.IO.File]::WriteAllBytes($DB_PROPS, $originalBytes)
+        Write-Host "  > db.properties 已还原" -ForegroundColor DarkGray
+    }
+}
+if ($buildError) { Write-Fail $buildError; exit 1 }
+
+# ─── 4. 校验 war 内的上传目录 ───
+if (-not (Test-Path $BUILT_PROPS)) {
+    Write-Fail "找不到构建产物: $BUILT_PROPS"
+    exit 1
+}
+$builtText = [System.IO.File]::ReadAllText($BUILT_PROPS)
+if (-not $builtText.Contains("upload.store.path=$UploadPath")) {
+    Write-Fail "war 内上传目录不是 $UploadPath（可能是旧 war），请去掉 -SkipBuild 重新构建"
+    exit 1
+}
+Write-OK "war 内上传目录: $UploadPath"
+
+# ─── 5. 备份旧 war + 上传新 war ───
 Write-Step "备份旧 war + 上传新 war"
 $timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
-$backup_cmd = "if [ -f $REMOTE_WAR ]; then cp $REMOTE_WAR /opt/backup/war/${WAR_NAME}-$timestamp; echo '旧 war 已备份'; else echo '无旧 war 需要备份'; fi"
-ssh $SERVER $backup_cmd 2>&1 | Out-Host
+ssh $SERVER "mkdir -p $BACKUP_DIR" 2>&1 | Out-Host
+
+$backupCmd = "if [ -f $REMOTE_WAR ]; then cp $REMOTE_WAR $BACKUP_DIR/${WAR_NAME}-$timestamp; echo '旧 war 已备份'; else echo '无旧 war 需要备份'; fi"
+ssh $SERVER $backupCmd 2>&1 | Out-Host
+
 Write-Host "  > 上传新 war..." -ForegroundColor DarkGray
 scp $LOCAL_WAR "${SERVER}:${REMOTE_WAR}" 2>&1 | Out-Host
-if ($LASTEXITCODE -ne 0) { Write-Fail "上传失败，可能 SSH 免密没配好，跑 ./setup-ssh.ps1"; exit 1 }
+if ($LASTEXITCODE -ne 0) {
+    Write-Fail "上传失败，检查 SSH 免密或网络"
+    exit 1
+}
 Write-OK "上传完成"
 
-# ─── 5. 清理 + 重启 ───
+# ─── 6. 清理旧文件 + 重启 ───
 Write-Step "清理旧文件 + 重启 Tomcat"
-ssh $SERVER "rm -rf $REMOTE_APP $REMOTE_WORK; systemctl restart senzhi-tomcat" 2>&1 | Out-Host
+ssh $SERVER "systemctl stop senzhi-tomcat; sleep 1; rm -rf $REMOTE_APP $REMOTE_WORK; systemctl start senzhi-tomcat" 2>&1 | Out-Host
 if ($LASTEXITCODE -ne 0) { Write-Fail "重启命令发送失败"; exit 1 }
-Write-OK "已发送重启命令，等待 25 秒启动..."
+Write-OK "已发送重启命令，等待启动..."
+Start-Sleep 20
 
-# ─── 6. 健康检查 ───
-Start-Sleep 25
+# ─── 7. 健康检查（最多重试 5 次）───
 Write-Step "健康检查"
-
 $code = 0
-try { $code = (Invoke-WebRequest -Uri "$URL/page/login" -UseBasicParsing -TimeoutSec 15).StatusCode }
-catch {
-    Write-Host "  首次没响应，再等 15 秒..."
-    Start-Sleep 15
-    try { $code = (Invoke-WebRequest -Uri "$URL/page/login" -UseBasicParsing -TimeoutSec 15).StatusCode }
-    catch { Write-Fail "启动超时"; $code = -1 }
+for ($i = 1; $i -le 5; $i++) {
+    try {
+        $code = (Invoke-WebRequest -Uri "$URL/page/login" -UseBasicParsing -TimeoutSec 10).StatusCode
+        if ($code -eq 200) { break }
+    } catch {
+        $code = 0
+    }
+    if ($i -lt 5) { Write-Host "  第 $i 次检查未通过，5 秒后重试..." -ForegroundColor DarkGray; Start-Sleep 5 }
 }
 
 if ($code -eq 200) {
-    Write-OK "部署成功! HTTP $code →  $URL/page/login"
+    Write-OK "部署成功! HTTP $code -> $URL/page/login"
     Write-Host ""
     Write-Host "默认账号:     superadmin / 123456"
-    Write-Host "实时看日志:   ssh $SERVER tail -f /opt/apache-tomcat-9.0.124/logs/localhost.2026-12-01.log"
-    Write-Host "重启服务器:   ssh $SERVER systemctl restart senzhi-tomcat"
+    Write-Host "实时看日志:   ssh $SERVER tail -f $TOMCAT/logs/catalina.out"
+    Write-Host "重启服务:     ssh $SERVER systemctl restart senzhi-tomcat"
     Start-Process "$URL/page/login"
 } else {
-    Write-Fail "启动失败 (HTTP $code)，最近 30 行错误日志："
-    ssh $SERVER "tail -30 /opt/apache-tomcat-9.0.124/logs/localhost.2026-12-01.log"
+    Write-Fail "启动失败 (HTTP $code)，最近 60 行日志："
+    ssh $SERVER "tail -n 60 $TOMCAT/logs/catalina.out 2>/dev/null || journalctl -u senzhi-tomcat -n 80 --no-pager"
     exit 1
 }

@@ -45,6 +45,7 @@
             <if test="title != null">title = #{title},</if>
             <if test="background != null">background = #{background},</if>
             <if test="status != null">status = #{status},</if>
+            <if test="isPublic != null">is_public = #{isPublic},</if>
             <if test="assignedAt != null">assigned_at = #{assignedAt},</if>
             <if test="closedAt != null">closed_at = #{closedAt},</if>
         </set>
@@ -54,6 +55,10 @@
     <delete id="deleteById">
         DELETE FROM expert_question WHERE q_id = #{qId}
     </delete>
+
+    <update id="clearAssignment">
+        UPDATE expert_question SET expert_id = NULL, assigned_at = NULL WHERE q_id = #{qId}
+    </update>
 
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM expert_question

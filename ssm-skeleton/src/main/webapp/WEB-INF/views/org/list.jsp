@@ -1,255 +1,33 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8"/>
-    <title>组织管理</title>
-    <style>
-        * { margin:0; padding:0; box-sizing:border-box; }
-        body { font-family:'Microsoft YaHei',sans-serif; background:#f5f7fa; }
-        header {
-            background:#1e3a5f; color:#fff; padding:14px 28px;
-            display:flex; justify-content:space-between; align-items:center;
-        }
-        header a { color:#fff; text-decoration:none; margin-right:18px; font-size:14px; }
-        .container { padding:24px 30px; }
-        .page-title { font-size:20px; color:#1e3a5f; margin-bottom:18px; font-weight:600; }
-
-        /* 无权访问提示 */
-        .no-perm {
-            background:#fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.06);
-            padding:60px 20px; text-align:center; color:#666;
-        }
-        .no-perm .big-icon { font-size:48px; margin-bottom:16px; }
-        .no-perm h2 { color:#d32f2f; margin-bottom:10px; }
-
-        /* 组织卡片 */
-        .org-list { display:flex; flex-direction:column; gap:12px; }
-        .org-card {
-            background:#fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.06);
-            overflow:hidden; cursor:pointer; transition:box-shadow .2s;
-        }
-        .org-card:hover { box-shadow:0 4px 14px rgba(0,0,0,.12); }
-        .org-header {
-            display:flex; justify-content:space-between; align-items:center;
-            padding:16px 20px;
-        }
-        .org-left { display:flex; align-items:center; gap:14px; flex:1; }
-        .org-icon {
-            width:44px; height:44px; background:#e8f5e9; color:#2e7d32;
-            border-radius:10px; display:flex; align-items:center; justify-content:center;
-            font-size:22px; font-weight:600;
-        }
-        .org-name { font-size:16px; font-weight:600; color:#333; }
-        .org-type {
-            display:inline-block; padding:2px 10px; border-radius:12px;
-            font-size:12px; margin-left:8px;
-        }
-        .org-type.GOV { background:#e3f2fd; color:#1565c0; }
-        .org-type.NGO { background:#fff3e0; color:#ef6c00; }
-        .org-type.ENTERPRISE { background:#f3e5f5; color:#7b1fa2; }
-        .org-type.OTHER { background:#eceff1; color:#546e7a; }
-        .org-meta { color:#666; font-size:13px; margin-top:6px; }
-        .org-meta span { margin-right:16px; }
-        .org-meta .stat { color:#2e7d32; font-weight:600; }
-
-        .status-tag {
-            padding:3px 12px; border-radius:12px; font-size:12px; font-weight:500;
-        }
-        .status-tag.ACTIVE { background:#e8f5e9; color:#2e7d32; }
-        .status-tag.INACTIVE { background:#ffebee; color:#c62828; }
-        .expand-icon { margin-left:12px; color:#999; transition:transform .2s; }
-        .expand-icon.open { transform:rotate(180deg); }
-
-        /* 成员列表 */
-        .members-wrap {
-            border-top:1px solid #eee; background:#fafbfc;
-            padding:0 20px; max-height:0; overflow:hidden;
-            transition:max-height .3s ease;
-        }
-        .members-wrap.open { max-height:400px; padding:14px 20px; overflow-y:auto; }
-        .members-title { font-size:13px; color:#1e3a5f; font-weight:600; margin-bottom:10px; }
-        .member-item {
-            display:flex; align-items:center; gap:10px; padding:8px 0;
-            border-bottom:1px dashed #eee;
-        }
-        .member-item:last-child { border-bottom:none; }
-        .member-avatar {
-            width:34px; height:34px; border-radius:50%;
-            background:#1e3a5f; color:#fff; display:flex; align-items:center;
-            justify-content:center; font-size:14px; font-weight:600;
-        }
-        .member-info { flex:1; }
-        .member-name { font-size:13px; color:#333; }
-        .member-role { font-size:11px; color:#999; }
-
-        .empty { text-align:center; color:#999; padding:60px 20px; }
-        .pager { margin-top:20px; text-align:center; font-size:13px; color:#666; }
-        .pager button { padding:5px 12px; margin:0 3px; border:1px solid #ddd; background:#fff; border-radius:3px; cursor:pointer; }
-        .pager button:disabled { color:#bbb; cursor:not-allowed; }
-        .pager button.active { background:#2e7d32; color:#fff; border-color:#2e7d32; }
-    </style>
-</head>
-<body>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a style="font-weight:700;color:#a5d6a7">🏛 组织管理</a>
-        </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
-
-    <div class="container">
-        <div class="page-title">🏛 组织管理</div>
-        <div id="mainArea"><div class="empty">加载中...</div></div>
-        <div class="pager" id="pager"></div>
-    </div>
-
+<head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>单位与项目 - 森知平台</title></head>
+<body><%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<main id="mainContent" class="app-main page-shell"><div class="page-heading"><div><span class="eyebrow">ORGANIZATION COLLABORATION</span><h1>单位与调查项目</h1><p>单位、成员和项目均按真实成员关系隔离；移除成员采用停用，保留历史关系。</p></div><div class="heading-actions"><c:if test="${_szAdmin}"><button class="btn-app secondary" id="newOrgButton" type="button"><i data-lucide="building-2"></i>新建单位</button></c:if><c:if test="${_szOrgManager or _szAdmin}"><button class="btn-app" id="newProjectButton" type="button"><i data-lucide="folder-plus"></i>新建项目</button></c:if></div></div>
+<div class="filter-bar"><input id="keyword" class="form-control" style="width:230px" placeholder="单位名称"/><button class="btn-app" id="searchButton" type="button"><i data-lucide="search"></i>查询</button><select id="projectOrg" class="form-select" style="width:230px"><option value="">全部可访问单位的项目</option></select><c:if test="${_szAdmin}"><span style="font-size:13px;color:var(--muted);margin-left:8px;">已选 <span id="selectedCount">0</span> 项</span> <button class="btn btn-outline-danger" id="btnBatchDeactivate" type="button" disabled>批量停用</button></c:if></div>
+<section class="data-panel"><div class="table-responsive"><table class="table align-middle"><thead><tr><c:if test="${_szAdmin}"><th style="width:40px;"><input type="checkbox" id="checkAll" title="全选本页"/></th></c:if><th>单位</th><th>联系人</th><th>简介</th><th>状态</th><th>操作</th></tr></thead><tbody id="orgBody"><tr><td colspan="6" class="loading-state">正在读取单位...</td></tr></tbody></table></div></section><div id="orgPagination"></div>
+<section class="detail-section"><div class="section-heading"><div><h2>调查项目</h2><p>项目与作业区须属于同一单位，创建任务时服务端会再次校验。</p></div></div><div class="data-panel"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>项目</th><th>单位</th><th>负责人 ID</th><th>起止日期</th><th>说明</th></tr></thead><tbody id="projectBody"><tr><td colspan="5" class="loading-state">正在读取项目...</td></tr></tbody></table></div></div><div id="projectPagination"></div></section></main>
+<div class="modal fade" id="memberModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5" id="memberTitle">单位成员</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="关闭"></button></div><div class="modal-body"><div id="memberList"></div><c:if test="${_szOrgManager or _szAdmin}"><form id="memberForm" class="filter-bar" style="margin-top:16px"><input id="memberUsername" class="form-control" style="width:210px" required placeholder="登录账号，例如 worker_a1"/><input id="memberDuty" class="form-control" style="width:210px" placeholder="成员职责，例如 作业人员"/><button class="btn-app" type="submit">添加或恢复成员</button></form><div class="field-error" id="memberError"></div></c:if></div></div></div></div>
+<c:if test="${_szOrgManager or _szAdmin}"><div class="modal fade" id="projectModal" tabindex="-1"><form class="modal-dialog" id="projectForm"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5">新建调查项目</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="关闭"></button></div><div class="modal-body"><div class="field"><label>所属单位</label><select id="newProjectOrg" class="form-select" required></select></div><div class="field"><label>项目名称</label><input id="projectName" class="form-control" required maxlength="120"/></div><div class="row g-3"><div class="col-md-6"><div class="field"><label>开始日期</label><input id="projectStart" type="date" class="form-control"/></div></div><div class="col-md-6"><div class="field"><label>结束日期</label><input id="projectEnd" type="date" class="form-control"/></div></div></div><div class="field"><label>项目说明</label><textarea id="projectDescription" class="form-control" maxlength="1000"></textarea></div><div class="field-error" id="projectError"></div></div><div class="modal-footer"><button class="btn btn-primary" type="submit">创建项目</button></div></div></form></div></c:if>
+<c:if test="${_szAdmin}"><div class="modal fade" id="orgModal" tabindex="-1"><form class="modal-dialog" id="orgForm"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5">新建单位</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="关闭"></button></div><div class="modal-body"><div class="field"><label>单位名称</label><input id="orgName" class="form-control" required maxlength="120"/></div><div class="row g-3"><div class="col-md-6"><div class="field"><label>联系人</label><input id="contactName" class="form-control" maxlength="60"/></div></div><div class="col-md-6"><div class="field"><label>联系电话</label><input id="contactPhone" class="form-control" maxlength="30"/></div></div></div><div class="field"><label>单位简介</label><textarea id="orgDescription" class="form-control" maxlength="500"></textarea></div><div class="field-error" id="orgError"></div></div><div class="modal-footer"><button class="btn btn-primary" type="submit">保存单位</button></div></div></form></div></c:if>
 <script>
-var ctx = '${pageContext.request.contextPath}';
-var PAGE = 1, PAGESIZE = 10;
-
-var ROLE = '${sessionScope.LOGIN_ROLE != null ? sessionScope.LOGIN_ROLE : ""}';
-var ALLOWED = ['ADMIN', 'SUPER_ADMIN', 'ORG_MGR'];
-
-function checkPerm() {
-    return ALLOWED.indexOf(ROLE) >= 0;
-}
-
-function renderNoPerm() {
-    document.getElementById('mainArea').innerHTML =
-        '<div class="no-perm">' +
-        '<div class="big-icon">🚫</div>' +
-        '<h2>无权访问</h2>' +
-        '<p>您当前的角色 <b>' + ROLE + '</b> 无权查看组织管理。</p>' +
-        '<p>请联系管理员，或使用有权限的账号登录。</p>' +
-        '<p style="margin-top:22px"><a href="' + ctx + '/index.jsp" style="color:#2e7d32;text-decoration:none">← 返回首页</a></p>' +
-        '</div>';
-}
-
-function loadOrgs() {
-    if (!checkPerm()) { renderNoPerm(); document.getElementById('pager').textContent = ''; return; }
-
-    fetch(ctx + '/api/org/list?pageNum=' + PAGE + '&pageSize=' + PAGESIZE)
-        .then(function(r){ return r.json(); })
-        .then(function(d){
-            if (d.code === 0) {
-                renderOrgs(d.data);
-            } else {
-                document.getElementById('mainArea').innerHTML =
-                    '<div class="empty">加载失败：' + (d.msg || '未知错误') + '</div>';
-            }
-        })
-        .catch(function(e){
-            document.getElementById('mainArea').innerHTML =
-                '<div class="empty">网络错误：' + e.message + '</div>';
-        });
-}
-
-function renderOrgs(data) {
-    var box = document.getElementById('mainArea');
-    if (!data.list || data.list.length === 0) {
-        box.innerHTML = '<div class="empty">暂无组织数据</div>';
-        document.getElementById('pager').textContent = '';
-        return;
-    }
-
-    var html = '<div class="org-list">';
-    data.list.forEach(function(o){
-        html += '<div class="org-card" data-id="' + o.orgId + '">' +
-            '<div class="org-header" onclick="toggleOrg(this)">' +
-            '<div class="org-left">' +
-                '<div class="org-icon">' + (o.orgName ? o.orgName.charAt(0) : 'O') + '</div>' +
-                '<div>' +
-                    '<div>' +
-                        '<span class="org-name">' + (o.orgName || '未知组织') + '</span>' +
-                        '<span class="org-type ' + (o.orgType || 'OTHER') + '">' + (o.orgType || 'OTHER') + '</span>' +
-                    '</div>' +
-                    '<div class="org-meta">' +
-                        '<span>📋 负责人：' + (o.managerName || '-') + '</span>' +
-                        '<span>👥 成员 <span class="stat">' + (o.memberCount || 0) + '</span> 人</span>' +
-                    '</div>' +
-                '</div>' +
-            '</div>' +
-            '<div style="display:flex;align-items:center">' +
-                '<span class="status-tag ' + (o.status || 'INACTIVE') + '">' +
-                    ((o.status === 'ACTIVE') ? '启用' : '停用') + '</span>' +
-                '<span class="expand-icon">▼</span>' +
-            '</div>' +
-            '</div>' +
-            '<div class="members-wrap" id="members-' + o.orgId + '">' +
-                '<div class="members-title">组织成员</div>' +
-                '<div id="memberList-' + o.orgId + '"><div style="color:#999;font-size:12px;padding:10px 0">点击加载成员...</div></div>' +
-            '</div>' +
-        '</div>';
-    });
-    html += '</div>';
-    box.innerHTML = html;
-    renderPager(data);
-}
-
-function toggleOrg(headerEl) {
-    var card = headerEl.parentElement;
-    var wrap = card.querySelector('.members-wrap');
-    var icon = headerEl.querySelector('.expand-icon');
-    var orgId = card.getAttribute('data-id');
-
-    var isOpen = wrap.classList.toggle('open');
-    icon.classList.toggle('open', isOpen);
-
-    if (isOpen) {
-        loadMembers(orgId);
-    }
-}
-
-function loadMembers(orgId) {
-    var listEl = document.getElementById('memberList-' + orgId);
-    if (!listEl || listEl.getAttribute('data-loaded') === '1') return;
-
-    fetch(ctx + '/api/org/' + orgId + '/members')
-        .then(function(r){ return r.json(); })
-        .then(function(d){
-            if (d.code === 0 && d.data) {
-                if (d.data.length === 0) {
-                    listEl.innerHTML = '<div style="color:#999;font-size:12px;padding:10px 0">暂无成员</div>';
-                } else {
-                    listEl.innerHTML = d.data.map(function(m){
-                        return '<div class="member-item">' +
-                            '<div class="member-avatar">' + (m.realName ? m.realName.charAt(0) : 'U') + '</div>' +
-                            '<div class="member-info">' +
-                                '<div class="member-name">' + (m.realName || m.username || '-') + '</div>' +
-                                '<div class="member-role">' + (m.role || '-') + '</div>' +
-                            '</div>' +
-                        '</div>';
-                    }).join('');
-                }
-                listEl.setAttribute('data-loaded', '1');
-            } else {
-                listEl.innerHTML = '<div style="color:#d32f2f;font-size:12px;padding:10px 0">加载成员失败</div>';
-            }
-        });
-}
-
-function renderPager(data) {
-    var p = document.getElementById('pager');
-    if (!data.total || data.pages <= 1) { p.textContent = '共 ' + (data.total || 0) + ' 条'; return; }
-    var h = '共 ' + data.total + ' 条  ';
-    h += '<button ' + (data.pageNum <= 1 ? 'disabled' : '') + ' onclick="PAGE=' + (data.pageNum - 1) + ';loadOrgs()">上一页</button>';
-    for (var i = 1; i <= data.pages; i++)
-        h += '<button class="' + (i === data.pageNum ? 'active' : '') + '" onclick="PAGE=' + i + ';loadOrgs()">' + i + '</button>';
-    h += '<button ' + (data.pageNum >= data.pages ? 'disabled' : '') + ' onclick="PAGE=' + (data.pageNum + 1) + ';loadOrgs()">下一页</button>';
-    p.innerHTML = h;
-}
-
-loadOrgs();
-</script>
-</body>
-</html>
+document.addEventListener('DOMContentLoaded',function(){var ctx=window.APP_CONTEXT||'',orgs=[],orgPage=1,projectPage=1,pageSize=10,currentOrg=null;var canManage=${_szOrgManager or _szAdmin?'true':'false'},isAdmin=${_szAdmin?'true':'false'};var memberModal=new bootstrap.Modal('#memberModal');function emptyRow(id,columns,text){var b=document.getElementById(id);if(!b)return;b.innerHTML='<tr><td colspan="'+columns+'" class="empty-state"></td></tr>';var td=b.querySelector('td');if(td)td.textContent=text;}
+function loadOrgs(){Senzhi.api('/api/org/list?pageNum='+orgPage+'&pageSize='+pageSize+'&keyword='+encodeURIComponent(document.getElementById('keyword').value.trim())).then(function(data){orgs=data.list||[];renderOrgs(data);fillOrgSelects();loadProjects();}).catch(function(e){emptyRow('orgBody',isAdmin?6:5,e.message);});}
+function renderOrgs(data){var body=document.getElementById('orgBody');body.innerHTML='';if(!orgs.length){emptyRow('orgBody',isAdmin?6:5,'暂无可访问单位');bindChecks();}orgs.forEach(function(o){var tr=document.createElement('tr');if(isAdmin){var ctd=document.createElement('td');var chk=document.createElement('input');chk.type='checkbox';chk.className='row-check';chk.value=o.orgId;ctd.appendChild(chk);tr.appendChild(ctd);}[o.name,o.contactName||'-',o.description||'-'].forEach(function(text){var td=document.createElement('td');td.textContent=text;td.style.maxWidth='280px';td.style.whiteSpace='pre-wrap';tr.appendChild(td);});var status=document.createElement('td');status.innerHTML='<span class="status-pill '+(o.status===1?'':'error')+'">'+(o.status===1?'启用':'停用')+'</span>';tr.appendChild(status);var actions=document.createElement('td');var members=document.createElement('button');members.className='btn btn-sm btn-outline-secondary';members.type='button';members.textContent='成员管理';members.addEventListener('click',function(){openMembers(o);});actions.appendChild(members);var projects=document.createElement('button');projects.className='btn btn-sm btn-outline-primary';projects.type='button';projects.textContent='查看项目';projects.addEventListener('click',function(){document.getElementById('projectOrg').value=o.orgId;projectPage=1;loadProjects();});actions.appendChild(projects);if(isAdmin){var toggle=document.createElement('button');toggle.className='btn btn-sm '+(o.status===1?'btn-outline-danger':'btn-outline-success');toggle.type='button';toggle.textContent=o.status===1?'停用':'启用';toggle.addEventListener('click',function(){Senzhi.api('/api/org/'+o.orgId+'/status',{method:'POST',data:{status:o.status===1?0:1}}).then(function(){Senzhi.toast('单位状态已更新');loadOrgs();}).catch(function(e){Senzhi.toast(e.message,'error');});});actions.appendChild(toggle);}tr.appendChild(actions);body.appendChild(tr);});bindChecks();Senzhi.pagination('#orgPagination',data,function(p){orgPage=p;loadOrgs();});}
+function fillOrgSelects(){['projectOrg','newProjectOrg'].forEach(function(id){var select=document.getElementById(id);if(!select)return;var value=select.value;select.innerHTML=id==='projectOrg'?'<option value="">全部可访问单位的项目</option>':'';orgs.filter(function(o){return o.status===1;}).forEach(function(o){var option=document.createElement('option');option.value=o.orgId;option.textContent=o.name;select.appendChild(option);});select.value=value;});}
+function loadProjects(){var orgId=document.getElementById('projectOrg').value;Senzhi.api('/api/org/project/list?pageNum='+projectPage+'&pageSize='+pageSize+(orgId?'&orgId='+orgId:'')).then(function(data){var body=document.getElementById('projectBody');body.innerHTML='';if(!data.list||!data.list.length){emptyRow('projectBody',5,'暂无项目');}(data.list||[]).forEach(function(p){var tr=document.createElement('tr');[p.name,'单位 #'+p.orgId,p.leaderId||'-',(p.startDate||'-')+' 至 '+(p.endDate||'-'),p.description||'-'].forEach(function(text){var td=document.createElement('td');td.textContent=text;td.style.maxWidth='280px';td.style.whiteSpace='pre-wrap';tr.appendChild(td);});body.appendChild(tr);});Senzhi.pagination('#projectPagination',data,function(p){projectPage=p;loadProjects();});}).catch(function(e){emptyRow('projectBody',5,e.message);});}
+function openMembers(org){currentOrg=org;document.getElementById('memberTitle').textContent=org.name+' · 成员管理';loadMembers();memberModal.show();}
+function loadMembers(){Senzhi.api('/api/org/'+currentOrg.orgId+'/members').then(function(list){var box=document.getElementById('memberList');box.innerHTML='';if(!list||!list.length){box.innerHTML='<div class="empty-state">暂无有效成员</div>';return;}list.forEach(function(m){var row=document.createElement('div');row.className='candidate';var name=document.createElement('strong');name.textContent=(m.realName||m.username||'用户 #'+m.userId)+' · '+(m.duty||'成员');var meta=document.createElement('div');meta.className='text-muted';meta.textContent=(m.username||'')+' · 加入 '+Senzhi.dateText(m.joinedAt);row.appendChild(name);row.appendChild(meta);if(canManage){var remove=document.createElement('button');remove.className='btn btn-sm btn-outline-danger';remove.type='button';remove.textContent='停用成员';remove.addEventListener('click',function(){if(!confirm('停用该成员？其历史任务和观察仍保留。'))return;Senzhi.api('/api/org/member/'+m.id,{method:'DELETE'}).then(function(){Senzhi.toast('成员已停用');loadMembers();}).catch(function(e){Senzhi.toast(e.message,'error');});});row.appendChild(remove);}box.appendChild(row);});}).catch(function(e){document.getElementById('memberList').textContent=e.message;});}
+var memberForm=document.getElementById('memberForm');if(memberForm)memberForm.addEventListener('submit',function(e){e.preventDefault();Senzhi.api('/api/org/'+currentOrg.orgId+'/member',{method:'POST',data:{username:document.getElementById('memberUsername').value.trim(),duty:document.getElementById('memberDuty').value.trim()}}).then(function(){Senzhi.toast('成员关系已保存');document.getElementById('memberUsername').value='';loadMembers();}).catch(function(e2){document.getElementById('memberError').textContent=e2.message;});});
+var newProject=document.getElementById('newProjectButton');if(newProject)newProject.addEventListener('click',function(){fillOrgSelects();new bootstrap.Modal('#projectModal').show();});var projectForm=document.getElementById('projectForm');if(projectForm)projectForm.addEventListener('submit',function(e){e.preventDefault();var start=document.getElementById('projectStart').value,end=document.getElementById('projectEnd').value;if(start&&end&&start>end){document.getElementById('projectError').textContent='开始日期不能晚于结束日期';return;}Senzhi.api('/api/org/project',{method:'POST',headers:{'Content-Type':'application/json;charset=UTF-8'},body:JSON.stringify({orgId:Number(document.getElementById('newProjectOrg').value),name:document.getElementById('projectName').value.trim(),startDate:start||null,endDate:end||null,description:document.getElementById('projectDescription').value.trim()})}).then(function(){Senzhi.toast('项目已创建');bootstrap.Modal.getInstance(document.getElementById('projectModal')).hide();loadProjects();}).catch(function(e2){document.getElementById('projectError').textContent=e2.message;});});
+var newOrg=document.getElementById('newOrgButton');if(newOrg)newOrg.addEventListener('click',function(){new bootstrap.Modal('#orgModal').show();});var orgForm=document.getElementById('orgForm');if(orgForm)orgForm.addEventListener('submit',function(e){e.preventDefault();Senzhi.api('/api/org',{method:'POST',headers:{'Content-Type':'application/json;charset=UTF-8'},body:JSON.stringify({name:document.getElementById('orgName').value.trim(),contactName:document.getElementById('contactName').value.trim(),contactPhone:document.getElementById('contactPhone').value.trim(),description:document.getElementById('orgDescription').value.trim()})}).then(function(){Senzhi.toast('单位已创建');bootstrap.Modal.getInstance(document.getElementById('orgModal')).hide();loadOrgs();}).catch(function(e2){document.getElementById('orgError').textContent=e2.message;});});
+document.getElementById('searchButton').addEventListener('click',function(){orgPage=1;loadOrgs();});document.getElementById('projectOrg').addEventListener('change',function(){projectPage=1;loadProjects();});
+function rowChecks(){return Array.prototype.slice.call(document.querySelectorAll('#orgBody .row-check'));}
+function selectedIds(){return rowChecks().filter(function(c){return c.checked;}).map(function(c){return c.value;});}
+function updateSelected(){var n=selectedIds().length;var sc=document.getElementById('selectedCount');if(sc)sc.textContent=n;var bb=document.getElementById('btnBatchDeactivate');if(bb)bb.disabled=(n===0);var all=rowChecks(),ca=document.getElementById('checkAll');if(ca){ca.checked=all.length>0&&all.every(function(c){return c.checked;});ca.indeterminate=n>0&&n<all.length;}}
+function bindChecks(){rowChecks().forEach(function(c){c.onchange=updateSelected;});updateSelected();}
+var ca=document.getElementById('checkAll');if(ca)ca.addEventListener('change',function(){var on=this.checked;rowChecks().forEach(function(c){if(!c.disabled)c.checked=on;});updateSelected();});
+var bb=document.getElementById('btnBatchDeactivate');if(bb)bb.addEventListener('click',function(){var ids=selectedIds();if(!ids.length)return;if(!confirm('确认停用 '+ids.length+' 个单位？历史项目和成员关系保留。'))return;Promise.all(ids.map(function(id){return Senzhi.api('/api/org/'+id+'/status',{method:'POST',data:{status:0}}).then(function(){return true;}).catch(function(){return false;});})).then(function(results){var ok=0,fail=0;results.forEach(function(r){if(r)ok++;else fail++;});Senzhi.toast('已停用 '+ok+' 项，失败 '+fail+' 项');loadOrgs();});});
+loadOrgs();});
+</script></body></html>

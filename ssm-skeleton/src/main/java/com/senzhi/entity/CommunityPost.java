@@ -40,4 +40,22 @@ public class CommunityPost {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt()        { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+
+    // ---- 展示扩展字段：非 community_post 表列，由查询 JOIN/子查询或 Service 填充 ----
+    private String  authorName;
+    private Integer viewCount;
+    private Integer likeCount;
+    private Integer commentCount;
+    private Boolean liked;
+
+    public String getAuthorName()                      { return authorName; }
+    public void setAuthorName(String authorName)       { this.authorName = authorName; }
+    public Integer getViewCount()                      { return viewCount; }
+    public void setViewCount(Integer viewCount)        { this.viewCount = viewCount; }
+    public Integer getLikeCount()                      { return likeCount; }
+    public void setLikeCount(Integer likeCount)        { this.likeCount = likeCount; }
+    public Integer getCommentCount()                   { return commentCount; }
+    public void setCommentCount(Integer commentCount)  { this.commentCount = commentCount; }
+    public Boolean getLiked()                          { return liked; }
+    public void setLiked(Boolean liked)                { this.liked = liked; }
 }

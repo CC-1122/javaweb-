@@ -2,6 +2,8 @@ package com.senzhi.controller;
 
 import com.senzhi.common.web.SessionUtil;
 import com.senzhi.entity.SysUser;
+import com.senzhi.service.SysUserRoleService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -10,6 +12,7 @@ import org.springframework.web.servlet.ModelAndView;
 import javax.servlet.http.HttpServletRequest;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 
 /**
  * PageController —— 专门处理 JSP 视图跳转，与 /api/** 的 REST 接口分离。
@@ -19,11 +22,37 @@ import java.util.Map;
 @RequestMapping("/page")
 public class PageController {
 
+    @Autowired private SysUserRoleService userRoleService;
+
     // ============ 登录 & 首页 ============
 
     @GetMapping(value = {"/login", "/login.jsp"})
     public String login() {
         return "login";
+    }
+
+    /** 注册页 */
+    @GetMapping("/register")
+    public String register() {
+        return "register";
+    }
+
+    /** 忘记密码页 */
+    @GetMapping("/forgot")
+    public String forgot() {
+        return "forgot";
+    }
+
+    /** 我的观察 */
+    @GetMapping("/observation/list")
+    public String observationList() {
+        return "observation/list";
+    }
+
+    /** 知识图谱 */
+    @GetMapping("/knowledge/graph")
+    public String knowledgeGraph() {
+        return "knowledge/graph";
     }
 
     @GetMapping(value = {"/", "/index", "/home"})
@@ -35,7 +64,7 @@ public class PageController {
 
     @GetMapping("/overview")
     public String overview() {
-        return "overview/summary";
+        return "redirect:/page/overview/report";
     }
 
     // ============ 物种图鉴 ============
@@ -62,6 +91,17 @@ public class PageController {
         return "identify/list";
     }
 
+    @GetMapping("/identify/voice")
+    public String identifyVoice() {
+        return "identify/upload";
+    }
+
+    /** 知道：可溯源的智能问答会话。 */
+    @GetMapping("/chat")
+    public String chat() {
+        return "chat/index";
+    }
+
     // ============ 社区 ============
 
     @GetMapping("/community/list")
@@ -74,6 +114,11 @@ public class PageController {
         return "community/post";
     }
 
+    @GetMapping("/community/my")
+    public String myCommunityPosts() {
+        return "community/my";
+    }
+
     @GetMapping("/community/detail")
     public String communityDetail() {
         return "community/detail";
@@ -82,7 +127,12 @@ public class PageController {
     // ============ 专家问答 ============
 
     @GetMapping("/expert/workbench")
-    public String expertWorkbench() {
+    public String expertWorkbench(HttpServletRequest request) {
+        SysUser user = SessionUtil.requireUser(request);
+        List<String> roles = userRoleService.getRoleCodesByUserId(user.getUserId());
+        if (roles == null || (!roles.contains("EXPERT") && !roles.contains("SUPER_ADMIN"))) {
+            return "error/403";
+        }
         return "expert/workbench";
     }
 
@@ -94,6 +144,11 @@ public class PageController {
     @GetMapping("/expert/question/detail")
     public String expertQuestionDetail() {
         return "expert/question/detail";
+    }
+
+    @GetMapping("/expert/apply")
+    public String expertApply() {
+        return "expert/apply";
     }
 
     // ============ 野外任务 ============
@@ -153,21 +208,4 @@ public class PageController {
 
     @GetMapping("/error/500")
     public String error500() { return "error/500"; }
-
-    // ============ 公共：注入登录用户信息到 Model ============
-    // 供 JSP 使用，这样 JSP 里可以简化 EL 表达式
-    private ModelAndView mav(String viewName, HttpServletRequest req) {
-        ModelAndView mav = new ModelAndView(viewName);
-        SysUser user = SessionUtil.getUser(req);
-        if (user != null) {
-            Map<String, Object> userMap = new HashMap<>();
-            userMap.put("userId", user.getUserId());
-            userMap.put("username", user.getUsername());
-            userMap.put("realName", user.getRealName());
-            userMap.put("email", user.getEmail());
-            userMap.put("avatarUrl", user.getAvatarUrl());
-            mav.addObject("currentUser", userMap);
-        }
-        return mav;
-    }
 }

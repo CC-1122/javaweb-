@@ -42,6 +42,7 @@ public class SysUserServiceImpl implements SysUserService {
 
     @Override
     public List<SysUser> list(String username, String realName, Integer status, int pageNum, int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         return userMapper.selectList(username, realName, status);
     }
@@ -72,7 +73,8 @@ public class SysUserServiceImpl implements SysUserService {
             throw new BusinessException("原密码错误");
         }
         user.setPasswordHash(bpe.encode(newPwd));
-        return userMapper.update(user) > 0;
+        // update 语句不包含 password_hash，需单独更新
+        return userMapper.updatePassword(userId, user.getPasswordHash()) > 0;
     }
 
     @Override

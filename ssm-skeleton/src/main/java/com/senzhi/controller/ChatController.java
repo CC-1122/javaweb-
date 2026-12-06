@@ -7,7 +7,10 @@ import com.senzhi.common.web.SessionUtil;
 import com.senzhi.entity.ChatMessage;
 import com.senzhi.entity.ChatSession;
 import com.senzhi.entity.SysUser;
+import com.senzhi.entity.ExpertQuestion;
 import com.senzhi.service.ChatService;
+import com.senzhi.service.ExpertService;
+import com.senzhi.mapper.ChatMessageMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,6 +25,8 @@ import java.util.Map;
 public class ChatController extends BaseController {
 
     @Autowired private ChatService chatService;
+    @Autowired private ChatMessageMapper messageMapper;
+    @Autowired private ExpertService expertService;
 
     /** 创建新会话 */
     @PostMapping("/session")
@@ -84,5 +89,41 @@ public class ChatController extends BaseController {
         }
         chatService.deleteSession(sessionId);
         return Result.ok();
+    }
+
+    /** 将原问题和对应智能回答一并带入专家问答，原会话保持不变。 */
+    @PostMapping("/message/{msgId}/to-expert")
+    public Result<ExpertQuestion> toExpert(@PathVariable Integer msgId,
+                                            @RequestParam(required = false) String background,
+                                            HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        ChatMessage selected = messageMapper.selectById(msgId);
+        if (selected == null) return Result.notFound();
+        ChatSession session = chatService.getSession(selected.getSessionId());
+        if (!session.getUserId().equals(user.getUserId())) return Result.forbidden();
+
+        List<ChatMessage> messages = chatService.listMessages(session.getSessionId());
+        ChatMessage questionMessage = selected;
+        ChatMessage assistantMessage = "ASSISTANT".equals(selected.getMsgType()) ? selected : null;
+        if (assistantMessage != null) {
+            for (int i = messages.size() - 1; i >= 0; i--) {
+                ChatMessage candidate = messages.get(i);
+                if (candidate.getCreatedAt().isAfter(selected.getCreatedAt())) continue;
+                if ("USER".equals(candidate.getMsgType())) {
+                    questionMessage = candidate;
+                    break;
+                }
+            }
+        }
+        String title = questionMessage.getContent();
+        if (title.length() > 100) title = title.substring(0, 100);
+        StringBuilder detail = new StringBuilder("来自知道会话 #").append(session.getSessionId());
+        detail.append("\n原问题：").append(questionMessage.getContent());
+        if (assistantMessage != null) detail.append("\n智能回答：").append(assistantMessage.getContent());
+        if (background != null && !background.trim().isEmpty()) {
+            detail.append("\n补充背景：").append(background.trim());
+        }
+        ExpertQuestion question = expertService.createQuestion(user.getUserId(), title, detail.toString(), false);
+        return Result.ok("已转交专家，原会话已保留", question);
     }
 }

@@ -1,139 +1,41 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8"/>
-    <title>专家工作台</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
-    <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        .sidebar { width:220px; min-height:calc(100vh - 54px); background:#1e3a5f; color:#fff; padding:16px 0; }
-        .sidebar .item { padding:10px 20px; cursor:pointer; font-size:14px; border-left:3px solid transparent; }
-        .sidebar .item:hover { background:rgba(255,255,255,.1); }
-        .sidebar .item.active { background:rgba(255,255,255,.15); border-left-color:#2e7d32; }
-        .sidebar .count { float:right; background:#dc3545; color:#fff; border-radius:10px; font-size:11px; padding:1px 7px; }
-        .main { flex:1; padding:24px; }
-        .card { background:#fff; border-radius:10px; padding:20px; box-shadow:0 2px 12px rgba(0,0,0,.06); }
-        .table thead th { background:#f0f4f8; color:#1e3a5f; font-size:13px; }
-        .table tbody td { font-size:13px; vertical-align:middle; }
-    </style>
-</head>
+<head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>专家工作台 - 森知平台</title></head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-
-<div style="display:flex">
-    <div class="sidebar">
-        <div class="item active" data-tab="questions">❓ 专家问题 <span class="count" id="qCount">0</span></div>
-        <div class="item" data-tab="verification">🔎 待复核 <span class="count" id="vCount">0</span></div>
-        <div class="item" data-tab="history">📜 我的答复历史</div>
-        <div class="item" data-tab="profile">👤 专家资料</div>
-    </div>
-
-    <div class="main" id="main">
-        <!-- 专家问题 -->
-        <div id="tab-questions" class="card">
-            <h5 style="color:#1e3a5f;margin-bottom:16px;">专家问题</h5>
-            <ul class="nav nav-tabs mb-3">
-                <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#q-pending">待处理</a></li>
-                <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#q-processing">进行中</a></li>
-                <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#q-answered">已答复</a></li>
-            </ul>
-            <table class="table table-hover align-middle">
-                <thead><tr><th>编号</th><th>标题</th><th>提问人</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
-                <tbody id="qTable"><tr><td colspan="6" class="text-center text-muted py-3">加载中...</td></tr></tbody>
-            </table>
-        </div>
-    </div>
-</div>
-
-<!-- 答复弹窗 -->
-<div class="modal fade" id="replyModal" tabindex="-1">
-    <div class="modal-dialog modal-lg"><div class="modal-content">
-        <div class="modal-header">
-            <h5 class="modal-title">答复问题</h5>
-            <button class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-            <div class="mb-3"><strong>问题：</strong><span id="replyTitle"></span></div>
-            <div class="mb-3 bg-light p-3 rounded"><strong>背景：</strong><div id="replyBg"></div></div>
-            <div class="mb-3"><label class="form-label">我的答复</label>
-                <textarea id="replyContent" class="form-control" rows="6" placeholder="请认真回答，引用相关知识条目..."></textarea>
-            </div>
-        </div>
-        <div class="modal-footer">
-            <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
-            <button class="btn btn-outline-warning btn-sm" onclick="needSupply()">要求补充材料</button>
-            <button class="btn btn-primary btn-sm" onclick="submitReply()">提交答复</button>
-        </div>
-    </div></div>
-</div>
-
+<main id="mainContent" class="app-main page-shell">
+    <div class="page-heading"><div><span class="eyebrow">EXPERT WORKBENCH</span><h1>专家工作台</h1><p>只显示分派给当前专家的问题；识别与观察复核单独保存结论、处理人和时间。</p></div><div class="heading-actions"><button class="btn-app" id="questionTab" type="button"><i data-lucide="messages-square"></i>专家问题 <span id="questionCount">0</span></button><button class="btn-app secondary" id="verificationTab" type="button"><i data-lucide="badge-check"></i>待复核 <span id="verificationCount">0</span></button></div></div>
+    <section id="questionsPanel" class="data-panel"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>问题编号</th><th>标题</th><th>状态</th><th>提问时间</th><th>操作</th></tr></thead><tbody id="questionBody"><tr><td colspan="5" class="loading-state">正在读取分派问题...</td></tr></tbody></table></div></section>
+    <section id="verificationPanel" class="data-panel" hidden><div class="table-responsive"><table class="table align-middle"><thead><tr><th>对象</th><th>物种</th><th>机器分值 / 观察说明</th><th>申请时间</th><th>操作</th></tr></thead><tbody id="verificationBody"><tr><td colspan="5" class="loading-state">正在读取复核申请...</td></tr></tbody></table></div></section>
+</main>
+<div class="modal fade" id="replyModal" tabindex="-1"><div class="modal-dialog modal-lg"><form class="modal-content" id="replyForm"><div class="modal-header"><h2 class="modal-title fs-5" id="replyTitle">答复问题</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="关闭"></button></div><div class="modal-body"><div class="notice-box info" style="white-space:pre-wrap;max-height:260px;overflow:auto" id="replyBackground"></div><div class="field" style="margin-top:16px"><label for="replyContent">答复或补充材料要求</label><textarea id="replyContent" required maxlength="5000" placeholder="提交答复时填写判断依据；要求补充时明确列出所需材料"></textarea></div><div class="field-error" id="replyError"></div></div><div class="modal-footer"><button class="btn btn-outline-warning" id="needSupplyButton" type="button">要求补充材料</button><button class="btn btn-primary" type="submit">提交专业答复</button></div></form></div></div>
+<div class="modal fade" id="verificationModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" id="verificationForm"><div class="modal-header"><h2 class="modal-title fs-5">提交复核结论</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="关闭"></button></div><div class="modal-body"><input type="hidden" id="verifyType"/><input type="hidden" id="verifyId"/><div class="field"><label for="verifyConclusion">结论</label><select id="verifyConclusion" class="form-select"><option value="CONFIRM">确认机器候选 / 观察通过</option><option value="NEED_MORE">需要补充材料</option><option value="UNCERTAIN">暂不能确定</option></select></div><div class="field"><label for="verifyOpinion">判断依据与意见</label><textarea id="verifyOpinion" required maxlength="1000" placeholder="说明依据、需补充的材料或不能确定的原因"></textarea></div><div class="field-error" id="verifyError"></div></div><div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">取消</button><button class="btn btn-primary" type="submit">保存复核结论</button></div></form></div></div>
 <script>
-var ctx = '${pageContext.request.contextPath}';
-var curQid = null;
-
-function loadQuestions(status) {
-    fetch(ctx + '/api/expert/questions?status=' + (status||''))
-    .then(r=>r.json()).then(d=>{
-        if (d.code !== 0) { alert(d.msg); return; }
-        var list = (d.data && d.data.list) || [];
-        if (!list.length) { document.getElementById('qTable').innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">暂无</td></tr>'; return; }
-        document.getElementById('qTable').innerHTML = list.map(function(q){
-            var statusMap = {TO_ACCEPT:'#ffc107',PROCESSING:'#0d6efd',NEED_SUPPLY:'#6610f2',ANSWERED:'#198754',CLOSED:'#6c757d'};
-            return '<tr><td>'+q.questionNo+'</td>'
-                + '<td>'+q.title+'</td>'
-                + '<td>'+(q.askerName||'—')+'</td>'
-                + '<td><span style="color:'+statusMap[q.status]+'">'+q.status+'</span></td>'
-                + '<td>'+(q.createdAt||'—')+'</td>'
-                + '<td>'
-                    + '<button class="btn btn-sm btn-outline-primary" onclick="openReply('+q.qId+')">答复</button> '
-                    + (q.status==='TO_ACCEPT'?'<button class="btn btn-sm btn-outline-success" onclick="acceptQ('+q.qId+')">接收</button>':'')
-                + '</td></tr>';
-        }).join('');
-    });
-}
-
-function openReply(qid) {
-    curQid = qid;
-    var tabs = document.querySelectorAll('.nav-tabs .nav-link.active');
-    fetch(ctx + '/api/expert/question/' + qid).then(r=>r.json()).then(d=>{
-        if (d.code !== 0) { alert(d.msg); return; }
-        var q = d.data;
-        document.getElementById('replyTitle').textContent = q.title;
-        document.getElementById('replyBg').textContent = q.background || '（无）';
-        document.getElementById('replyContent').value = '';
-        new bootstrap.Modal(document.getElementById('replyModal')).show();
-    });
-}
-
-function submitReply() {
-    var content = document.getElementById('replyContent').value.trim();
-    if (!content) { alert('请填写答复'); return; }
-    fetch(ctx + '/api/expert/question/' + curQid + '/reply', {
-        method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
-        body: 'content=' + encodeURIComponent(content)
-    }).then(r=>r.json()).then(d=>{
-        alert(d.msg);
-        bootstrap.Modal.getInstance(document.getElementById('replyModal')).hide();
-        loadQuestions(null);
-    });
-}
-
-function needSupply() {
-    var reason = prompt('请说明需要补充的材料：');
-    if (!reason) return;
-    fetch(ctx + '/api/expert/question/' + curQid + '/need-supply', {
-        method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
-        body: 'content=' + encodeURIComponent(reason)
-    }).then(r=>r.json()).then(d=>{ alert(d.msg); bootstrap.Modal.getInstance(document.getElementById('replyModal')).hide(); });
-}
-
-function acceptQ(qid) {
-    fetch(ctx + '/api/expert/question/' + qid + '/accept', {method:'POST'})
-    .then(r=>r.json()).then(d=>{ alert(d.msg); loadQuestions(null); });
-}
-
-loadQuestions(null);
+document.addEventListener('DOMContentLoaded',function(){
+    var questions=[],pending=[],replyId=null,replyModal=null,verifyModal=null;
+    var statusNames={PENDING_ASSIGN:'待分配',TO_ACCEPT:'待接收',PROCESSING:'处理中',NEED_SUPPLY:'待补充',ANSWERED:'已答复',CLOSED:'已关闭'};
+    replyModal=new bootstrap.Modal(document.getElementById('replyModal'));verifyModal=new bootstrap.Modal(document.getElementById('verificationModal'));
+    function loadQuestions(){Senzhi.api('/api/expert/questions?pageNum=1&pageSize=100').then(function(data){questions=data.list||[];document.getElementById('questionCount').textContent=questions.length;renderQuestions();}).catch(function(e){errorRow('questionBody',5,e.message);});}
+    function renderQuestions(){var body=document.getElementById('questionBody');body.innerHTML='';if(!questions.length){errorRow('questionBody',5,'暂无分派给你的问题');return;}questions.forEach(function(q){var tr=document.createElement('tr');addCell(tr,q.questionNo);var link=document.createElement('a');link.href=(window.APP_CONTEXT||'')+'/page/expert/question/detail?questionId='+q.qId;link.textContent=q.title;var td=document.createElement('td');td.appendChild(link);tr.appendChild(td);addCell(tr,statusNames[q.status]||q.status);addCell(tr,Senzhi.dateText(q.createdAt));var actions=document.createElement('td');
+            if(q.status==='TO_ACCEPT')actions.appendChild(button('接收','btn-outline-success',function(){acceptQuestion(q.qId);}));
+            if(['PROCESSING','ANSWERED'].indexOf(q.status)>=0)actions.appendChild(button('处理 / 答复','btn-outline-primary',function(){openReply(q.qId);}));
+            if(!actions.children.length)actions.textContent='查看';tr.appendChild(actions);body.appendChild(tr);});}
+    function acceptQuestion(id){Senzhi.api('/api/expert/question/'+id+'/accept',{method:'POST'}).then(function(){Senzhi.toast('已接收问题');loadQuestions();}).catch(function(e){Senzhi.toast(e.message,'error');});}
+    function openReply(id){Senzhi.api('/api/expert/question/'+id).then(function(data){var q=data.question;replyId=id;document.getElementById('replyTitle').textContent=q.title;document.getElementById('replyBackground').textContent=q.background||'无详细背景';document.getElementById('replyContent').value='';document.getElementById('replyError').textContent='';document.getElementById('needSupplyButton').disabled=q.status!=='PROCESSING';replyModal.show();}).catch(function(e){Senzhi.toast(e.message,'error');});}
+    document.getElementById('replyForm').addEventListener('submit',function(e){e.preventDefault();var content=document.getElementById('replyContent').value.trim();if(!content){document.getElementById('replyError').textContent='答复内容不能为空';return;}Senzhi.api('/api/expert/question/'+replyId+'/reply',{method:'POST',data:{content:content}}).then(function(){replyModal.hide();Senzhi.toast('答复已保存并通知提问人');loadQuestions();}).catch(function(e2){document.getElementById('replyError').textContent=e2.message;});});
+    document.getElementById('needSupplyButton').addEventListener('click',function(){var content=document.getElementById('replyContent').value.trim();if(!content){document.getElementById('replyError').textContent='请明确需要补充的材料';return;}Senzhi.api('/api/expert/question/'+replyId+'/need-supply',{method:'POST',data:{content:content}}).then(function(){replyModal.hide();Senzhi.toast('已通知提问人补充材料');loadQuestions();}).catch(function(e){document.getElementById('replyError').textContent=e.message;});});
+    function loadPending(){Senzhi.api('/api/expert/verification/pending').then(function(data){pending=data||[];document.getElementById('verificationCount').textContent=pending.length;renderPending();}).catch(function(e){errorRow('verificationBody',5,e.message);});}
+    function renderPending(){var body=document.getElementById('verificationBody');body.innerHTML='';if(!pending.length){errorRow('verificationBody',5,'暂无待复核记录');return;}pending.forEach(function(v){var tr=document.createElement('tr');addCell(tr,(v.type==='IDENTIFY'?'识别结果':'观察记录')+' #'+v.id);addCell(tr,v.speciesId?'物种 #'+v.speciesId:'待鉴定');addCell(tr,v.type==='IDENTIFY'?(v.score!=null?(Number(v.score)*100).toFixed(1)+'%':'-'):(v.description||'-'));addCell(tr,Senzhi.dateText(v.requestedAt||v.createdAt));var td=document.createElement('td');td.appendChild(button('复核','btn-outline-primary',function(){openVerification(v);}));tr.appendChild(td);body.appendChild(tr);});}
+    function openVerification(v){document.getElementById('verifyType').value=v.type;document.getElementById('verifyId').value=v.id;document.getElementById('verifyOpinion').value='';document.getElementById('verifyError').textContent='';verifyModal.show();}
+    document.getElementById('verificationForm').addEventListener('submit',function(e){e.preventDefault();var opinion=document.getElementById('verifyOpinion').value.trim();if(!opinion){document.getElementById('verifyError').textContent='请填写判断依据或具体原因';return;}Senzhi.api('/api/expert/verification',{method:'POST',data:{targetType:document.getElementById('verifyType').value,targetId:document.getElementById('verifyId').value,conclusion:document.getElementById('verifyConclusion').value,opinion:opinion}}).then(function(){verifyModal.hide();Senzhi.toast('复核结论已保存');loadPending();}).catch(function(e2){document.getElementById('verifyError').textContent=e2.message;});});
+    function switchPanel(showVerification){document.getElementById('questionsPanel').hidden=showVerification;document.getElementById('verificationPanel').hidden=!showVerification;document.getElementById('questionTab').classList.toggle('secondary',showVerification);document.getElementById('verificationTab').classList.toggle('secondary',!showVerification);if(showVerification)loadPending();else loadQuestions();}
+    document.getElementById('questionTab').addEventListener('click',function(){switchPanel(false);});document.getElementById('verificationTab').addEventListener('click',function(){switchPanel(true);});
+    function addCell(row,text){var td=document.createElement('td');td.textContent=text==null?'-':text;row.appendChild(td);}
+    function button(text,cls,handler){var b=document.createElement('button');b.type='button';b.className='btn btn-sm '+cls;b.textContent=text;b.addEventListener('click',handler);return b;}
+    function errorRow(id,columns,text){document.getElementById(id).innerHTML='<tr><td colspan="'+columns+'" class="empty-state"></td></tr>';document.querySelector('#'+id+' td').textContent=text;}
+    loadQuestions();loadPending();
+});
 </script>
 </body>
 </html>

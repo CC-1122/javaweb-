@@ -74,6 +74,12 @@
         WHERE user_id = #{userId}
     </update>
 
+    <!-- 单独更新密码 -->
+    <update id="updatePassword">
+        UPDATE sys_user SET password_hash = #{passwordHash}, updated_at = NOW()
+        WHERE user_id = #{userId}
+    </update>
+
     <!-- 逻辑删除 -->
     <update id="logicDelete">
         UPDATE sys_user SET status = 0 WHERE user_id = #{userId}

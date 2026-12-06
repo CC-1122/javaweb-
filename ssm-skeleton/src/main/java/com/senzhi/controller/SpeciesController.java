@@ -46,6 +46,13 @@ public class SpeciesController extends BaseController {
         return Result.ok(taxonService.buildPathToRoot(taxonId));
     }
 
+    @GetMapping("/taxon/{taxonId}")
+    public Result<TaxonNode> taxonDetail(@PathVariable Integer taxonId) {
+        TaxonNode node = taxonService.getById(taxonId);
+        if (node == null) return Result.notFound();
+        return Result.ok(node);
+    }
+
     // ========== 物种 ==========
     @GetMapping("/species/list")
     public Result<PageResult<BizSpecies>> list(
@@ -62,7 +69,7 @@ public class SpeciesController extends BaseController {
     @GetMapping("/species/{speciesId}")
     public Result<Map<String, Object>> detail(@PathVariable Integer speciesId, HttpServletRequest req) {
         BizSpecies sp = speciesService.getById(speciesId);
-        if (sp == null) return Result.notFound();
+        if (sp == null || sp.getAuditStatus() == null || sp.getAuditStatus() != 1) return Result.notFound();
 
         TaxonNode tn = taxonService.getById(sp.getTaxonId());
         String path = taxonService.buildPathToRoot(sp.getTaxonId());
@@ -83,6 +90,10 @@ public class SpeciesController extends BaseController {
     @PostMapping("/favorite")
     public Result<?> favorite(@RequestParam Integer speciesId, HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
+        BizSpecies species = speciesService.getById(speciesId);
+        if (species == null || species.getAuditStatus() == null || species.getAuditStatus() != 1) {
+            return Result.notFound();
+        }
         if (favoriteMapper.exists(user.getUserId(), speciesId)) {
             return Result.badRequest("已收藏");
         }
@@ -101,8 +112,8 @@ public class SpeciesController extends BaseController {
     }
 
     @GetMapping("/favorite/my")
-    public Result<List<BizFavorite>> myFavorites(HttpServletRequest req) {
+    public Result<List<java.util.Map<String, Object>>> myFavorites(HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
-        return Result.ok(favoriteMapper.selectByUserId(user.getUserId()));
+        return Result.ok(favoriteMapper.selectDetailByUserId(user.getUserId()));
     }
 }

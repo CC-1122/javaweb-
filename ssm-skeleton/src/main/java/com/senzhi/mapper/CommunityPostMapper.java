@@ -16,6 +16,7 @@ public interface CommunityPostMapper {
 
     int insert(CommunityPost entity);
     int update(CommunityPost entity);
+    int clearAuditComment(@Param("postId") Integer postId);
     int deleteById(@Param("postId") Integer postId);
     int count(@Param("category") String category,
               @Param("status") String status);

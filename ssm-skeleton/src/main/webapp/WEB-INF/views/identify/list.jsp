@@ -1,278 +1,141 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8"/>
-    <title>我的识图记录</title>
-    <style>
-        * { margin:0; padding:0; box-sizing:border-box; }
-        body { font-family:'Microsoft YaHei',sans-serif; background:#f5f7fa; }
-        header {
-            background:#1e3a5f; color:#fff; padding:14px 28px;
-            display:flex; justify-content:space-between; align-items:center;
-        }
-        header a { color:#fff; text-decoration:none; margin-right:18px; font-size:14px; }
-        .wrap { max-width:1000px; margin:24px auto; padding:0 20px; }
-
-        .page-title {
-            display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;
-        }
-        .page-title h2 { color:#1e3a5f; font-size:20px; }
-        .btn {
-            padding:8px 18px; border:none; border-radius:5px; cursor:pointer;
-            font-size:14px; text-decoration:none; display:inline-block; text-align:center;
-        }
-        .btn-primary { background:#2e7d32; color:#fff; }
-        .btn-primary:hover { background:#256228; }
-        .btn-outline { background:#fff; color:#666; border:1px solid #ddd; }
-        .btn-outline:hover { background:#f5f5f5; }
-        .btn-sm { padding:5px 12px; font-size:12px; margin-left:6px; }
-
-        .panel { background:#fff; border-radius:10px; box-shadow:0 2px 12px rgba(0,0,0,.06); overflow:hidden; }
-        .task-table { width:100%; border-collapse:collapse; }
-        .task-table th {
-            background:#fafafa; padding:12px 16px; text-align:left; font-size:13px;
-            color:#555; border-bottom:1px solid #eee; font-weight:600;
-        }
-        .task-table td {
-            padding:14px 16px; border-bottom:1px solid #f0f0f0; font-size:13px; color:#333; vertical-align:top;
-        }
-        .task-table tr:last-child td { border-bottom:none; }
-        .task-table tr:hover td { background:#fafcff; }
-
-        .type-badge {
-            display:inline-block; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:600;
-        }
-        .type-IMAGE { background:#e3f2fd; color:#1565c0; }
-        .type-AUDIO { background:#f3e5f5; color:#7b1fa2; }
-        .type-VIDEO { background:#fff3e0; color:#ef6c00; }
-        .type-OTHER { background:#eeeeee; color:#555; }
-
-        .status-badge { font-size:12px; }
-        .status-PENDING { color:#ff9800; }
-        .status-PROCESSING { color:#2196f3; }
-        .status-DONE { color:#2e7d32; }
-        .status-FAILED { color:#d32f2f; }
-
-        .result-preview {
-            max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-            color:#666; font-size:12px;
-        }
-
-        .empty { text-align:center; color:#999; padding:60px 20px; font-size:14px; }
-        .loading { text-align:center; color:#aaa; padding:40px; }
-
-        .pager { margin-top:20px; text-align:center; font-size:13px; color:#666; }
-        .pager button { padding:5px 12px; margin:0 3px; border:1px solid #ddd; background:#fff; border-radius:3px; cursor:pointer; }
-        .pager button:disabled { color:#bbb; cursor:not-allowed; }
-        .pager button.active { background:#2e7d32; color:#fff; border-color:#2e7d32; }
-
-        /* 详情弹窗 */
-        .modal-mask {
-            position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:99;
-            display:none; align-items:center; justify-content:center;
-        }
-        .modal-mask.show { display:flex; }
-        .modal {
-            background:#fff; border-radius:10px; width:640px; max-height:80vh; overflow:hidden;
-            display:flex; flex-direction:column;
-        }
-        .modal-header {
-            padding:16px 22px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;
-        }
-        .modal-header h3 { color:#1e3a5f; font-size:16px; }
-        .modal-close {
-            cursor:pointer; font-size:20px; color:#999; background:none; border:none;
-        }
-        .modal-body { padding:20px 22px; overflow-y:auto; }
-        .detail-row { display:flex; padding:8px 0; border-bottom:1px dashed #f0f0f0; font-size:13px; }
-        .detail-row .label { width:100px; color:#888; }
-        .detail-row .value { color:#333; flex:1; word-break:break-all; }
-        .result-block {
-            margin-top:14px; padding:14px; background:#f9fbe7; border-radius:6px;
-        }
-        .result-block h4 { color:#2e7d32; margin-bottom:10px; font-size:14px; }
-        .result-item { padding:6px 0; font-size:13px; }
-        .result-item b { color:#1e3a5f; }
-    </style>
-</head>
+<head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>识别历史 - 森知平台</title></head>
 <body>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a href="${pageContext.request.contextPath}/page/identify/upload">📷 识图</a>
-            <a style="font-weight:700;color:#a5d6a7">📋 识图记录</a>
+<%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<main id="mainContent" class="app-main page-shell">
+    <div class="page-heading">
+        <div><span class="eyebrow">IDENTIFICATION HISTORY</span><h1>识别历史</h1><p>只显示当前账号的任务；重新识别会新建任务并保留原结果。</p></div>
+        <div class="heading-actions"><a class="btn-app" href="${pageContext.request.contextPath}/page/identify/upload"><i data-lucide="plus"></i>新建识别</a></div>
+    </div>
+    <div class="filter-bar">
+        <select id="mediaType" class="form-select" style="width:160px" aria-label="媒体类型"><option value="">全部媒体</option><option value="IMAGE">图像</option><option value="AUDIO">音频</option></select>
+        <select id="status" class="form-select" style="width:160px" aria-label="任务状态"><option value="">全部状态</option><option value="PENDING">待处理</option><option value="PROCESSING">处理中</option><option value="SUCCESS">成功</option><option value="FAILED">失败</option></select>
+        <button class="btn-app" id="filterButton" type="button"><i data-lucide="search"></i>查询</button>
+        <button class="btn-app secondary" id="resetButton" type="button">重置</button>
+    </div>
+    <section class="data-panel">
+        <div class="filter-bar" style="border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0">
+            <strong>当前页已选 <span id="selectedCount">0</span> 项</strong>
+            <button class="btn btn-sm btn-outline-danger" id="batchDelete" type="button" disabled><i data-lucide="trash-2"></i>批量删除</button>
+            <span class="text-muted">已有专家复核记录的任务不能删除</span>
         </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
-
-    <div class="wrap">
-        <% if (u == null) { %>
-            <div class="panel" style="padding:40px;text-align:center;color:#d32f2f">请先 <a href="${pageContext.request.contextPath}/page/login">登录</a> 查看识图记录</div>
-        <% } else { %>
-
-        <div class="page-title">
-            <h2>📋 我的识图历史</h2>
-            <a class="btn btn-primary" href="${pageContext.request.contextPath}/page/identify/upload">➕ 新上传</a>
-        </div>
-
-        <div class="panel">
-            <table class="task-table">
-                <thead>
-                    <tr>
-                        <th style="width:50px">ID</th>
-                        <th style="width:100px">类型</th>
-                        <th style="width:100px">状态</th>
-                        <th>识别结果（原始）</th>
-                        <th style="width:160px">上传时间</th>
-                        <th style="width:170px">操作</th>
-                    </tr>
-                </thead>
-                <tbody id="tbody"><tr><td colspan="6" class="loading">🔄 加载中...</td></tr></tbody>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th><input type="checkbox" id="selectAll" aria-label="全选本页"/></th><th>任务</th><th>媒体 / 类型</th><th>状态</th><th>提交时间</th><th>异常原因</th><th style="width:220px">操作</th></tr></thead>
+                <tbody id="taskBody"><tr><td colspan="7" class="loading-state">正在读取识别任务...</td></tr></tbody>
             </table>
         </div>
-        <div class="pager" id="pager"></div>
-
-        <% } %>
+    </section>
+    <div id="pagination"></div>
+</main>
+<div class="app-modal-mask" id="detailModal">
+    <div class="app-modal">
+        <div class="app-modal-head"><h2 id="detailTitle">识别任务详情</h2><button type="button" data-close aria-label="关闭"><i data-lucide="x"></i></button></div>
+        <div class="app-modal-body" id="detailBody"></div>
     </div>
-
-    <!-- 详情弹窗 -->
-    <div class="modal-mask" id="modalMask" onclick="if(event.target===this) closeModal()">
-        <div class="modal">
-            <div class="modal-header">
-                <h3 id="modalTitle">任务详情</h3>
-                <button class="modal-close" onclick="closeModal()">✕</button>
-            </div>
-            <div class="modal-body" id="modalBody">加载中...</div>
-        </div>
-    </div>
-
+</div>
 <script>
-var ctx = '${pageContext.request.contextPath}';
-var PAGE = 1, PAGESIZE = 10;
-
-function loadList() {
-    fetch(ctx + '/api/identify/task/list?pageNum=' + PAGE + '&pageSize=' + PAGESIZE)
-        .then(r=>r.json())
-        .then(d=>{
-            if (d.code === 0) renderList(d.data);
-            else { document.getElementById('tbody').innerHTML = '<tr><td colspan="6" class="empty">加载失败: ' + (d.msg||'') + '</td></tr>'; }
-        })
-        .catch(()=>{ alert('操作失败'); document.getElementById('tbody').innerHTML = '<tr><td colspan="6" class="empty">网络错误</td></tr>'; });
-}
-
-function renderList(data) {
-    var tbody = document.getElementById('tbody');
-    if (!data.list || data.list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="empty">暂无识图记录，<a href="${pageContext.request.contextPath}/page/identify/upload" style="color:#2e7d32">去上传第一个</a></td></tr>';
-        document.getElementById('pager').innerHTML = '';
-        return;
+document.addEventListener('DOMContentLoaded', function () {
+    var ctx = window.APP_CONTEXT || '', page = 1, pageSize = 10, selected = {}, currentTasks = [];
+    var typeNames = { PLANT:'植物识别', ANIMAL:'动物识别', INDIVIDUAL:'个体比对', DRONE_COUNT:'无人机计数', BIRD_VOICE:'声音辨识' };
+    var statusNames = { PENDING:'待处理', PROCESSING:'处理中', SUCCESS:'成功', FAILED:'失败' };
+    function query() {
+        var p = new URLSearchParams({ pageNum:page, pageSize:pageSize });
+        if (document.getElementById('mediaType').value) p.set('mediaType', document.getElementById('mediaType').value);
+        if (document.getElementById('status').value) p.set('status', document.getElementById('status').value);
+        return p.toString();
     }
-    tbody.innerHTML = data.list.map(function(t) {
-        var mediaType = t.mediaType || (t.fileId ? 'IMAGE' : 'OTHER');
-        var typeText = mediaType === 'IMAGE' ? '🖼️ 图片' : mediaType === 'AUDIO' ? '🎵 音频' : mediaType === 'VIDEO' ? '🎬 视频' : '📦 其他';
-        var statusClass = 'status-' + (t.status || 'PENDING');
-        var statusText = t.status === 'DONE' ? '✅ 完成' : t.status === 'FAILED' ? '❌ 失败' : t.status === 'PROCESSING' ? '⏳ 处理中' : '⏸ 等待中';
-        var resultHtml = '';
-        var results = t.results || [];
-        if (results.length > 0) {
-            resultHtml = '<div class="result-preview">#' + results[0].rankNum + ' 置信度 ' + ((results[0].score||0)*100).toFixed(1) + '%</div>';
-        } else if (t.rawResult) {
-            resultHtml = '<div class="result-preview">' + t.rawResult + '</div>';
-        } else {
-            resultHtml = '<span style="color:#bbb">-</span>';
-        }
-        return '<tr>' +
-            '<td>' + t.taskId + '</td>' +
-            '<td><span class="type-badge type-' + mediaType + '">' + typeText + '</span></td>' +
-            '<td class="' + statusClass + '">' + statusText + '</td>' +
-            '<td>' + resultHtml + '</td>' +
-            '<td>' + (t.createTime || '-') + '</td>' +
-            '<td>' +
-                '<button class="btn btn-outline btn-sm" onclick="viewDetail(' + t.taskId + ')">查看</button>' +
-                '<button class="btn btn-primary btn-sm" onclick="convertObs(' + t.taskId + ')">转观察</button>' +
-            '</td>' +
-        '</tr>';
-    }).join('');
-    renderPager(data);
-}
-
-function renderPager(data) {
-    var p = document.getElementById('pager');
-    if (!data.total || data.pages <= 1) { p.textContent = '共 ' + (data.total||0) + ' 条'; return; }
-    var h = '共 ' + data.total + ' 条  ';
-    h += '<button '+(data.pageNum<=1?'disabled':'')+' onclick="PAGE='+(data.pageNum-1)+';loadList()">上一页</button>';
-    for (var i=1;i<=data.pages;i++)
-        h += '<button class="'+(i===data.pageNum?'active':'')+'" onclick="PAGE='+i+';loadList()">'+i+'</button>';
-    h += '<button '+(data.pageNum>=data.pages?'disabled':'')+' onclick="PAGE='+(data.pageNum+1)+';loadList()">下一页</button>';
-    p.innerHTML = h;
-}
-
-function viewDetail(taskId) {
-    document.getElementById('modalTitle').textContent = '任务详情 #' + taskId;
-    document.getElementById('modalBody').innerHTML = '<div class="loading">加载中...</div>';
-    document.getElementById('modalMask').classList.add('show');
-    fetch(ctx + '/api/identify/task/' + taskId)
-        .then(r=>r.json())
-        .then(d=>{
-            if (d.code === 0) renderDetailModal(d.data);
-            else document.getElementById('modalBody').innerHTML = '<div class="empty">加载失败</div>';
-        })
-        .catch(()=>{ alert('操作失败'); closeModal(); });
-}
-
-function renderDetailModal(task) {
-    var body = document.getElementById('modalBody');
-    if (!task) { body.innerHTML = '<div class="empty">无数据</div>'; return; }
-    var typeText = (task.mediaType || 'OTHER') === 'IMAGE' ? '🖼️ 图片' : (task.mediaType==='AUDIO'?'🎵 音频':(task.mediaType==='VIDEO'?'🎬 视频':'📦 其他'));
-    var results = task.results || [];
-    var rHtml = '';
-    if (results.length === 0) {
-        rHtml = '<div style="color:#aaa">暂无识别结果</div>';
-    } else {
-        rHtml = results.map(function(r){
-            return '<div class="result-item">#<b>' + r.rankNum + '</b>  物种ID: ' + (r.speciesId||'-') +
-                '  | 置信度: <b>' + ((r.score||0)*100).toFixed(1) + '%</b>' +
-                (r.source ? ' | ' + r.source : '') + '</div>';
-        }).join('');
+    function load() {
+        selected = {}; updateSelection();
+        document.getElementById('taskBody').innerHTML = '<tr><td colspan="7" class="loading-state">正在加载...</td></tr>';
+        Senzhi.api('/api/identify/list?' + query()).then(render).catch(function (e) {
+            document.getElementById('taskBody').innerHTML = '<tr><td colspan="7" class="empty-state"></td></tr>';
+            document.querySelector('#taskBody .empty-state').textContent = e.message;
+        });
     }
-    body.innerHTML =
-        '<div class="detail-row"><div class="label">任务ID</div><div class="value">' + task.taskId + '</div></div>' +
-        '<div class="detail-row"><div class="label">类型</div><div class="value">' + typeText + '</div></div>' +
-        '<div class="detail-row"><div class="label">状态</div><div class="value">' + (task.status||'-') + '</div></div>' +
-        '<div class="detail-row"><div class="label">提交时间</div><div class="value">' + (task.createTime||'-') + '</div></div>' +
-        (task.rawResult ? '<div class="detail-row"><div class="label">原始结果</div><div class="value" style="word-break:break-all">' + task.rawResult + '</div></div>' : '') +
-        '<div class="result-block"><h4>🎯 识别 Top ' + results.length + '</h4>' + rHtml + '</div>';
-}
-
-function closeModal() {
-    document.getElementById('modalMask').classList.remove('show');
-}
-
-function convertObs(taskId) {
-    var lng = prompt('经度 (如 116.3456)', '116.3456');
-    if (!lng) return;
-    var lat = prompt('纬度 (如 40.0123)', '40.0123');
-    if (!lat) return;
-    fetch(ctx + '/api/identify/convert-observation', {
-        method:'POST',
-        headers:{'Content-Type':'application/x-www-form-urlencoded'},
-        body:'taskId='+taskId+'&obsDate='+new Date().toISOString().slice(0,10)+'&lng='+lng+'&lat='+lat
-    }).then(r=>r.json()).then(d=>{
-        if (d.code===0) alert('✅ 观察记录已创建 (ID='+d.data+')');
-        else alert('❌ ' + (d.msg || '操作失败'));
-    }).catch(()=>alert('操作失败'));
-}
-
-loadList();
+    function render(data) {
+        currentTasks = data.list || [];
+        var body = document.getElementById('taskBody'); body.innerHTML = '';
+        document.getElementById('selectAll').checked = false;
+        if (!currentTasks.length) { body.innerHTML = '<tr><td colspan="7"><div class="empty-state"><i data-lucide="inbox"></i><h3>暂无识别记录</h3><p>调整筛选条件或新建一次识别</p></div></td></tr>'; }
+        currentTasks.forEach(function (task) {
+            var tr = document.createElement('tr');
+            var checkTd = document.createElement('td'), check = document.createElement('input'); check.type = 'checkbox'; check.checked = !!selected[task.taskId]; check.setAttribute('aria-label', '选择任务 ' + task.taskId);
+            check.addEventListener('change', function () { if (check.checked) selected[task.taskId] = true; else delete selected[task.taskId]; updateSelection(); }); checkTd.appendChild(check); tr.appendChild(checkTd);
+            var id = document.createElement('td'); id.innerHTML = '<strong>#' + task.taskId + '</strong>'; tr.appendChild(id);
+            var type = document.createElement('td'); type.textContent = (task.mediaType === 'AUDIO' ? '音频' : '图像') + ' / ' + (typeNames[task.subType] || task.subType); tr.appendChild(type);
+            var status = document.createElement('td'), pill = document.createElement('span'); pill.className = 'status-pill ' + (task.status === 'FAILED' ? 'error' : task.status === 'SUCCESS' ? '' : 'pending'); pill.textContent = statusNames[task.status] || task.status; status.appendChild(pill); tr.appendChild(status);
+            var time = document.createElement('td'); time.textContent = Senzhi.dateText(task.createdAt); tr.appendChild(time);
+            var error = document.createElement('td'); error.textContent = task.errorMsg || '-'; tr.appendChild(error);
+            var actions = document.createElement('td');
+            var detail = actionButton('详情', 'secondary', function () { showDetail(task.taskId); }); actions.appendChild(detail);
+            if (task.status === 'FAILED') actions.appendChild(actionButton('重试', 'secondary', function () { retry(task.taskId, false); }));
+            else actions.appendChild(actionButton('再次识别', 'secondary', function () { retry(task.taskId, true); }));
+            actions.appendChild(actionButton('删除', 'danger', function () { removeTasks([task.taskId]); }));
+            tr.appendChild(actions); body.appendChild(tr);
+        });
+        Senzhi.pagination('#pagination', data, function (p) { page = p; load(); }, function (size) { pageSize = size; page = 1; load(); });
+        if (window.lucide) window.lucide.createIcons();
+    }
+    function actionButton(text, style, handler) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm ' + (style === 'danger' ? 'btn-outline-danger' : 'btn-outline-secondary') + ' me-1'; b.textContent = text; b.addEventListener('click', handler); return b;
+    }
+    function updateSelection() {
+        var count = Object.keys(selected).length;
+        document.getElementById('selectedCount').textContent = count;
+        document.getElementById('batchDelete').disabled = count === 0;
+    }
+    function removeTasks(ids) {
+        if (!ids.length || !confirm('确认删除 ' + ids.length + ' 条识别历史？已有专家结论的任务会被保留。')) return;
+        var data = new URLSearchParams(); ids.forEach(function (id) { data.append('ids', id); });
+        Senzhi.api('/api/identify/task/batch-delete', { method:'POST', headers:{ 'Content-Type':'application/x-www-form-urlencoded' }, body:data.toString() })
+            .then(function (result) {
+                var message = '成功删除 ' + result.successCount + ' 条';
+                if (result.failedItems.length) message += '，' + result.failedItems.length + ' 条未删除：' + result.failedItems.map(function(x){return '#'+x.id+' '+x.reason;}).join('；');
+                Senzhi.toast(message, result.failedItems.length ? 'info' : 'success'); load();
+            }).catch(function (e) { Senzhi.toast(e.message, 'error'); });
+    }
+    function retry(id, resubmit) {
+        Senzhi.api('/api/identify/task/' + id + (resubmit ? '/resubmit' : '/retry'), { method:'POST' }).then(function (data) {
+            Senzhi.toast(resubmit ? '新识别任务已完成' : '重试完成'); load(); showResult(data);
+        }).catch(function (e) { Senzhi.toast(e.message, 'error'); });
+    }
+    function showDetail(id) {
+        document.getElementById('detailBody').innerHTML = '<div class="loading-state">正在读取任务详情...</div>';
+        document.getElementById('detailModal').classList.add('show');
+        Senzhi.api('/api/identify/task/' + id).then(showResult).catch(function (e) { document.getElementById('detailBody').textContent = e.message; });
+    }
+    function showResult(data) {
+        document.getElementById('detailTitle').textContent = '任务 #' + data.task.taskId + ' · ' + (typeNames[data.task.subType] || data.task.subType);
+        var body = document.getElementById('detailBody'); body.innerHTML = '';
+        var meta = document.createElement('p'); meta.className = 'text-muted'; meta.textContent = (statusNames[data.task.status] || data.task.status) + ' · ' + Senzhi.dateText(data.task.createdAt) + ' · 调用模式 ' + data.task.invokeMode; body.appendChild(meta);
+        if (data.task.errorMsg) { var error = document.createElement('div'); error.className = 'notice-box error'; error.textContent = data.task.errorMsg; body.appendChild(error); }
+        (data.results || []).forEach(function (r) {
+            var item = document.createElement('article'); item.className = 'candidate';
+            var h3 = document.createElement('h3'); h3.textContent = '#' + r.rankNum + ' ' + (r.speciesName || '待鉴定') + ' · ' + (Number(r.score || 0) * 100).toFixed(1) + '%';
+            var latin = document.createElement('p'); latin.className = 'text-muted'; latin.textContent = r.latinName || ''; item.appendChild(h3); item.appendChild(latin);
+            if (r.speciesId) { var a = document.createElement('a'); a.href = ctx + '/page/species/detail?speciesId=' + r.speciesId; a.textContent = '查看关联物种档案'; item.appendChild(a); }
+            var reviews = (data.reviews || {})[r.resultId] || [];
+            var review = document.createElement('div'); review.className = 'notice-box ' + (reviews.length ? 'info' : ''); review.style.marginTop = '10px';
+            review.textContent = reviews.length ? '专家结论：' + reviews[reviews.length - 1].conclusion + '；意见：' + (reviews[reviews.length - 1].opinion || '无') + '；时间：' + Senzhi.dateText(reviews[reviews.length - 1].createdAt)
+                : r.reviewStatus === 'PENDING' ? '复核申请已提交，等待专家处理' : '尚未申请专家复核';
+            item.appendChild(review); body.appendChild(item);
+        });
+    }
+    document.getElementById('filterButton').addEventListener('click', function () { page = 1; load(); });
+    document.getElementById('resetButton').addEventListener('click', function () { document.getElementById('mediaType').value = ''; document.getElementById('status').value = ''; page = 1; load(); });
+    document.getElementById('selectAll').addEventListener('change', function () {
+        var checked = this.checked; selected = {};
+        document.querySelectorAll('#taskBody input[type=checkbox]').forEach(function (box) { box.checked = checked; });
+        if (checked) currentTasks.forEach(function (t) { selected[t.taskId] = true; }); updateSelection();
+    });
+    document.getElementById('batchDelete').addEventListener('click', function () { removeTasks(Object.keys(selected)); });
+    document.querySelector('[data-close]').addEventListener('click', function () { document.getElementById('detailModal').classList.remove('show'); });
+    document.getElementById('detailModal').addEventListener('click', function (e) { if (e.target === this) this.classList.remove('show'); });
+    load();
+});
 </script>
 </body>
 </html>

@@ -35,15 +35,23 @@ public class OverviewServiceImpl implements OverviewService {
 
     @Override
     public List<Map<String, Object>> getGeoPoints(String type, Integer orgId, Integer areaId) {
-        String sql;
+        List<Object> args = new ArrayList<Object>();
+        StringBuilder sql = new StringBuilder();
         if ("area".equals(type)) {
-            sql = "SELECT area_id AS id, name, center_lng AS lng, center_lat AS lat, '作业区' AS label FROM field_work_area WHERE deleted_flag=0";
+            sql.append("SELECT area_id AS id, name, center_lng AS lng, center_lat AS lat, ")
+               .append("'作业区' AS label FROM field_work_area WHERE deleted_flag = 0 ")
+               .append("AND center_lng IS NOT NULL AND center_lat IS NOT NULL ");
+            if (orgId != null)  { sql.append(" AND org_id = ? ");  args.add(orgId); }
+            if (areaId != null) { sql.append(" AND area_id = ? "); args.add(areaId); }
         } else {
-            sql = "SELECT area_id AS id, COUNT(*) AS count, AVG(lng) AS lng, AVG(lat) AS lat " +
-                  "FROM biz_observation WHERE deleted_flag=0 AND lng IS NOT NULL AND lat IS NOT NULL " +
-                  "GROUP BY area_id LIMIT 200";
+            sql.append("SELECT area_id AS id, COUNT(*) AS count, AVG(lng) AS lng, AVG(lat) AS lat ")
+               .append("FROM biz_observation WHERE deleted_flag = 0 ")
+               .append("AND lng IS NOT NULL AND lat IS NOT NULL ");
+            if (orgId != null)  { sql.append(" AND org_id = ? ");  args.add(orgId); }
+            if (areaId != null) { sql.append(" AND area_id = ? "); args.add(areaId); }
+            sql.append(" GROUP BY area_id LIMIT 200 ");
         }
-        return jdbc.queryForList(sql);
+        return jdbc.queryForList(sql.toString(), args.toArray());
     }
 
     @Override

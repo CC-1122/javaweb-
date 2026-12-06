@@ -3,119 +3,97 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8"/>
+    <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>生态社区</title>
     <style>
-        * { margin:0; padding:0; box-sizing:border-box; }
-        body { font-family:'Microsoft YaHei',sans-serif; background:#f5f7fa; }
-        header {
-            background:#1e3a5f; color:#fff; padding:14px 28px;
-            display:flex; justify-content:space-between; align-items:center;
-        }
-        header a { color:#fff; text-decoration:none; margin-right:18px; font-size:14px; }
-        .wrap { max-width:1000px; margin:24px auto; padding:0 20px; }
-
-        .top-bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
-        .top-bar h2 { color:#1e3a5f; font-size:20px; }
-        .btn {
-            padding:8px 18px; border:none; border-radius:5px; cursor:pointer;
-            font-size:14px; text-decoration:none; display:inline-block; text-align:center;
-        }
-        .btn-primary { background:#2e7d32; color:#fff; }
-        .btn-primary:hover { background:#256228; }
-
-        .search-bar { display:flex; gap:10px; margin-bottom:16px; }
-        .search-bar input { flex:1; padding:9px 12px; border:1px solid #ddd; border-radius:5px; font-size:13px; }
-        .search-bar button { padding:9px 20px; background:#1976d2; color:#fff; border:none; border-radius:5px; cursor:pointer; font-size:13px; }
+        .search-bar { display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
+        .search-bar input { flex:1; padding:9px 12px; border:1px solid var(--line); border-radius:6px; font-size:13px; background:var(--paper); }
 
         .cat-tabs { display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap; }
         .cat-tabs button {
-            padding:7px 16px; border:1px solid #ddd; background:#fff; border-radius:20px;
-            cursor:pointer; font-size:13px; color:#555; transition:all .15s;
+            padding:7px 16px; border:1px solid var(--line); background:var(--paper); border-radius:20px;
+            cursor:pointer; font-size:13px; color:var(--muted); transition:all .15s;
         }
-        .cat-tabs button.active { background:#2e7d32; color:#fff; border-color:#2e7d32; }
+        .cat-tabs button.active { background:var(--forest-700); color:#fff; border-color:var(--forest-700); }
 
-        .empty-cat { color:#2196f3; }
-        .botany-cat { color:#2e7d32; }
-        .zoology-cat { color:#ff9800; }
-        .ecology-cat { color:#1565c0; }
+        .empty-cat { color:var(--info); }
+        .botany-cat { color:var(--forest-700); }
+        .zoology-cat { color:var(--gold); }
+        .ecology-cat { color:var(--info); }
         .question-cat { color:#9c27b0; }
-        .discussion-cat { color:#607d8b; }
+        .discussion-cat { color:var(--muted); }
 
         .post-list { display:flex; flex-direction:column; gap:12px; }
         .post-card {
-            background:#fff; border-radius:8px; padding:18px 22px; box-shadow:0 2px 8px rgba(0,0,0,.05);
+            background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:18px 22px; box-shadow:0 2px 8px rgba(18,45,36,.05);
             cursor:pointer; transition:transform .15s, box-shadow .15s;
         }
-        .post-card:hover { transform:translateY(-2px); box-shadow:0 4px 16px rgba(0,0,0,.1); }
+        .post-card:hover { transform:translateY(-2px); box-shadow:0 4px 16px rgba(18,45,36,.10); }
         .post-card .title-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
-        .post-card .title { font-size:16px; font-weight:600; color:#1e3a5f; flex:1; }
+        .post-card .title { font-size:16px; font-weight:600; color:var(--forest-950); flex:1; }
         .post-card .cat-tag {
-            padding:2px 10px; border-radius:10px; font-size:12px; font-weight:600; background:#f0f0f0; color:#555;
+            padding:2px 10px; border-radius:10px; font-size:12px; font-weight:600; background:var(--forest-50); color:var(--muted);
         }
         .post-card .excerpt {
-            color:#666; font-size:13px; line-height:1.6;
+            color:var(--muted); font-size:13px; line-height:1.6;
             overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
             margin-bottom:10px;
         }
         .post-card .meta {
-            display:flex; gap:18px; font-size:12px; color:#999;
+            display:flex; gap:18px; font-size:12px; color:var(--muted); flex-wrap:wrap;
         }
-        .post-card .meta .author { color:#555; }
+        @media (max-width: 560px) {
+            .post-card { padding:14px 16px; }
+            .post-card .meta { gap:8px 14px; }
+            .search-bar input { min-width: 0; }
+        }
+        .post-card .meta .author { color:var(--ink); }
         .post-card .meta span { display:flex; align-items:center; gap:3px; }
 
-        .empty { text-align:center; color:#999; padding:60px 20px; font-size:14px; background:#fff; border-radius:8px; }
-        .loading { text-align:center; color:#aaa; padding:40px; }
+        .empty { text-align:center; color:var(--muted); padding:60px 20px; font-size:14px; background:var(--paper); border-radius:8px; }
+        .loading { text-align:center; color:var(--muted); padding:40px; }
 
-        .pager { margin-top:20px; text-align:center; font-size:13px; color:#666; }
-        .pager button { padding:5px 12px; margin:0 3px; border:1px solid #ddd; background:#fff; border-radius:3px; cursor:pointer; }
+        .pager { margin-top:20px; text-align:center; font-size:13px; color:var(--muted); }
+        .pager button { padding:5px 12px; margin:0 3px; border:1px solid var(--line); background:var(--paper); border-radius:3px; cursor:pointer; }
         .pager button:disabled { color:#bbb; cursor:not-allowed; }
-        .pager button.active { background:#2e7d32; color:#fff; border-color:#2e7d32; }
+        .pager button.active { background:var(--forest-700); color:#fff; border-color:var(--forest-700); }
     </style>
 </head>
 <body>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a style="font-weight:700;color:#a5d6a7">💬 生态社区</a>
-        </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
+    <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+    <% Object u = session.getAttribute("LOGIN_USER"); %>
 
-    <div class="wrap">
-        <div class="top-bar">
-            <h2>💬 生态社区</h2>
-            <% if (u != null) { %>
-                <a class="btn btn-primary" href="${pageContext.request.contextPath}/page/community/post">✍️ 发帖</a>
-            <% } else { %>
-                <a class="btn btn-primary" href="${pageContext.request.contextPath}/page/login">登录后发帖</a>
-            <% } %>
+    <main id="mainContent" role="main" class="app-main page-shell">
+        <div class="page-heading">
+            <div>
+                <span class="eyebrow">Community</span>
+                <h1>💬 生态社区</h1>
+                <p>分享观察笔记、科普内容与鉴定求助，和社区一起记录自然。</p>
+            </div>
+            <div class="heading-actions">
+                <% if (u != null) { %>
+                    <a class="btn-app" href="${pageContext.request.contextPath}/page/community/post">✍️ 发帖</a>
+                <% } else { %>
+                    <a class="btn-app" href="${pageContext.request.contextPath}/page/login">登录后发帖</a>
+                <% } %>
+            </div>
         </div>
 
         <div class="search-bar">
             <input type="text" id="keyword" placeholder="搜索帖子标题/内容..." onkeydown="if(event.key==='Enter') loadList()"/>
-            <button onclick="loadList()">🔍 搜索</button>
+            <button class="btn-app" onclick="loadList()">🔍 搜索</button>
         </div>
 
         <div class="cat-tabs" id="catTabs">
             <button data-cat="" class="active" onclick="switchCat(this,'')">全部</button>
-            <button data-cat="BOTANY" onclick="switchCat(this,'BOTANY')">🌿 植物学</button>
-            <button data-cat="ZOOLOGY" onclick="switchCat(this,'ZOOLOGY')">🐾 动物学</button>
-            <button data-cat="ECOLOGY" onclick="switchCat(this,'ECOLOGY')">🌍 生态学</button>
-            <button data-cat="QUESTION" onclick="switchCat(this,'QUESTION')">❓ 提问</button>
-            <button data-cat="DISCUSSION" onclick="switchCat(this,'DISCUSSION')">💡 讨论</button>
+            <button data-cat="NOTE" onclick="switchCat(this,'NOTE')">观察笔记</button>
+            <button data-cat="SCIENCE" onclick="switchCat(this,'SCIENCE')">科普分享</button>
+            <button data-cat="IDENTIFY_REQUEST" onclick="switchCat(this,'IDENTIFY_REQUEST')">求鉴定</button>
         </div>
 
         <div class="post-list" id="list"><div class="loading">🔄 加载中...</div></div>
         <div class="pager" id="pager"></div>
-    </div>
+    </main>
 
 <script>
 var ctx = '${pageContext.request.contextPath}';
@@ -130,11 +108,21 @@ function switchCat(btn, cat) {
 }
 
 function catLabel(cat) {
-    var map = { BOTANY:'🌿 植物学', ZOOLOGY:'🐾 动物学', ECOLOGY:'🌍 生态学', QUESTION:'❓ 提问', DISCUSSION:'💡 讨论' };
+    var map = { NOTE:'观察笔记', SCIENCE:'科普分享', IDENTIFY_REQUEST:'求鉴定', BOTANY:'植物学', ZOOLOGY:'动物学', ECOLOGY:'生态学', QUESTION:'提问', DISCUSSION:'讨论' };
     return map[cat] || cat || '全部';
 }
 function catClass(cat) {
     return (cat || '').toLowerCase() + '-cat';
+}
+
+/** HTML 转义：用户输入的标题/正文不能直接拼进 innerHTML */
+function esc(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 function loadList() {
@@ -143,30 +131,30 @@ function loadList() {
         + '&keyword=' + encodeURIComponent(document.getElementById('keyword').value);
     fetch(url).then(r=>r.json()).then(d=>{
         if (d.code === 0) renderList(d.data);
-        else { document.getElementById('list').innerHTML = '<div class="empty">加载失败: ' + (d.msg||'') + '</div>'; document.getElementById('pager').innerHTML = ''; }
+        else { document.getElementById('list').innerHTML = '<div class="empty">加载失败: ' + esc(d.msg||'') + '</div>'; document.getElementById('pager').innerHTML = ''; }
     }).catch(()=>{ alert('操作失败'); document.getElementById('list').innerHTML = '<div class="empty">网络错误</div>'; document.getElementById('pager').innerHTML = ''; });
 }
 
 function renderList(data) {
     var box = document.getElementById('list');
     if (!data.list || data.list.length === 0) {
-        box.innerHTML = '<div class="empty">暂无帖子，<a href="${pageContext.request.contextPath}/page/community/post" style="color:#2e7d32">成为第一个发帖的人吧！</a></div>';
+        box.innerHTML = '<div class="empty">暂无帖子，<a href="${pageContext.request.contextPath}/page/community/post" style="color:var(--forest-700)">成为第一个发帖的人吧！</a></div>';
         document.getElementById('pager').innerHTML = '';
         return;
     }
     box.innerHTML = data.list.map(function(p) {
         return '<div class="post-card" onclick="location.href=\'' + ctx + '/page/community/detail?postId=' + p.postId + '\'">' +
             '<div class="title-row">' +
-                '<div class="title">' + p.title + '</div>' +
-                (p.category ? '<span class="cat-tag ' + catClass(p.category) + '">' + catLabel(p.category) + '</span>' : '') +
+                '<div class="title">' + esc(p.title) + '</div>' +
+                (p.category ? '<span class="cat-tag ' + esc(catClass(p.category)) + '">' + esc(catLabel(p.category)) + '</span>' : '') +
             '</div>' +
-            '<div class="excerpt">' + (p.content || '').slice(0, 160) + '</div>' +
+            '<div class="excerpt">' + esc((p.content || '').slice(0, 160)) + '</div>' +
             '<div class="meta">' +
-                '<span class="author">👤 ' + (p.authorName || '匿名') + '</span>' +
+                '<span class="author">👤 ' + esc(p.authorName || '匿名') + '</span>' +
                 '<span>👁 ' + (p.viewCount||0) + '</span>' +
                 '<span>💬 ' + (p.commentCount||0) + '</span>' +
                 '<span>👍 ' + (p.likeCount||0) + '</span>' +
-                '<span>🕐 ' + (p.createTime||'-') + '</span>' +
+                '<span>🕐 ' + Senzhi.dateText(p.createdAt) + '</span>' +
             '</div>' +
         '</div>';
     }).join('');

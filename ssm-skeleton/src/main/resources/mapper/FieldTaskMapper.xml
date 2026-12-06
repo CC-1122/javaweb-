@@ -41,8 +41,52 @@
         ORDER BY task_id DESC
     </select>
 
+    <!-- 按单位过滤（项目归属），SQL 内完成，避免内存分页错乱 -->
+    <select id="selectListByOrg" resultMap="BaseMap">
+        SELECT * FROM field_task
+        <where>
+            deleted_flag = 0
+            <if test="executorId != null">AND executor_id = #{executorId}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+            <if test="orgId != null">
+                AND EXISTS (SELECT 1 FROM field_project p
+                            WHERE p.project_id = field_task.project_id
+                              AND p.org_id = #{orgId})
+            </if>
+        </where>
+        ORDER BY task_id DESC
+    </select>
+
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM field_task WHERE task_id = #{taskId} AND deleted_flag = 0
+    </select>
+
+    <select id="selectAccessibleList" resultMap="BaseMap">
+        SELECT t.* FROM field_task t
+        <where>
+            t.deleted_flag = 0
+            <if test="executorId != null">AND t.executor_id = #{executorId}</if>
+            <if test="status != null and status != ''">AND t.status = #{status}</if>
+            <if test="orgId != null">
+                AND EXISTS (SELECT 1 FROM field_project p
+                            WHERE p.project_id = t.project_id AND p.org_id = #{orgId})
+            </if>
+            <if test="!admin">
+                <choose>
+                    <when test="orgManager">
+                        AND EXISTS (
+                            SELECT 1 FROM field_project p
+                            JOIN org_member m ON m.org_id = p.org_id
+                            WHERE p.project_id = t.project_id
+                              AND m.user_id = #{userId} AND m.status = 1)
+                    </when>
+                    <otherwise>
+                        AND t.executor_id = #{userId}
+                    </otherwise>
+                </choose>
+            </if>
+        </where>
+        ORDER BY t.task_id DESC
     </select>
 
     <insert id="insert" parameterType="com.senzhi.entity.FieldTask"

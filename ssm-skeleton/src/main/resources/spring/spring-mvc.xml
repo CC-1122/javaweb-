@@ -25,11 +25,13 @@
   <mvc:annotation-driven/>
 
   <!-- ============ 3. 静态资源放行 ============ -->
+  <mvc:resources mapping="/static/**"  location="/static/"/>
+  <mvc:resources mapping="/media/**"   location="classpath:/static/media/"/>
   <mvc:resources mapping="/css/**"    location="/static/css/"/>
   <mvc:resources mapping="/js/**"     location="/static/js/"/>
   <mvc:resources mapping="/images/**" location="/static/images/"/>
   <mvc:resources mapping="/fonts/**"  location="/static/fonts/"/>
-  <mvc:resources mapping="/uploads/**" location="file:${upload.store.path}"/>
+  <!-- 用户上传文件统一经 /api/file/{id}/content 鉴权读取，不公开目录映射。 -->
 
   <!-- 默认 Servlet 兜底 -->
   <mvc:default-servlet-handler/>

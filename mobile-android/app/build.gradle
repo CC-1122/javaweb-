@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+// 允许命令行覆盖：
+// .\gradlew.bat assembleDebug -PSENZHI_BASE_URL=http://192.168.1.20:8080/senzhi_platform/
+def senzhiBaseUrl = project.findProperty('SENZHI_BASE_URL')
+        ?: 'http://10.0.2.2:8080/senzhi_platform/'
+def senzhiFallbackUrl = project.findProperty('SENZHI_FALLBACK_URL')
+        ?: 'http://10.0.2.2:8080/senzhi-platform/'
+
+android {
+    namespace 'com.senzhi.mobile'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.senzhi.mobile'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+        // 模拟器访问宿主机；真机部署时用 -PSENZHI_BASE_URL 覆盖。
+        // 当前 IDEA 部署上下文是 /senzhi_platform/，标准 Maven WAR 上下文是 /senzhi-platform/。
+        buildConfigField 'String', 'SENZHI_BASE_URL', "\"${senzhiBaseUrl}\""
+        buildConfigField 'String', 'SENZHI_FALLBACK_URL', "\"${senzhiFallbackUrl}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

@@ -16,6 +16,7 @@ public interface ExpertQuestionMapper {
 
     int insert(ExpertQuestion entity);
     int update(ExpertQuestion entity);
+    int clearAssignment(@Param("qId") Integer qId);
     int deleteById(@Param("qId") Integer qId);
     int count(@Param("expertId") Integer expertId,
               @Param("status") String status);

@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.ExportMapper">
+
+    <!-- ============================================================ -->
+    <!-- 1. 计划/采集点位 field_survey_site                            -->
+    <!-- ============================================================ -->
+    <select id="selectSitesForExport" resultType="java.util.Map">
+        SELECT
+            s.site_id       AS siteId,
+            s.name          AS siteName,
+            s.survey_order  AS surveyOrder,
+            s.lng           AS lng,
+            s.lat           AS lat,
+            s.note          AS note,
+            s.site_type     AS siteType,
+            t.task_id       AS taskId,
+            t.name          AS taskName,
+            wa.name         AS workAreaName,
+            CASE WHEN EXISTS (
+                SELECT 1 FROM biz_observation o
+                WHERE o.site_id = s.site_id AND o.deleted_flag = 0
+            ) THEN 1 ELSE 0 END AS collected
+        FROM field_survey_site s
+        JOIN field_task     t  ON t.task_id    = s.task_id
+        JOIN field_project  p  ON p.project_id = t.project_id
+        LEFT JOIN field_work_area wa ON wa.area_id = t.area_id
+        <where>
+            t.deleted_flag = 0
+            <if test="taskId != null">AND s.task_id = #{taskId}</if>
+            <if test="workAreaId != null">AND t.area_id = #{workAreaId}</if>
+            <if test="!admin">
+                <choose>
+                    <when test="orgManager">
+                        AND EXISTS (
+                            SELECT 1 FROM org_member m
+                            WHERE m.org_id = p.org_id
+                              AND m.user_id = #{userId}
+                              AND m.status = 1)
+                    </when>
+                    <otherwise>
+                        AND t.executor_id = #{userId}
+                    </otherwise>
+                </choose>
+            </if>
+        </where>
+        ORDER BY t.task_id DESC, s.survey_order ASC, s.site_id ASC
+    </select>
+
+    <!-- ============================================================ -->
+    <!-- 2. 样本 biz_sample                                            -->
+    <!-- ============================================================ -->
+    <select id="selectSamplesForExport" resultType="java.util.Map">
+        SELECT
+            s.sample_id     AS sampleId,
+            sp.cn_name      AS speciesName,
+            s.media_type    AS mediaType,
+            f.original_name AS fileName,
+            f.file_size     AS fileSize,
+            u.real_name     AS creatorName,
+            s.created_at    AS createdAt,
+            s.audit_status  AS auditStatus,
+            s.species_id    AS speciesId
+        FROM biz_sample s
+        LEFT JOIN biz_species sp ON sp.species_id = s.species_id
+        LEFT JOIN biz_file    f  ON f.file_id     = s.file_id
+        LEFT JOIN sys_user    u  ON u.user_id     = s.creator_id
+        <where>
+            s.deleted_flag = 0
+            <if test="workAreaId != null">AND s.work_area_id = #{workAreaId}</if>
+            <if test="!admin">
+                <choose>
+                    <when test="orgManager">
+                        AND EXISTS (
+                            SELECT 1 FROM org_member m
+                            WHERE m.org_id = s.org_id
+                              AND m.user_id = #{userId}
+                              AND m.status = 1)
+                    </when>
+                    <otherwise>
+                        AND s.creator_id = #{userId}
+                    </otherwise>
+                </choose>
+            </if>
+        </where>
+        ORDER BY s.sample_id DESC
+    </select>
+
+    <!-- ============================================================ -->
+    <!-- 3. 观察定位 biz_observation                                   -->
+    <!-- ============================================================ -->
+    <select id="selectObservationsForExport" resultType="java.util.Map">
+        SELECT
+            o.obs_id          AS obsId,
+            COALESCE(sp.cn_name, o.tentative_name, '待鉴定') AS speciesName,
+            u.real_name       AS observerName,
+            o.lng             AS lng,
+            o.lat             AS lat,
+            o.loc_source      AS locSource,
+            o.created_at      AS createdAt,
+            t.name            AS taskName,
+            wa.name           AS workAreaName
+        FROM biz_observation o
+        LEFT JOIN sys_user         u  ON u.user_id  = o.observer_id
+        LEFT JOIN field_task       t  ON t.task_id  = o.task_id
+        LEFT JOIN biz_species      sp ON sp.species_id = o.species_id
+        LEFT JOIN field_work_area  wa ON wa.area_id = o.area_id
+        <where>
+            o.deleted_flag = 0
+            <if test="taskId != null">AND o.task_id = #{taskId}</if>
+            <if test="workAreaId != null">AND o.area_id = #{workAreaId}</if>
+            <if test="!admin">
+                <choose>
+                    <when test="orgManager">
+                        AND EXISTS (
+                            SELECT 1 FROM org_member m
+                            WHERE m.org_id = o.org_id
+                              AND m.user_id = #{userId}
+                              AND m.status = 1)
+                    </when>
+                    <otherwise>
+                        AND o.observer_id = #{userId}
+                    </otherwise>
+                </choose>
+            </if>
+        </where>
+        ORDER BY o.obs_id DESC
+    </select>
+
+    <!-- ============================================================ -->
+    <!-- 4. 任务验收结果 field_task + 最新验收操作日志                  -->
+    <!--    无验收记录的任务也列出（LEFT JOIN，结论留空）               -->
+    <!-- ============================================================ -->
+    <select id="selectTasksForAcceptanceExport" resultType="java.util.Map">
+        SELECT
+            t.task_id        AS taskId,
+            t.name           AS taskName,
+            t.status         AS status,
+            t.cancel_reason  AS cancelReason,
+            leader.real_name AS leaderName,
+            exec.real_name   AS executorName,
+            org.name         AS orgName,
+            acc.operation    AS accOperation,
+            acc.created_at   AS accTime,
+            accUser.real_name AS accOperatorName
+        FROM field_task t
+        LEFT JOIN field_project     p   ON p.project_id = t.project_id
+        LEFT JOIN org_organization  org ON org.org_id   = p.org_id
+        LEFT JOIN sys_user          leader ON leader.user_id = t.leader_id
+        LEFT JOIN sys_user          exec   ON exec.user_id   = t.executor_id
+        LEFT JOIN (
+            SELECT l.target_id, l.operation, l.created_at, l.operator_id
+            FROM sys_operation_log l
+            JOIN (
+                SELECT target_id, MAX(log_id) AS max_log_id
+                FROM sys_operation_log
+                WHERE target_type = 'Task'
+                  AND result = 'SUCCESS'
+                  AND operation IN ('TaskServiceImpl.acceptResult', 'TaskServiceImpl.rejectResult')
+                GROUP BY target_id
+            ) latest ON latest.max_log_id = l.log_id
+        ) acc ON acc.target_id = t.task_id
+        LEFT JOIN sys_user accUser ON accUser.user_id = acc.operator_id
+        <where>
+            t.deleted_flag = 0
+            <if test="!admin">
+                <choose>
+                    <when test="orgManager">
+                        AND EXISTS (
+                            SELECT 1 FROM org_member m
+                            WHERE m.org_id = p.org_id
+                              AND m.user_id = #{userId}
+                              AND m.status = 1)
+                    </when>
+                    <otherwise>
+                        AND t.executor_id = #{userId}
+                    </otherwise>
+                </choose>
+            </if>
+        </where>
+        ORDER BY t.task_id DESC
+    </select>
+
+</mapper>

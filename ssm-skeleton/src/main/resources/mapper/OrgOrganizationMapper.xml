@@ -3,6 +3,20 @@
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.OrgOrganizationMapper">
 
+    <select id="selectAccessible" resultType="com.senzhi.entity.OrgOrganization">
+        SELECT o.* FROM org_organization o
+        <where>
+            o.deleted_flag = 0
+            <if test="!admin">AND o.status = 1</if>
+            <if test="name != null and name != ''">AND o.name LIKE CONCAT('%', #{name}, '%')</if>
+            <if test="!admin">
+                AND EXISTS (SELECT 1 FROM org_member m
+                            WHERE m.org_id = o.org_id AND m.user_id = #{userId} AND m.status = 1)
+            </if>
+        </where>
+        ORDER BY o.org_id DESC
+    </select>
+
     <resultMap id="BaseMap" type="com.senzhi.entity.OrgOrganization">
         <id     column="org_id"        property="orgId"/>
         <result column="name"          property="name"/>

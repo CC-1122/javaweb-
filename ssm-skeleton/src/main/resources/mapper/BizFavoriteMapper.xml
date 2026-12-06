@@ -63,4 +63,19 @@
         SELECT * FROM biz_favorite WHERE user_id = #{userId} ORDER BY id DESC
     </select>
 
+    <!-- 用户所有收藏（关联物种名称/封面） -->
+    <select id="selectDetailByUserId" resultType="java.util.HashMap">
+        SELECT f.id,
+               f.user_id      AS userId,
+               f.species_id   AS speciesId,
+               f.created_at   AS createdAt,
+               p.cn_name      AS cnName,
+               p.latin_name   AS latinName,
+               p.cover_url    AS imageUrl
+        FROM biz_favorite f
+        LEFT JOIN biz_species p ON f.species_id = p.species_id
+        WHERE f.user_id = #{userId}
+        ORDER BY f.id DESC
+    </select>
+
 </mapper>

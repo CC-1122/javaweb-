@@ -3,23 +3,10 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8"/>
+    <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>我的收藏</title>
     <style>
-        * { margin:0; padding:0; box-sizing:border-box; }
-        body { font-family:'Microsoft YaHei',sans-serif; background:#f5f7fa; }
-        header {
-            background:#1e3a5f; color:#fff; padding:14px 28px;
-            display:flex; justify-content:space-between; align-items:center;
-        }
-        header a { color:#fff; text-decoration:none; margin-right:18px; font-size:14px; }
-        .container { padding:24px 30px; }
-        .page-title { font-size:20px; color:#1e3a5f; margin-bottom:18px; font-weight:600; }
-
-        .toolbar {
-            display:flex; justify-content:space-between; align-items:center;
-            margin-bottom:16px;
-        }
-        .toolbar .count-info { color:#666; font-size:13px; }
+        .count-info { color:var(--muted); font-size:13px; }
 
         .species-grid {
             display:grid;
@@ -42,25 +29,25 @@
             color:#aaa; font-size:30px; cursor:pointer;
         }
         .sp-card .info { padding:10px 12px; }
-        .sp-card .cn { font-size:14px; font-weight:600; color:#333; cursor:pointer; }
+        .sp-card .cn { font-size:14px; font-weight:600; color:var(--ink); cursor:pointer; }
         .sp-card .la { font-size:11px; color:#888; font-style:italic; margin-top:2px; }
 
         .sp-card .actions {
-            display:flex; gap:8px; padding:8px 12px; border-top:1px solid #f0f0f0;
+            display:flex; gap:8px; padding:8px 12px; border-top:1px solid var(--line);
         }
         .btn {
             flex:1; padding:6px 8px; border:none; border-radius:4px;
             cursor:pointer; font-size:12px; transition:background .2s;
         }
-        .btn-detail { background:#e8f5e9; color:#2e7d32; }
+        .btn-detail { background:#e8f5e9; color:var(--forest-700); }
         .btn-detail:hover { background:#c8e6c9; }
         .btn-unfav { background:#ffebee; color:#c62828; }
         .btn-unfav:hover { background:#ffcdd2; }
 
         .empty { text-align:center; color:#999; padding:80px 20px; }
         .empty-icon { font-size:48px; margin-bottom:12px; }
-        .empty h3 { color:#666; margin-bottom:6px; font-weight:normal; }
-        .empty a { color:#2e7d32; text-decoration:none; font-size:13px; }
+        .empty h3 { color:var(--muted); margin-bottom:6px; font-weight:normal; }
+        .empty a { color:var(--forest-700); text-decoration:none; font-size:13px; }
 
         .toast {
             position:fixed; top:60px; left:50%; transform:translateX(-50%);
@@ -71,35 +58,37 @@
         .toast.error { background:#d32f2f; }
 
         .card-removing { opacity:.4; transform:scale(.95); transition:all .25s; }
+
+        .fav-bar { display:flex; gap:12px; align-items:center; margin-bottom:14px; flex-wrap:wrap; font-size:13px; }
+        .fav-bar label { display:flex; align-items:center; gap:6px; cursor:pointer; color:var(--muted); }
+        .fav-bar button { padding:5px 12px; border:1px solid var(--line); background:var(--paper); border-radius:4px; cursor:pointer; }
+        .fav-bar button:disabled { color:#aaa; cursor:not-allowed; }
+        .sp-card .card-check { position:absolute; top:8px; left:8px; z-index:2; }
     </style>
 </head>
 <body>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a href="${pageContext.request.contextPath}/page/species/list">📚 物种图鉴</a>
-            <a style="font-weight:700;color:#a5d6a7">⭐ 我的收藏</a>
-        </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
+    <%@ include file="/WEB-INF/views/common/nav.jsp" %>
 
-    <div class="container">
-        <div class="page-title">⭐ 我的收藏</div>
+    <main id="mainContent" role="main" class="app-main page-shell">
+        <div class="page-heading">
+            <div>
+                <span class="eyebrow">MY FAVORITES</span>
+                <h1>我的收藏</h1>
+                <p>收藏的物种集中显示在这里，可随时查看详情或取消收藏。</p>
+            </div>
+            <div class="heading-actions">
+                <span class="count-info" id="countInfo">加载中...</span>
+            </div>
+        </div>
 
-        <div class="toolbar">
-            <div class="count-info" id="countInfo">加载中...</div>
+        <div class="fav-bar">
+            <label><input type="checkbox" id="checkAll"/> 全选本页</label>
+            <span style="color:var(--muted);">已选 <span id="selectedCount">0</span> 项</span>
+            <button id="btnBatchDel" type="button" disabled onclick="batchUnfavorite()">批量取消收藏</button>
         </div>
 
         <div class="species-grid" id="grid"><div class="empty">加载中...</div></div>
-    </div>
+    </main>
 
     <div class="toast" id="toast"></div>
 
@@ -112,6 +101,7 @@ function showToast(msg, isError) {
     t.className = 'toast show' + (isError ? ' error' : '');
     setTimeout(function(){ t.className = 'toast'; }, 2200);
 }
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 
 function loadFavorites() {
     fetch(ctx + '/api/favorite/my')
@@ -121,12 +111,14 @@ function loadFavorites() {
                 renderFavorites(d.data);
             } else {
                 document.getElementById('grid').innerHTML =
-                    '<div class="empty"><div class="empty-icon">😢</div><h3>加载失败</h3><p>' + (d.msg || '未知错误') + '</p></div>';
+                    '<div class="empty"><div class="empty-icon">😢</div><h3>加载失败</h3><p>' + esc(d.msg || '未知错误') + '</p></div>';
+                updateSelected();
             }
         })
         .catch(function(e){
             document.getElementById('grid').innerHTML =
-                '<div class="empty"><div class="empty-icon">🌐</div><h3>网络错误</h3><p>' + e.message + '</p></div>';
+                '<div class="empty"><div class="empty-icon">🌐</div><h3>网络错误</h3><p>' + esc(e.message) + '</p></div>';
+            updateSelected();
         });
 }
 
@@ -142,6 +134,7 @@ function renderFavorites(list) {
             '<p style="margin-top:6px">快去物种图鉴里收藏喜欢的物种吧</p>' +
             '<p style="margin-top:14px"><a href="' + ctx + '/page/species/list">→ 浏览物种图鉴</a></p>' +
             '</div>';
+        bindChecks();
         return;
     }
 
@@ -155,14 +148,15 @@ function renderFavorites(list) {
         var cover = sp.imageUrl || item.imageUrl || '';
 
         var coverHtml = cover
-            ? '<img src="' + cover + '" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.innerHTML=\'🌿\'"/>'
+            ? '<img src="' + esc(cover) + '" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.innerHTML=\'🌿\'"/>'
             : '🌿';
 
         return '<div class="sp-card" data-fid="' + fid + '">' +
+            '<div class="card-check"><input type="checkbox" class="row-check" value="' + fid + '"/></div>' +
             '<div class="cover" onclick="goDetail(' + spId + ')">' + coverHtml + '</div>' +
             '<div class="info">' +
-                '<div class="cn" onclick="goDetail(' + spId + ')">' + cnName + '</div>' +
-                (laName ? '<div class="la">' + laName + '</div>' : '') +
+                '<div class="cn" onclick="goDetail(' + spId + ')">' + esc(cnName) + '</div>' +
+                (laName ? '<div class="la">' + esc(laName) + '</div>' : '') +
             '</div>' +
             '<div class="actions">' +
                 '<button class="btn btn-detail" onclick="goDetail(' + spId + ')">查看详情</button>' +
@@ -172,6 +166,44 @@ function renderFavorites(list) {
     }).join('');
 
     document.getElementById('grid').innerHTML = html;
+    bindChecks();
+}
+
+function rowChecks() {
+    return Array.prototype.slice.call(document.querySelectorAll('#grid .row-check'));
+}
+function selectedIds() {
+    return rowChecks().filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+}
+function updateSelected() {
+    var ids = selectedIds(), n = ids.length;
+    document.getElementById('selectedCount').textContent = n;
+    document.getElementById('btnBatchDel').disabled = (n === 0);
+    var all = rowChecks(), ca = document.getElementById('checkAll');
+    if (ca) {
+        ca.checked = all.length > 0 && all.every(function (c) { return c.checked; });
+        ca.indeterminate = n > 0 && n < all.length;
+    }
+}
+function bindChecks() {
+    rowChecks().forEach(function (c) { c.onchange = updateSelected; });
+    updateSelected();
+}
+function batchUnfavorite() {
+    var ids = selectedIds();
+    if (!ids.length) return;
+    if (!confirm('确认取消收藏选中的 ' + ids.length + ' 个物种？')) return;
+    Promise.all(ids.map(function (id) {
+        return fetch(ctx + '/api/favorite/' + id, { method: 'DELETE' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { return d.code === 0; })
+            .catch(function () { return false; });
+    })).then(function (results) {
+        var ok = 0, fail = 0;
+        results.forEach(function (r) { if (r) ok++; else fail++; });
+        showToast('已取消收藏 ' + ok + ' 项，失败 ' + fail + ' 项', fail > 0);
+        loadFavorites();
+    });
 }
 
 function goDetail(speciesId) {
@@ -201,6 +233,13 @@ function unfavorite(btnEl, favoriteId) {
             showToast('网络错误', true);
         });
 }
+
+var ca = document.getElementById('checkAll');
+if (ca) ca.addEventListener('change', function () {
+    var on = this.checked;
+    rowChecks().forEach(function (c) { if (!c.disabled) c.checked = on; });
+    updateSelected();
+});
 
 loadFavorites();
 </script>

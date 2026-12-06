@@ -1,172 +1,55 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8"/>
-    <title>野外任务</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
-    <style>
-        body { background:#f5f7fa; font-family:'Microsoft YaHei',sans-serif; }
-        header {
-            background:#1e3a5f; color:#fff; padding:14px 28px;
-            display:flex; justify-content:space-between; align-items:center;
-        }
-        header a { color:#fff; text-decoration:none; margin-right:18px; font-size:14px; }
-        .container-main { background:#fff; border-radius:10px; padding:24px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-top:20px; }
-
-        /* Tab 切换 */
-        .tab-bar { display:flex; border-bottom:2px solid #eef2f6; margin-bottom:20px; }
-        .tab-bar .tab {
-            padding:10px 20px; cursor:pointer; font-size:14px; color:#666;
-            border-bottom:2px solid transparent; margin-bottom:-2px; transition:all .15s;
-        }
-        .tab-bar .tab.active {
-            color:#2e7d32; border-bottom-color:#2e7d32; font-weight:600;
-        }
-        .tab-bar .tab:hover { color:#1e3a5f; }
-
-        /* 任务卡片网格 */
-        .task-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
-        .t-card {
-            background:#fff; border:1px solid #e4e4e4; border-radius:10px; padding:18px;
-            cursor:pointer; transition:all .15s; display:flex; flex-direction:column;
-        }
-        .t-card:hover {
-            border-color:#2e7d32; box-shadow:0 4px 14px rgba(46,125,50,.12);
-            transform:translateY(-2px);
-        }
-        .t-card .t-head { display:flex; justify-content:space-between; align-items:flex-start; }
-        .t-card .t-title { font-size:15px; font-weight:600; color:#1e3a5f; line-height:1.4; flex:1; margin-right:8px; }
-        .t-card .t-status { font-size:11px; padding:3px 10px; border-radius:12px; white-space:nowrap; font-weight:500; }
-        .status-TODO { background:#e2e3e5; color:#383d41; }
-        .status-IN_PROGRESS { background:#cce5ff; color:#004085; }
-        .status-DONE { background:#d4edda; color:#155724; }
-        .status-CANCELLED { background:#f8d7da; color:#721c24; }
-
-        .t-card .t-desc { font-size:12px; color:#888; margin-top:8px; line-height:1.5;
-            display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-        .t-card .t-info {
-            font-size:12px; color:#555; margin-top:12px; padding-top:12px;
-            border-top:1px dashed #eef2f6; display:flex; flex-wrap:wrap; gap:6px 14px;
-        }
-        .t-card .t-info span { white-space:nowrap; }
-        .t-card .t-footer {
-            font-size:12px; color:#999; margin-top:10px; padding-top:10px;
-            border-top:1px solid #f2f4f6; display:flex; justify-content:space-between;
-        }
-        .t-card .people { background:#f0f7ff; color:#1e3a5f; padding:2px 8px; border-radius:10px; font-size:11px; }
-
-        .pager { margin-top:24px; text-align:center; font-size:13px; color:#666; }
-        .pager button { padding:5px 12px; margin:0 3px; border:1px solid #ddd; background:#fff; border-radius:3px; cursor:pointer; }
-        .pager button:disabled { color:#bbb; cursor:not-allowed; }
-        .pager button.active { background:#2e7d32; color:#fff; border-color:#2e7d32; }
-        .empty { text-align:center; color:#999; padding:60px 20px; }
-    </style>
-</head>
+<head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>野外任务 - 森知平台</title></head>
 <body>
-<header>
-    <div>
-        <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-        <a style="font-weight:700;color:#a5d6a7">📋 野外任务</a>
-    </div>
-    <div>
-        <% Object u = session.getAttribute("LOGIN_USER"); %>
-        <% if (u != null) { %>
-            👤 ${sessionScope.LOGIN_USER.realName}
-            <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-        <% } else { %>
-            <a href="${pageContext.request.contextPath}/page/login">登录</a>
-        <% } %>
-    </div>
-</header>
-
-<div class="container" style="max-width:1100px;margin:20px auto;padding:0 16px;">
-    <div class="container-main">
-        <div class="tab-bar">
-            <div class="tab active" data-tab="all" onclick="switchTab('all')">🌍 全部任务</div>
-            <div class="tab" data-tab="my" onclick="switchTab('my')">👤 我参与的</div>
-        </div>
-
-        <div id="gridBox"><div class="empty">加载中...</div></div>
-        <div class="pager" id="pager"></div>
-    </div>
-</div>
-
+<%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<main id="mainContent" class="app-main page-shell">
+    <div class="page-heading"><div><span class="eyebrow">FIELDWORK WORKSPACE</span><h1>野外调查任务</h1><p>任务按执行人或所属单位隔离，计划、采集和验收使用同一状态流转。</p></div><c:if test="${_szOrgManager or _szAdmin}"><button class="btn-app" id="newTaskButton" type="button"><i data-lucide="plus"></i>创建任务</button></c:if></div>
+    <div class="filter-bar"><select id="taskStatus" class="form-select" style="width:180px"><option value="">全部状态</option><option value="DRAFT">草稿</option><option value="TO_ACCEPT">待接收</option><option value="TO_START">待开始</option><option value="IN_PROGRESS">进行中</option><option value="TO_ACCEPTANCE">待验收</option><option value="NEED_FIX">需补正</option><option value="COMPLETED">已完成</option><option value="CANCELLED">已取消</option></select><button class="btn-app" id="filterButton" type="button"><i data-lucide="filter"></i>筛选</button><button class="btn-app secondary" id="myButton" type="button">只看我的任务</button></div>
+    <div class="filter-bar"><strong>已选 <span id="selectedCount">0</span> 项</strong><button class="btn btn-sm btn-outline-danger" id="batchDelete" disabled type="button"><i data-lucide="trash-2"></i>批量删除</button><span class="text-muted">仅草稿或已取消任务可删除，有成果的保留归档</span></div>
+    <div id="taskList"><div class="loading-state">正在读取任务...</div></div><div id="pagination"></div>
+</main>
+<c:if test="${_szOrgManager or _szAdmin}">
+<div class="app-modal-mask" id="createModal"><form class="app-modal" id="createForm"><div class="app-modal-head"><h2>创建调查任务草稿</h2><button type="button" id="closeCreate" aria-label="关闭"><i data-lucide="x"></i></button></div><div class="app-modal-body">
+    <div class="row g-3"><div class="col-md-6"><div class="field"><label for="taskNo">任务编号</label><input id="taskNo" required maxlength="40" placeholder="例如 T-2026-001"/></div></div><div class="col-md-6"><div class="field"><label for="taskName">任务名称</label><input id="taskName" required maxlength="120" placeholder="例如 林地 A 秋季走查"/></div></div>
+    <div class="col-md-6"><div class="field"><label for="projectId">调查项目</label><select id="projectId" required></select></div></div><div class="col-md-6"><div class="field"><label for="areaId">作业区</label><select id="areaId" required></select></div></div>
+    <div class="col-md-6"><div class="field"><label for="execMethod">执行方式</label><select id="execMethod"><option value="GROUND">地面走查</option><option value="DRONE">无人机巡查</option></select></div></div><div class="col-md-6"><div class="field"><label for="priority">优先级</label><select id="priority"><option value="1">高</option><option value="2" selected>中</option><option value="3">低</option></select></div></div>
+    <div class="col-md-6"><div class="field"><label for="startTime">计划开始</label><input id="startTime" type="datetime-local"/></div></div><div class="col-md-6"><div class="field"><label for="endTime">计划结束</label><input id="endTime" type="datetime-local"/></div></div></div>
+    <div class="field"><label for="surveyGoal">调查目标与材料要求</label><textarea id="surveyGoal" maxlength="2000" placeholder="调查对象、目标物种、工作内容和成果要求"></textarea></div><div class="notice-box info"><i data-lucide="info"></i><span>先创建草稿，再在任务详情中设计点位并发布。地面任务至少需要一个计划点。</span></div><div class="field-error" id="createError"></div><button class="btn-app" type="submit"><i data-lucide="save"></i>保存草稿</button>
+</div></form></div>
+</c:if>
 <script>
-var ctx = '${pageContext.request.contextPath}';
-var PAGE = 1, PAGESIZE = 9;
-var CURRENT_TAB = 'all';
-
-function switchTab(tab) {
-    CURRENT_TAB = tab;
-    PAGE = 1;
-    document.querySelectorAll('.tab-bar .tab').forEach(function(t){
-        t.classList.toggle('active', t.getAttribute('data-tab') === tab);
-    });
-    loadList();
-}
-
-function loadList() {
-    var api = CURRENT_TAB === 'my' ? '/api/task/my' : '/api/task/list';
-    fetch(ctx + api + '?pageNum=' + PAGE + '&pageSize=' + PAGESIZE)
-        .then(r=>r.json())
-        .then(d=>{
-            if (d.code !== 0) { document.getElementById('gridBox').innerHTML = '<div class="empty">加载失败: '+(d.msg||'')+'</div>'; return; }
-            renderList(d.data);
-        });
-}
-
-function renderList(data) {
-    var list = (data && data.list) || [];
-    var box = document.getElementById('gridBox');
-    if (!list.length) {
-        box.innerHTML = '<div class="empty">💭 ' +
-            (CURRENT_TAB==='my' ? '你还没有参与任何任务' : '暂无野外任务') +
-        '</div>';
-        document.getElementById('pager').textContent = '';
-        return;
-    }
-
-    box.innerHTML = '<div class="task-grid">' + list.map(function(t){
-        var statusLabel = { TODO:'待开始', IN_PROGRESS:'进行中', DONE:'已完成', CANCELLED:'已取消' }[t.status] || t.status || 'TODO';
-        var statusClass = 'status-' + (t.status || 'TODO');
-        return '<div class="t-card" onclick="goDetail('+(t.taskId||t.id)+')">' +
-            '<div class="t-head">' +
-                '<div class="t-title">' + (t.title || '（无标题）') + '</div>' +
-                '<span class="t-status ' + statusClass + '">' + statusLabel + '</span>' +
-            '</div>' +
-            '<div class="t-desc">' + (t.description || '（无描述）') + '</div>' +
-            '<div class="t-info">' +
-                '<span>📍 ' + (t.areaName || t.area || '—') + '</span>' +
-                '<span>👷 ' + (t.leaderName || t.leader || '—') + '</span>' +
-            '</div>' +
-            '<div class="t-footer">' +
-                '<span>📅 ' + (t.startDate||t.startTime||'—') + ' ~ ' + (t.endDate||t.endTime||'—') + '</span>' +
-                '<span class="people">👥 ' + (t.participantCount != null ? t.participantCount : (t.memberCount != null ? t.memberCount : 0)) + ' 人</span>' +
-            '</div>' +
-        '</div>';
-    }).join('') + '</div>';
-    renderPager(data);
-}
-
-function renderPager(data) {
-    var p = document.getElementById('pager');
-    var total = data.total || 0;
-    var pages = data.pages || Math.ceil(total / PAGESIZE) || 1;
-    if (pages <= 1) { p.textContent = '共 ' + total + ' 条'; return; }
-    var h = '共 ' + total + ' 条  ';
-    h += '<button '+(PAGE<=1?'disabled':'')+' onclick="PAGE='+(PAGE-1)+';loadList()">上一页</button>';
-    for (var i=1;i<=pages;i++)
-        h += '<button class="'+(i===PAGE?'active':'')+'" onclick="PAGE='+i+';loadList()">'+i+'</button>';
-    h += '<button '+(PAGE>=pages?'disabled':'')+' onclick="PAGE='+(PAGE+1)+';loadList()">下一页</button>';
-    p.innerHTML = h;
-}
-
-function goDetail(id) {
-    location.href = ctx + '/page/task/detail?taskId=' + id;
-}
-
-loadList();
+document.addEventListener('DOMContentLoaded',function(){
+    var ctx=window.APP_CONTEXT||'',page=1,pageSize=9,onlyMine=false,selected={},tasks=[],projects=[],areas=[];
+    var canManage=${_szOrgManager or _szAdmin ? 'true':'false'};
+    var names={DRAFT:'草稿',TO_ACCEPT:'待接收',TO_START:'待开始',IN_PROGRESS:'进行中',TO_ACCEPTANCE:'待验收',NEED_FIX:'需补正',COMPLETED:'已完成',CANCELLED:'已取消'};
+    function load(){selected={};updateSelected();var q=new URLSearchParams({pageNum:page,pageSize:pageSize});if(document.getElementById('taskStatus').value)q.set('status',document.getElementById('taskStatus').value);Senzhi.api((onlyMine?'/api/task/my':'/api/task/list')+'?'+q).then(render).catch(function(e){document.getElementById('taskList').innerHTML='<div class="empty-state"></div>';document.querySelector('#taskList .empty-state').textContent=e.message;});}
+    function render(data){tasks=data.list||[];var box=document.getElementById('taskList');box.innerHTML='';if(!tasks.length){box.innerHTML='<div class="empty-state"><i data-lucide="clipboard-x"></i><h3>暂无任务</h3><p>调整筛选条件，或由单位管理者创建任务</p></div>';}var grid=document.createElement('div');grid.className='species-grid';
+        tasks.forEach(function(t){var card=document.createElement('article');card.className='species-card';card.style.padding='17px';var top=document.createElement('div');top.style.display='flex';top.style.gap='8px';
+            var check=document.createElement('input');check.type='checkbox';check.disabled=!canManage||['DRAFT','CANCELLED'].indexOf(t.status)<0;check.setAttribute('aria-label','选择任务 '+t.taskNo);check.addEventListener('change',function(){if(check.checked)selected[t.taskId]=true;else delete selected[t.taskId];updateSelected();});
+            var title=document.createElement('a');title.href=ctx+'/page/task/detail?taskId='+t.taskId;title.style.flex='1';title.innerHTML='<strong></strong>';title.querySelector('strong').textContent=t.name||t.taskNo;
+            var status=document.createElement('span');status.className='status-pill '+(t.status==='COMPLETED'?'':t.status==='CANCELLED'?'error':'pending');status.textContent=names[t.status]||t.status;top.appendChild(check);top.appendChild(title);top.appendChild(status);
+            var meta=document.createElement('p');meta.className='text-muted';meta.textContent=t.taskNo+' · '+(t.execMethod==='DRONE'?'无人机巡查':'地面走查')+' · 作业区 #'+t.areaId+' · 项目 #'+t.projectId;
+            var goal=document.createElement('p');goal.textContent=t.surveyGoal||'未填写调查目标';goal.style.minHeight='44px';
+            var time=document.createElement('small');time.className='text-muted';time.textContent=Senzhi.dateText(t.startTime)+' 至 '+Senzhi.dateText(t.endTime);
+            var actions=document.createElement('div');actions.className='heading-actions';actions.style.marginTop='12px';var detail=document.createElement('a');detail.className='btn btn-sm btn-outline-secondary';detail.href=ctx+'/page/task/detail?taskId='+t.taskId;detail.textContent='查看详情';actions.appendChild(detail);
+            if(canManage&&['DRAFT','CANCELLED'].indexOf(t.status)>=0){var del=document.createElement('button');del.className='btn btn-sm btn-outline-danger';del.type='button';del.textContent='删除';del.addEventListener('click',function(){removeTasks([t.taskId]);});actions.appendChild(del);}
+            card.appendChild(top);card.appendChild(meta);card.appendChild(goal);card.appendChild(time);card.appendChild(actions);grid.appendChild(card);
+        });box.appendChild(grid);Senzhi.pagination('#pagination',data,function(p){page=p;load();},function(s){pageSize=s;page=1;load();});if(window.lucide)window.lucide.createIcons();}
+    function updateSelected(){var count=Object.keys(selected).length;document.getElementById('selectedCount').textContent=count;document.getElementById('batchDelete').disabled=count===0;}
+    function removeTasks(ids){if(!confirm('确认删除 '+ids.length+' 项任务？仅草稿或已取消任务可删除。'))return;var q=new URLSearchParams();ids.forEach(function(id){q.append('ids',id);});Senzhi.api('/api/task/batch-delete',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:q.toString()}).then(function(r){var msg='成功 '+r.successCount+' 项';if(r.failedItems.length)msg+='，失败 '+r.failedItems.length+' 项：'+r.failedItems.map(function(x){return '#'+x.id+' '+x.reason;}).join('；');Senzhi.toast(msg,r.failedItems.length?'info':'success');load();}).catch(function(e){Senzhi.toast(e.message,'error');});}
+    document.getElementById('filterButton').addEventListener('click',function(){page=1;load();});document.getElementById('myButton').addEventListener('click',function(){onlyMine=!onlyMine;this.classList.toggle('secondary',!onlyMine);page=1;load();});document.getElementById('batchDelete').addEventListener('click',function(){removeTasks(Object.keys(selected));});
+    var createButton=document.getElementById('newTaskButton');if(createButton){createButton.addEventListener('click',function(){loadOptions();document.getElementById('createModal').classList.add('show');});document.getElementById('closeCreate').addEventListener('click',function(){document.getElementById('createModal').classList.remove('show');});document.getElementById('projectId').addEventListener('change',filterAreas);document.getElementById('createForm').addEventListener('submit',createTask);}
+    function loadOptions(){Senzhi.api('/api/org/project/list?pageNum=1&pageSize=100').then(function(data){projects=data.list||[];fillSelect('projectId',projects,'projectId','name');filterAreas();});Senzhi.api('/api/area/list?pageNum=1&pageSize=100').then(function(data){areas=data.list||[];filterAreas();});}
+    function fillSelect(id,list,key,label){var select=document.getElementById(id);select.innerHTML='';list.forEach(function(item){var option=document.createElement('option');option.value=item[key];option.textContent=item[label]||('#'+item[key]);select.appendChild(option);});}
+    function filterAreas(){var project=projects.find(function(p){return String(p.projectId)===document.getElementById('projectId').value;});var allowed=project?areas.filter(function(a){return a.orgId===project.orgId;}):areas;fillSelect('areaId',allowed,'areaId','name');}
+    function createTask(e){e.preventDefault();var data={taskNo:document.getElementById('taskNo').value.trim(),name:document.getElementById('taskName').value.trim(),projectId:Number(document.getElementById('projectId').value),areaId:Number(document.getElementById('areaId').value),execMethod:document.getElementById('execMethod').value,priority:Number(document.getElementById('priority').value),startTime:document.getElementById('startTime').value||null,endTime:document.getElementById('endTime').value||null,surveyGoal:document.getElementById('surveyGoal').value.trim(),scopeType:'FULL_AREA',planVersion:1};
+        if(!data.projectId||!data.areaId){document.getElementById('createError').textContent='请选择同一单位的项目和作业区';return;}
+        Senzhi.api('/api/task',{method:'POST',headers:{'Content-Type':'application/json;charset=UTF-8'},body:JSON.stringify(data)}).then(function(task){Senzhi.toast('草稿已创建，请继续设计计划');location.href=ctx+'/page/task/detail?taskId='+task.taskId;}).catch(function(e2){document.getElementById('createError').textContent=e2.message;});}
+    load();
+});
 </script>
 </body>
 </html>

@@ -27,4 +27,7 @@ public interface BizFavoriteMapper {
 
     /** 用户的所有收藏 */
     List<BizFavorite> selectByUserId(@Param("userId") Integer userId);
+
+    /** 用户的所有收藏（带物种名称与封面） */
+    List<java.util.Map<String, Object>> selectDetailByUserId(@Param("userId") Integer userId);
 }

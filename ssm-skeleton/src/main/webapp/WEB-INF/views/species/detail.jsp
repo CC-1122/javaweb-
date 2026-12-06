@@ -1,234 +1,108 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8"/>
-    <title>物种详情</title>
-    <style>
-        * { margin:0; padding:0; box-sizing:border-box; }
-        body { font-family:'Microsoft YaHei',sans-serif; background:#f5f7fa; }
-        header {
-            background:#1e3a5f; color:#fff; padding:14px 28px;
-            display:flex; justify-content:space-between; align-items:center;
-        }
-        header a { color:#fff; text-decoration:none; margin-right:18px; font-size:14px; }
-        .wrap { max-width:1000px; margin:24px auto; padding:0 20px; }
-
-        .breadcrumb { color:#666; font-size:13px; margin-bottom:14px; }
-        .breadcrumb a { color:#1976d2; text-decoration:none; margin-right:6px; }
-        .breadcrumb a:hover { text-decoration:underline; }
-
-        .back-btn {
-            display:inline-block; padding:7px 16px; background:#fff; border:1px solid #ddd;
-            border-radius:5px; cursor:pointer; font-size:13px; color:#333; text-decoration:none;
-            margin-bottom:16px;
-        }
-        .back-btn:hover { background:#f0f0f0; }
-
-        .detail-card {
-            background:#fff; border-radius:10px; box-shadow:0 2px 12px rgba(0,0,0,.06);
-            display:flex; overflow:hidden;
-        }
-        .cover-panel {
-            width:340px; background:#e8f5e9; display:flex; align-items:center; justify-content:center;
-            padding:20px; min-height:340px; flex-shrink:0;
-        }
-        .cover-panel .cover-placeholder {
-            text-align:center; color:#2e7d32;
-        }
-        .cover-panel .emoji { font-size:100px; line-height:1; margin-bottom:10px; }
-        .cover-panel .cover-label { font-size:14px; color:#666; }
-
-        .info-panel { flex:1; padding:28px; }
-        .info-panel h1 { font-size:24px; color:#1e3a5f; margin-bottom:8px; }
-        .info-panel .latin { font-size:15px; color:#888; font-style:italic; margin-bottom:18px; }
-        .info-panel .badge {
-            display:inline-block; padding:3px 10px; background:#e3f2fd; color:#1565c0;
-            border-radius:12px; font-size:12px; margin-right:6px;
-        }
-        .info-panel .badge.ucn { background:#ffebee; color:#c62828; }
-        .info-panel .badge.lc { background:#e8f5e9; color:#2e7d32; }
-        .info-panel .badge.nt { background:#fff8e1; color:#f57f17; }
-
-        .info-grid { margin-top:18px; }
-        .info-row {
-            display:flex; padding:10px 0; border-bottom:1px dashed #eee; font-size:14px;
-        }
-        .info-row:last-child { border-bottom:none; }
-        .info-row .label { width:100px; color:#888; flex-shrink:0; }
-        .info-row .value { color:#333; flex:1; line-height:1.7; }
-
-        .actions { margin-top:22px; display:flex; gap:12px; }
-        .btn {
-            padding:9px 22px; border:none; border-radius:5px; cursor:pointer;
-            font-size:14px; text-decoration:none; display:inline-block; text-align:center;
-        }
-        .btn-primary { background:#2e7d32; color:#fff; }
-        .btn-primary:hover { background:#256228; }
-        .btn-outline { background:#fff; color:#666; border:1px solid #ddd; }
-        .btn-outline:hover { background:#f5f5f5; }
-        .btn.favorited { background:#ff9800; }
-
-        .empty-tip {
-            text-align:center; padding:40px; color:#999; font-size:14px;
-        }
-        .empty-tip a { color:#1976d2; text-decoration:none; }
-
-        .loading { text-align:center; padding:60px; color:#aaa; }
-    </style>
-</head>
+<head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>物种档案 - 森知平台</title></head>
 <body>
-    <header>
-        <div>
-            <a href="${pageContext.request.contextPath}/index.jsp">🏠 首页</a>
-            <a href="${pageContext.request.contextPath}/page/species/list" style="font-weight:700;color:#a5d6a7">📚 物种图鉴</a>
-        </div>
-        <div>
-            <% Object u = session.getAttribute("LOGIN_USER"); %>
-            <% if (u != null) { %>
-                👤 ${sessionScope.LOGIN_USER.realName}
-                <a href="${pageContext.request.contextPath}/api/auth/logout" style="margin-left:12px">退出</a>
-            <% } else { %>
-                <a href="${pageContext.request.contextPath}/page/login">登录</a>
-            <% } %>
-        </div>
-    </header>
-
-    <div class="wrap">
-        <a class="back-btn" href="${pageContext.request.contextPath}/page/species/list">← 返回列表</a>
-
-        <div class="breadcrumb" id="breadcrumb">加载中...</div>
-
-        <div id="detailArea"><div class="loading">🔄 加载物种信息...</div></div>
-    </div>
-
+<%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<main id="mainContent" class="app-main page-shell narrow" style="width:min(1160px,calc(100% - 40px))">
+    <a class="btn-app secondary" id="backLink" href="${pageContext.request.contextPath}/page/species/list" style="margin-bottom:18px"><i data-lucide="arrow-left"></i>返回图鉴</a>
+    <div id="detailContent"><div class="loading-state">正在读取物种档案...</div></div>
+</main>
 <script>
-var ctx = '${pageContext.request.contextPath}';
-var SPECIES_ID = null;
-var IS_LOGIN = <%= (u != null) ? "true" : "false" %>;
+document.addEventListener('DOMContentLoaded', function () {
+    var ctx = window.APP_CONTEXT || '', id = new URLSearchParams(location.search).get('speciesId');
+    var isLogin = <%= session.getAttribute("LOGIN_USER") != null ? "true" : "false" %>;
+    var species = null, favorited = false;
+    var back = new URLSearchParams(location.search).get('back');
+    if (back && back.charAt(0) === '?') document.getElementById('backLink').href = ctx + '/page/species/list' + back;
+    if (!id || !/^\d+$/.test(id)) { showError('缺少有效的物种编号'); return; }
+    Promise.all([
+        Senzhi.api('/api/species/' + id),
+        Senzhi.api('/api/sample/by-species/' + id).catch(function () { return []; })
+    ]).then(function (values) {
+        species = values[0].species; favorited = !!values[0].favorited;
+        render(values[0], values[1] || []);
+    }).catch(function (e) { showError(e.message); });
 
-function getQuery(name) {
-    var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.search);
-    return m ? decodeURIComponent(m[1]) : null;
-}
-
-function pickEmoji(cat) {
-    if (!cat) return '🌿';
-    cat = cat.toUpperCase();
-    if (cat.indexOf('ANIMAL') >= 0) return '🐾';
-    if (cat.indexOf('PLANT') >= 0) return '🌿';
-    return '🌱';
-}
-
-function renderDetail(data) {
-    var area = document.getElementById('detailArea');
-    if (!data || !data.species) { area.innerHTML = '<div class="empty-tip">未找到该物种 <a href="${pageContext.request.contextPath}/page/species/list">返回</a></div>'; return; }
-
-    var sp = data.species;
-    var path = data.taxonPath || '';
-    var favorited = !!data.favorited;
-    var emoji = pickEmoji(sp.category);
-
-    // 面包屑
-    var crumb = '<a href="${pageContext.request.contextPath}/page/species/list">全部物种</a>';
-    if (path) {
-        path.split('>').forEach(function(p){
-            p = p.trim();
-            if (p) crumb += ' › <span>' + p + '</span>';
-        });
+    function showError(message) {
+        var box = document.getElementById('detailContent'); box.innerHTML = '<div class="empty-state"><i data-lucide="circle-alert"></i><h3>无法打开物种档案</h3><p></p></div>';
+        box.querySelector('p').textContent = message; if (window.lucide) window.lucide.createIcons();
     }
-    crumb += ' › <b>' + sp.cnName + '</b>';
-    document.getElementById('breadcrumb').innerHTML = crumb;
+    function mediaUrl(url) { return /^https?:\/\//.test(url) ? url : ctx + (url.charAt(0) === '/' ? '' : '/') + url; }
+    function render(data, samples) {
+        document.title = species.cnName + ' - 森知物种档案';
+        var box = document.getElementById('detailContent'); box.innerHTML = '';
+        var path = document.createElement('div'); path.className = 'taxonomy-path'; path.textContent = data.taxonPath || '分类路径待补充'; box.appendChild(path);
+        var hero = document.createElement('section'); hero.className = 'detail-hero';
+        var media = document.createElement('div'); media.className = 'detail-media';
+        var imageSample = samples.find(function (s) { return s.mediaType === 'IMAGE' && s.fileUrl; });
+        if (species.coverUrl || imageSample) {
+            var img = document.createElement('img'); img.src = mediaUrl(species.coverUrl || imageSample.fileUrl); img.alt = species.cnName + '样本图像';
+            img.addEventListener('error', function () { media.innerHTML = '<div class="species-fallback"><i data-lucide="image-off"></i><span>媒体需要相应访问权限</span></div>'; if(window.lucide)window.lucide.createIcons(); }); media.appendChild(img);
+        } else {
+            media.innerHTML = '<div class="species-fallback"><i data-lucide="' + (species.category === 'PLANT' ? 'leaf' : 'paw-print') + '"></i><span>暂无图像样本</span></div>';
+        }
+        var summary = document.createElement('div'); summary.className = 'detail-summary';
+        var h1 = document.createElement('h1'); h1.textContent = species.cnName;
+        var latin = document.createElement('div'); latin.className = 'latin'; latin.textContent = species.latinName || '学名待补充';
+        var tags = document.createElement('div'); tags.className = 'detail-tags';
+        tags.appendChild(pill(species.category === 'PLANT' ? '植物' : '动物', ''));
+        if (species.protection) tags.appendChild(pill('保护等级：' + species.protection, 'pending'));
+        var desc = document.createElement('p'); desc.className = 'detail-description'; desc.textContent = species.description || '该物种的简介尚未录入。';
+        var actions = document.createElement('div'); actions.className = 'detail-actions';
+        if (isLogin) {
+            var fav = document.createElement('button'); fav.id = 'favoriteButton'; fav.type = 'button'; fav.className = 'btn-app ' + (favorited ? 'warn' : ''); updateFavButton(fav); fav.addEventListener('click', toggleFavorite); actions.appendChild(fav);
+        } else {
+            var login = document.createElement('a'); login.className = 'btn-app'; login.href = ctx + '/page/login?returnUrl=' + encodeURIComponent(location.pathname + location.search); login.textContent = '登录后收藏'; actions.appendChild(login);
+        }
+        var identify = document.createElement('a'); identify.className = 'btn-app secondary'; identify.href = ctx + '/page/identify/upload?type=' + (species.category === 'PLANT' ? 'PLANT' : 'ANIMAL'); identify.innerHTML = '<i data-lucide="scan-search"></i>发起识别'; actions.appendChild(identify);
+        var expert = document.createElement('a'); expert.className = 'btn-app secondary'; expert.href = ctx + '/page/expert/question?speciesId=' + species.speciesId; expert.textContent = '专家求证'; actions.appendChild(expert);
+        var graph = document.createElement('a'); graph.className = 'btn-app secondary'; graph.href = ctx + '/page/knowledge/graph?speciesId=' + species.speciesId; graph.textContent = '知识关系'; actions.appendChild(graph);
+        summary.appendChild(h1); summary.appendChild(latin); summary.appendChild(tags); summary.appendChild(desc); summary.appendChild(actions);
+        hero.appendChild(media); hero.appendChild(summary); box.appendChild(hero);
 
-    var ucns = ['LC','NT','VU','EN','CR','EW'];
-    var ucnText = sp.ucn || '';
-    var ucnClass = 'badge ucn';
-    if (ucnText === 'LC') ucnClass = 'badge lc';
-    else if (ucnText === 'NT') ucnClass = 'badge nt';
-    else if (!ucnText) ucnClass = '';
-    var ucnBadge = ucnText ? '<span class="'+ucnClass+'">IUCN: '+ucnText+'</span>' : '';
+        var sections = document.createElement('div'); sections.className = 'detail-sections';
+        var facts = document.createElement('section'); facts.className = 'detail-section';
+        var factsTitle = document.createElement('h2'); factsTitle.textContent = '档案资料'; facts.appendChild(factsTitle);
+        var factGrid = document.createElement('div'); factGrid.className = 'detail-facts';
+        addFact(factGrid, '形态特征', species.morphology); addFact(factGrid, '生境', species.habitat); addFact(factGrid, '资料来源', species.source); addFact(factGrid, '完整分类路径', data.taxonPath);
+        facts.appendChild(factGrid); sections.appendChild(facts);
 
-    area.innerHTML =
-        '<div class="detail-card">' +
-            '<div class="cover-panel">' +
-                '<div class="cover-placeholder">' +
-                    '<div class="emoji">' + emoji + '</div>' +
-                    '<div class="cover-label">📷 封面图片占位</div>' +
-                    '<div class="cover-label">真实项目调 /api/file 接口</div>' +
-                '</div>' +
-            '</div>' +
-            '<div class="info-panel">' +
-                '<h1>' + sp.cnName + '</h1>' +
-                (sp.enName ? '<div class="latin">' + sp.enName + '</div>' : '') +
-                (sp.latinName ? '<div class="latin" style="color:#444">' + sp.latinName + '</div>' : '') +
-                '<div>' +
-                    (sp.category ? '<span class="badge">' + sp.category + '</span>' : '') +
-                    ucnBadge +
-                '</div>' +
-                '<div class="info-grid">' +
-                    infoRow('中文名', sp.cnName) +
-                    (sp.latinName ? infoRow('学名', sp.latinName) : '') +
-                    (sp.enName ? infoRow('英文名', sp.enName) : '') +
-                    (data.taxonNode ? infoRow('分类', (data.taxonNode.cnName||'') + (data.taxonNode.rank ? ' ('+data.taxonNode.rank+')':'')) : '') +
-                    (sp.ucn ? infoRow('保护等级', sp.ucn) : '') +
-                    (sp.distribution ? infoRow('分布', sp.distribution) : '') +
-                    (sp.habitat ? infoRow('生境', sp.habitat) : '') +
-                    (sp.description ? infoRow('描述', sp.description) : '') +
-                '</div>' +
-                '<div class="actions">' +
-                    (IS_LOGIN
-                        ? '<button class="btn '+(favorited?'favorited':'btn-primary')+'" id="favBtn" onclick="toggleFav()">' +
-                            (favorited ? '★ 已收藏' : '☆ 收藏') +
-                          '</button>'
-                        : '<span class="empty-tip" style="padding:0">请先 <a href="${pageContext.request.contextPath}/page/login">登录</a> 后收藏</span>'
-                    ) +
-                    '<a class="btn btn-outline" href="${pageContext.request.contextPath}/page/species/list">返回列表</a>' +
-                '</div>' +
-            '</div>' +
-        '</div>';
-}
-
-function infoRow(label, val) {
-    return '<div class="info-row"><div class="label">' + label + '</div><div class="value">' + (val || '-') + '</div></div>';
-}
-
-function toggleFav() {
-    var btn = document.getElementById('favBtn');
-    if (!btn) return;
-    var isFav = btn.classList.contains('favorited');
-    if (isFav) {
-        // 取消收藏
-        fetch(ctx + '/api/favorite/' + SPECIES_ID, { method:'DELETE' })
-            .then(r=>r.json()).then(d=>{
-                if (d.code === 0) {
-                    btn.classList.remove('favorited'); btn.classList.add('btn-primary');
-                    btn.textContent = '☆ 收藏';
-                } else alert('操作失败');
-            }).catch(()=>alert('操作失败'));
-    } else {
-        fetch(ctx + '/api/favorite?speciesId=' + SPECIES_ID, { method:'POST' })
-            .then(r=>r.json()).then(d=>{
-                if (d.code === 0) {
-                    btn.classList.add('favorited'); btn.classList.remove('btn-primary');
-                    btn.textContent = '★ 已收藏';
-                } else alert('操作失败');
-            }).catch(()=>alert('操作失败'));
+        var sampleSection = document.createElement('section'); sampleSection.className = 'detail-section';
+        var sampleTitle = document.createElement('h2'); sampleTitle.textContent = '图像与音频样本（' + samples.length + '）'; sampleSection.appendChild(sampleTitle);
+        if (!samples.length) {
+            var empty = document.createElement('div'); empty.className = 'empty-state'; empty.textContent = '暂无已关联的媒体样本'; sampleSection.appendChild(empty);
+        } else {
+            var gallery = document.createElement('div'); gallery.className = 'sample-gallery';
+            samples.forEach(function (sample) {
+                var item = document.createElement('div'); item.className = 'sample-item';
+                if (sample.mediaType === 'IMAGE') {
+                    var sampleImg = document.createElement('img'); sampleImg.src = mediaUrl(sample.fileUrl); sampleImg.alt = species.cnName + '图像样本'; sampleImg.loading = 'lazy'; item.appendChild(sampleImg);
+                } else if (sample.mediaType === 'AUDIO') {
+                    var audio = document.createElement('audio'); audio.controls = true; audio.preload = 'metadata'; audio.src = mediaUrl(sample.fileUrl); item.appendChild(audio);
+                }
+                var caption = document.createElement('small'); caption.textContent = (sample.originalName || '样本 #' + sample.sampleId) + ' · ' + Senzhi.dateText(sample.collectedAt); item.appendChild(caption); gallery.appendChild(item);
+            });
+            sampleSection.appendChild(gallery);
+        }
+        sections.appendChild(sampleSection); box.appendChild(sections);
+        if (window.lucide) window.lucide.createIcons();
     }
-}
-
-// 入口
-SPECIES_ID = getQuery('speciesId');
-if (!SPECIES_ID) {
-    document.getElementById('detailArea').innerHTML = '<div class="empty-tip">缺少 speciesId 参数</div>';
-} else {
-    fetch(ctx + '/api/species/' + SPECIES_ID)
-        .then(r => r.json())
-        .then(d => {
-            if (d.code === 0) renderDetail(d.data);
-            else document.getElementById('detailArea').innerHTML = '<div class="empty-tip">' + (d.msg || '加载失败') + '</div>';
-        })
-        .catch(()=>{ alert('操作失败'); document.getElementById('detailArea').innerHTML = '<div class="empty-tip">网络错误</div>'; });
-}
+    function pill(text, cls) { var span = document.createElement('span'); span.className = 'status-pill ' + cls; span.textContent = text; return span; }
+    function addFact(grid, label, value) {
+        var fact = document.createElement('div'); fact.className = 'fact';
+        var l = document.createElement('label'); l.textContent = label;
+        var v = document.createElement('div'); v.textContent = value || '暂未录入';
+        fact.appendChild(l); fact.appendChild(v); grid.appendChild(fact);
+    }
+    function updateFavButton(button) { button.innerHTML = '<i data-lucide="' + (favorited ? 'bookmark-check' : 'bookmark') + '"></i>' + (favorited ? '已收藏' : '收藏物种'); if(window.lucide)window.lucide.createIcons(); }
+    function toggleFavorite() {
+        var button = document.getElementById('favoriteButton'); button.disabled = true;
+        Senzhi.api(favorited ? '/api/favorite/' + id : '/api/favorite', { method:favorited ? 'DELETE' : 'POST', data:favorited ? null : { speciesId:id } })
+            .then(function () { favorited = !favorited; button.classList.toggle('warn', favorited); updateFavButton(button); Senzhi.toast(favorited ? '已加入收藏' : '已取消收藏'); })
+            .catch(function (e) { Senzhi.toast(e.message, 'error'); }).finally(function () { button.disabled = false; });
+    }
+});
 </script>
 </body>
 </html>

@@ -15,6 +15,7 @@ public interface ExpertProfileMapper {
 
     int insert(ExpertProfile entity);
     int update(ExpertProfile entity);
+    int resetForReview(ExpertProfile entity);
     int deleteById(@Param("expertId") Integer expertId);
     int count(@Param("auditStatus") Integer auditStatus);
 }

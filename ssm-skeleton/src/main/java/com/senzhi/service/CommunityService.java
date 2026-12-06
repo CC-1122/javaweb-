@@ -20,7 +20,9 @@ public interface CommunityService {
     void submitForReview(Integer postId, Integer authorId);
 
     /** 帖子列表分页（游客不传 status 时默认仅 PUBLISHED） */
-    PageInfo<CommunityPost> listPosts(String category, String status, int pageNum, int pageSize);
+    PageInfo<CommunityPost> listPosts(String category, String status, String keyword, int pageNum, int pageSize);
+
+    PageInfo<CommunityPost> listMyPosts(Integer authorId, String status, int pageNum, int pageSize);
 
     /** 获取帖子详情 */
     CommunityPost getPost(Integer postId);
@@ -52,6 +54,13 @@ public interface CommunityService {
     /** 取消点赞 */
     void unlikePost(Integer postId, Integer userId);
 
-    /** 举报帖子或评论：targetType 由调用方传入 */
-    CommunityReport report(Integer postOrCommentId, Integer userId, String reason);
+    /** 当前用户是否已点赞该帖子（用于详情页按钮态回显） */
+    boolean isLiked(Integer postId, Integer userId);
+
+    /** 举报帖子或评论：targetType = POST / COMMENT */
+    CommunityReport report(String targetType, Integer targetId, Integer userId, String reason);
+
+    PageInfo<CommunityReport> listReports(Integer status, int pageNum, int pageSize);
+
+    void handleReport(Integer reportId, Integer operatorId, Integer status, String result, boolean offline);
 }
