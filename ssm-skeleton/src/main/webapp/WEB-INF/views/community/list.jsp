@@ -48,7 +48,9 @@
             .search-bar input { min-width: 0; }
         }
         .post-card .meta .author { color:var(--ink); }
-        .post-card .meta span { display:flex; align-items:center; gap:3px; }
+        .post-card .meta span { display:flex; align-items:center; gap:4px; }
+        .post-card .meta svg, .page-heading h1 svg, .btn-app svg, .loading svg { width:16px; height:16px; }
+        .post-photo { width:100%; max-height:220px; object-fit:cover; border-radius:8px; margin:0 0 12px; display:block; background:var(--canvas); }
 
         .empty { text-align:center; color:var(--muted); padding:60px 20px; font-size:14px; background:var(--paper); border-radius:8px; }
         .loading { text-align:center; color:var(--muted); padding:40px; }
@@ -67,12 +69,12 @@
         <div class="page-heading">
             <div>
                 <span class="eyebrow">Community</span>
-                <h1>💬 生态社区</h1>
+                <h1><i data-lucide="messages-square"></i> 生态社区</h1>
                 <p>分享观察笔记、科普内容与鉴定求助，和社区一起记录自然。</p>
             </div>
             <div class="heading-actions">
                 <% if (u != null) { %>
-                    <a class="btn-app" href="${pageContext.request.contextPath}/page/community/post">✍️ 发帖</a>
+                    <a class="btn-app" href="${pageContext.request.contextPath}/page/community/post"><i data-lucide="pencil"></i> 发帖</a>
                 <% } else { %>
                     <a class="btn-app" href="${pageContext.request.contextPath}/page/login">登录后发帖</a>
                 <% } %>
@@ -81,7 +83,7 @@
 
         <div class="search-bar">
             <input type="text" id="keyword" placeholder="搜索帖子标题/内容..." onkeydown="if(event.key==='Enter') loadList()"/>
-            <button class="btn-app" onclick="loadList()">🔍 搜索</button>
+            <button class="btn-app" onclick="loadList()"><i data-lucide="search"></i> 搜索</button>
         </div>
 
         <div class="cat-tabs" id="catTabs">
@@ -91,7 +93,7 @@
             <button data-cat="IDENTIFY_REQUEST" onclick="switchCat(this,'IDENTIFY_REQUEST')">求鉴定</button>
         </div>
 
-        <div class="post-list" id="list"><div class="loading">🔄 加载中...</div></div>
+        <div class="post-list" id="list"><div class="loading"><i data-lucide="loader"></i> 加载中...</div></div>
         <div class="pager" id="pager"></div>
     </main>
 
@@ -111,6 +113,8 @@ function catLabel(cat) {
     var map = { NOTE:'观察笔记', SCIENCE:'科普分享', IDENTIFY_REQUEST:'求鉴定', BOTANY:'植物学', ZOOLOGY:'动物学', ECOLOGY:'生态学', QUESTION:'提问', DISCUSSION:'讨论' };
     return map[cat] || cat || '全部';
 }
+function icon(name) { return '<i data-lucide="' + name + '"></i>'; }
+function paintIcons() { if (window.lucide) window.lucide.createIcons(); }
 function catClass(cat) {
     return (cat || '').toLowerCase() + '-cat';
 }
@@ -143,21 +147,26 @@ function renderList(data) {
         return;
     }
     box.innerHTML = data.list.map(function(p) {
+        var photo = (/^\d+$/.test(String(p.imageFileId || '')))
+            ? '<img class="post-photo" src="' + ctx + '/api/file/' + p.imageFileId + '/content" alt=""/>'
+            : '';
         return '<div class="post-card" onclick="location.href=\'' + ctx + '/page/community/detail?postId=' + p.postId + '\'">' +
+            photo +
             '<div class="title-row">' +
                 '<div class="title">' + esc(p.title) + '</div>' +
                 (p.category ? '<span class="cat-tag ' + esc(catClass(p.category)) + '">' + esc(catLabel(p.category)) + '</span>' : '') +
             '</div>' +
             '<div class="excerpt">' + esc((p.content || '').slice(0, 160)) + '</div>' +
             '<div class="meta">' +
-                '<span class="author">👤 ' + esc(p.authorName || '匿名') + '</span>' +
-                '<span>👁 ' + (p.viewCount||0) + '</span>' +
-                '<span>💬 ' + (p.commentCount||0) + '</span>' +
-                '<span>👍 ' + (p.likeCount||0) + '</span>' +
-                '<span>🕐 ' + Senzhi.dateText(p.createdAt) + '</span>' +
+                '<span class="author">' + icon('user') + esc(p.authorName || '匿名') + '</span>' +
+                '<span>' + icon('eye') + (p.viewCount||0) + '</span>' +
+                '<span>' + icon('message-circle') + (p.commentCount||0) + '</span>' +
+                '<span>' + icon('thumbs-up') + (p.likeCount||0) + '</span>' +
+                '<span>' + icon('clock') + Senzhi.dateText(p.createdAt) + '</span>' +
             '</div>' +
         '</div>';
     }).join('');
+    paintIcons();
     renderPager(data);
 }
 
@@ -172,6 +181,7 @@ function renderPager(data) {
     p.innerHTML = h;
 }
 
+paintIcons();
 loadList();
 </script>
 </body>

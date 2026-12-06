@@ -9,6 +9,7 @@
         <result column="category"     property="category"/>
         <result column="title"        property="title"/>
         <result column="content"      property="content"/>
+        <result column="image_file_id" property="imageFileId"/>
         <result column="obs_id"       property="obsId"/>
         <result column="status"       property="status"/>
         <result column="audit_comment" property="auditComment"/>
@@ -54,8 +55,8 @@
 
     <insert id="insert" parameterType="com.senzhi.entity.CommunityPost"
             useGeneratedKeys="true" keyProperty="postId">
-        INSERT INTO community_post (author_id, category, title, content, obs_id, status)
-        VALUES (#{authorId}, #{category}, #{title}, #{content}, #{obsId}, #{status})
+        INSERT INTO community_post (author_id, category, title, content, image_file_id, obs_id, status)
+        VALUES (#{authorId}, #{category}, #{title}, #{content}, #{imageFileId}, #{obsId}, #{status})
     </insert>
 
     <update id="update">
@@ -63,6 +64,7 @@
         <set>
             <if test="title != null">title = #{title},</if>
             <if test="content != null">content = #{content},</if>
+            <if test="imageFileId != null">image_file_id = #{imageFileId},</if>
             <if test="category != null">category = #{category},</if>
             <if test="obsId != null">obs_id = #{obsId},</if>
             <if test="status != null">status = #{status},</if>
@@ -80,6 +82,11 @@
     <update id="clearAuditComment">
         UPDATE community_post SET audit_comment = NULL WHERE post_id = #{postId}
     </update>
+
+    <select id="countPublishedByImage" resultType="int">
+        SELECT COUNT(*) FROM community_post
+        WHERE image_file_id = #{imageFileId} AND status = 'PUBLISHED'
+    </select>
 
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM community_post

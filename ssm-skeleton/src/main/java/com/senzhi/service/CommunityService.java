@@ -11,10 +11,10 @@ import java.util.List;
 public interface CommunityService {
 
     /** 创建帖子，状态 DRAFT */
-    CommunityPost createPost(Integer authorId, String category, String title, String content);
+    CommunityPost createPost(Integer authorId, String category, String title, String content, Integer imageFileId);
 
-    /** 更新帖子（仅 DRAFT 状态可改） */
-    void updatePost(Integer postId, Integer authorId, String title, String content);
+    /** 更新帖子（草稿或退回可改） */
+    void updatePost(Integer postId, Integer authorId, String title, String content, Integer imageFileId);
 
     /** 提交审核：DRAFT → PENDING */
     void submitForReview(Integer postId, Integer authorId);

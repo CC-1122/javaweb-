@@ -5,6 +5,7 @@ import com.senzhi.entity.SysRole;
 import com.senzhi.entity.SysUser;
 import com.senzhi.mapper.SysRoleMapper;
 import com.senzhi.mapper.BizFileMapper;
+import com.senzhi.mapper.CommunityPostMapper;
 import com.senzhi.service.SysUserService;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.context.support.WebApplicationContextUtils;
@@ -42,6 +43,7 @@ public class AuthFilter implements Filter {
     private SysUserService userService;
     private SysRoleMapper roleMapper;
     private BizFileMapper fileMapper;
+    private CommunityPostMapper communityPostMapper;
 
     @Override
     public void init(FilterConfig filterConfig) throws ServletException {
@@ -55,6 +57,7 @@ public class AuthFilter implements Filter {
         this.userService = context.getBean(SysUserService.class);
         this.roleMapper = context.getBean(SysRoleMapper.class);
         this.fileMapper = context.getBean(BizFileMapper.class);
+        this.communityPostMapper = context.getBean(CommunityPostMapper.class);
     }
 
     @Override
@@ -130,7 +133,17 @@ public class AuthFilter implements Filter {
             return true;
         }
         // 仅内置素材可公开播放/预览；用户上传的文件仍需登录并通过归属校验。
-        return path.matches("^/api/file/[0-9]+/content$") && isClasspathFile(path);
+        return path.matches("^/api/file/[0-9]+/content$")
+                && (isClasspathFile(path) || isPublishedCommunityImage(path));
+    }
+
+    private boolean isPublishedCommunityImage(String path) {
+        try {
+            Integer fileId = Integer.valueOf(path.split("/")[3]);
+            return communityPostMapper.countPublishedByImage(fileId) > 0;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private boolean isClasspathFile(String path) {

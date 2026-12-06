@@ -20,6 +20,9 @@
         .post-card .content {
             font-size:15px; color:var(--ink); line-height:1.9; white-space:pre-wrap; word-break:break-word;
         }
+        .post-photo { width:100%; max-height:460px; object-fit:cover; border-radius:8px; margin:0 0 16px; display:block; background:var(--canvas); }
+        .post-card .meta svg, .stat-tags svg, .like-btn svg, .cmt-author svg, .page-heading h1 svg, .comments-panel h3 svg, .loading svg { width:16px; height:16px; }
+        .status-pill { margin-left:auto; padding:2px 10px; border-radius:10px; background:var(--canvas); color:var(--forest-700); font-size:12px; }
 
         .like-row {
             margin-top:22px; display:flex; align-items:center; gap:14px; padding-top:14px;
@@ -75,18 +78,18 @@
         <div class="page-heading">
             <div>
                 <span class="eyebrow">Community</span>
-                <h1>💬 帖子详情</h1>
+                <h1><i data-lucide="messages-square"></i> 帖子详情</h1>
                 <p>浏览帖子内容、点赞并参与评论。</p>
             </div>
             <div class="heading-actions">
-                <a class="btn-app secondary" href="${pageContext.request.contextPath}/page/community/list">← 返回列表</a>
+                <a class="btn-app secondary" href="${pageContext.request.contextPath}/page/community/list"><i data-lucide="arrow-left"></i> 返回列表</a>
             </div>
         </div>
 
-        <div id="postArea"><div class="loading">🔄 加载中...</div></div>
+        <div id="postArea"><div class="loading"><i data-lucide="loader"></i> 加载中...</div></div>
 
         <div class="comments-panel">
-            <h3>💬 评论 <span id="cmtCount" style="color:var(--muted);font-size:13px;font-weight:normal"></span></h3>
+            <h3><i data-lucide="message-circle"></i> 评论 <span id="cmtCount" style="color:var(--muted);font-size:13px;font-weight:normal"></span></h3>
 
             <% if (u != null) { %>
             <div class="comment-form">
@@ -119,8 +122,14 @@ function getQuery(name) {
 }
 
 function catLabel(cat) {
-    var map = { BOTANY:'🌿 植物学', ZOOLOGY:'🐾 动物学', ECOLOGY:'🌍 生态学', QUESTION:'❓ 提问', DISCUSSION:'💡 讨论' };
+    var map = { NOTE:'观察笔记', SCIENCE:'科普分享', IDENTIFY_REQUEST:'求鉴定', BOTANY:'植物学', ZOOLOGY:'动物学', ECOLOGY:'生态学', QUESTION:'提问', DISCUSSION:'讨论' };
     return map[cat] || cat || '';
+}
+function icon(name) { return '<i data-lucide="' + name + '"></i>'; }
+function paintIcons() { if (window.lucide) window.lucide.createIcons(); }
+function statusText(status) {
+    var map = { DRAFT:'草稿', PENDING:'待审核', REJECTED:'已退回', OFFLINE:'已下线', PUBLISHED:'已发布' };
+    return map[status] || status || '';
 }
 
 function loadPost() {
@@ -154,26 +163,34 @@ function esc(s) {
 function renderPost(post) {
     if (!post) { document.getElementById('postArea').innerHTML = '<div class="empty">帖子不存在</div>'; return; }
     var area = document.getElementById('postArea');
+    var photo = (/^\d+$/.test(String(post.imageFileId || '')))
+        ? '<img class="post-photo" src="' + ctx + '/api/file/' + post.imageFileId + '/content" alt="观察照片"/>'
+        : '';
+    var pending = post.status && post.status !== 'PUBLISHED'
+        ? '<span class="status-pill">' + esc(statusText(post.status)) + '</span>' : '';
     area.innerHTML =
         '<div class="post-card">' +
             '<div class="title">' + esc(post.title) + '</div>' +
             '<div class="meta">' +
                 '<span class="cat-tag">' + esc(post.category ? catLabel(post.category) : '全部') + '</span>' +
-                '<span>👤 ' + esc(post.authorName || '匿名') + '</span>' +
-                '<span>🕐 ' + Senzhi.dateText(post.createdAt) + '</span>' +
+                '<span>' + icon('user') + esc(post.authorName || '匿名') + '</span>' +
+                '<span>' + icon('clock') + Senzhi.dateText(post.createdAt) + '</span>' +
+                pending +
             '</div>' +
+            photo +
             '<div class="content">' + esc(post.content || '') + '</div>' +
             '<div class="like-row">' +
                 '<button class="like-btn ' + (post.liked ? 'liked' : '') + '" id="likeBtn" onclick="toggleLike()">' +
-                    (post.liked ? '❤️' : '🤍') + ' 点赞' +
+                    icon(post.liked ? 'heart' : 'heart') + ' 点赞' +
                 '</button>' +
                 '<div class="stat-tags">' +
-                    '<span>👁 ' + (post.viewCount||0) + '</span>' +
-                    '<span>💬 ' + (post.commentCount||0) + '</span>' +
-                    '<span>👍 ' + (post.likeCount||0) + '</span>' +
+                    '<span>' + icon('eye') + (post.viewCount||0) + '</span>' +
+                    '<span>' + icon('message-circle') + (post.commentCount||0) + '</span>' +
+                    '<span>' + icon('thumbs-up') + (post.likeCount||0) + '</span>' +
                 '</div>' +
             '</div>' +
         '</div>';
+    paintIcons();
 }
 
 function toggleLike() {
@@ -188,7 +205,8 @@ function toggleLike() {
                 if (btn) {
                     btn.classList.toggle('liked');
                     var on = btn.classList.contains('liked');
-                    btn.innerHTML = (on ? '❤️' : '🤍') + ' 点赞';
+                    btn.innerHTML = icon('heart') + ' 点赞';
+                    paintIcons();
                 }
                 loadPost();
             } else {
@@ -218,12 +236,13 @@ function renderComments(comments) {
     document.getElementById('cmtList').innerHTML = list.map(function(c){
         return '<div class="cmt-item">' +
             '<div class="cmt-head">' +
-                '<span class="cmt-author">👤 ' + esc(c.authorName||'匿名') + '</span>' +
+                '<span class="cmt-author">' + icon('user') + esc(c.authorName||'匿名') + '</span>' +
                 '<span class="cmt-time">' + Senzhi.dateText(c.createdAt) + '</span>' +
             '</div>' +
             '<div class="cmt-content">' + esc(c.content||'') + '</div>' +
         '</div>';
     }).join('');
+    paintIcons();
 }
 
 function postComment() {

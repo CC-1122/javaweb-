@@ -9,6 +9,7 @@ public class CommunityPost {
     private String  category;
     private String  title;
     private String  content;
+    private Integer imageFileId;
     private Integer obsId;
     private String  status;
     private String  auditComment;
@@ -28,6 +29,8 @@ public class CommunityPost {
     public void setTitle(String title)         { this.title = title; }
     public String getContent()                 { return content; }
     public void setContent(String content)     { this.content = content; }
+    public Integer getImageFileId()            { return imageFileId; }
+    public void setImageFileId(Integer imageFileId) { this.imageFileId = imageFileId; }
     public Integer getObsId()                  { return obsId; }
     public void setObsId(Integer obsId)        { this.obsId = obsId; }
     public String getStatus()                  { return status; }

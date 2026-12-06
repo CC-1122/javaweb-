@@ -4,6 +4,7 @@ import com.senzhi.entity.BizFile;
 import com.senzhi.entity.BizSample;
 import com.senzhi.entity.SysUser;
 import com.senzhi.mapper.BizFileMapper;
+import com.senzhi.mapper.CommunityPostMapper;
 import com.senzhi.mapper.SampleQueryMapper;
 import com.senzhi.common.web.SessionUtil;
 import com.senzhi.service.SysUserRoleService;
@@ -39,6 +40,7 @@ public class FileContentController {
     private static final String CLASSPATH_PREFIX = "classpath:";
 
     @Autowired private BizFileMapper fileMapper;
+    @Autowired private CommunityPostMapper communityPostMapper;
     @Autowired private SampleQueryMapper sampleQueryMapper;
     @Autowired private SysUserRoleService userRoleService;
 
@@ -173,6 +175,7 @@ public class FileContentController {
         if (file.getStoredPath() != null && file.getStoredPath().startsWith(CLASSPATH_PREFIX)) {
             return true;
         }
+        if (communityPostMapper.countPublishedByImage(file.getFileId()) > 0) return true;
         SysUser user = SessionUtil.getUser(request);
         if (user == null) return false;
         if (user.getUserId().equals(file.getUploaderId())) return true;
