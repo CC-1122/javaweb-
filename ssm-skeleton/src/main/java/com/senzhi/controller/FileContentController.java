@@ -1,10 +1,8 @@
 package com.senzhi.controller;
 
 import com.senzhi.entity.BizFile;
-import com.senzhi.entity.BizSample;
 import com.senzhi.entity.SysUser;
 import com.senzhi.mapper.BizFileMapper;
-import com.senzhi.mapper.SampleQueryMapper;
 import com.senzhi.common.web.SessionUtil;
 import com.senzhi.service.SysUserRoleService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,7 +37,6 @@ public class FileContentController {
     private static final String CLASSPATH_PREFIX = "classpath:";
 
     @Autowired private BizFileMapper fileMapper;
-    @Autowired private SampleQueryMapper sampleQueryMapper;
     @Autowired private SysUserRoleService userRoleService;
 
     @Value("${upload.store.path:/opt/senzhi/uploads/}")
@@ -88,7 +85,7 @@ public class FileContentController {
         String mime = bizFile.getMimeType();
         response.setContentType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
         response.setHeader("Accept-Ranges", "bytes");
-        response.setHeader("Cache-Control", "private, max-age=600");
+        response.setHeader("Cache-Control", "private, no-store");
         response.setHeader("Content-Disposition", "inline");
 
         long start = 0L;
@@ -178,13 +175,11 @@ public class FileContentController {
         if (user.getUserId().equals(file.getUploaderId())) return true;
 
         List<String> roles = userRoleService.getRoleCodesByUserId(user.getUserId());
-        if (roles != null && (roles.contains("ADMIN") || roles.contains("SUPER_ADMIN")
-                || roles.contains("EXPERT"))) {
+        if (roles != null && (roles.contains("ADMIN") || roles.contains("SUPER_ADMIN"))) {
             return true;
         }
-        // 已进入有效样本库的媒体允许登录用户在样本详情中预览。
-        BizSample sample = sampleQueryMapper.selectByFileId(file.getFileId());
-        return sample != null && (sample.getDeletedFlag() == null || sample.getDeletedFlag() == 0);
+        return fileMapper.canReadQuestionFile(file.getFileId(), user.getUserId())
+                || fileMapper.canReadSample(file.getFileId(), user.getUserId());
     }
 
     private byte[] readAll(InputStream in) throws IOException {

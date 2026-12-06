@@ -30,6 +30,45 @@
         SELECT * FROM biz_file WHERE file_id = #{fileId}
     </select>
 
+    <select id="canReadQuestionFile" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM biz_file_relation r
+            JOIN expert_question q ON q.q_id = r.target_id
+            LEFT JOIN expert_profile e ON e.expert_id = q.expert_id AND e.audit_status = 1
+            WHERE r.file_id = #{fileId} AND r.target_type = 'EXPERT_QUESTION'
+              AND (q.asker_id = #{userId} OR
+                  (e.user_id = #{userId} AND q.status IN ('PROCESSING','NEED_SUPPLY','ANSWERED','CLOSED')))
+        )
+    </select>
+
+    <select id="canReadSample" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM biz_sample s
+            WHERE s.file_id = #{fileId} AND s.deleted_flag = 0 AND s.audit_status = 1
+              AND (s.creator_id = #{userId} OR EXISTS (
+                  SELECT 1 FROM biz_observation o
+                  WHERE (o.obs_id = s.source_obs_id OR EXISTS (
+                      SELECT 1 FROM biz_sample_relation r WHERE r.sample_id = s.sample_id AND r.obs_id = o.obs_id
+                  )) AND o.deleted_flag = 0 AND (o.observer_id = #{userId} OR
+                      (o.public_scope = 'PUBLIC' AND o.audit_status = 1) OR
+                      (o.public_scope = 'ORG' AND EXISTS (
+                          SELECT 1 FROM org_member om WHERE om.org_id = o.org_id
+                              AND om.user_id = #{userId} AND om.status = 1
+                      )))
+              ) OR (s.source_obs_id IS NULL AND (s.org_id IS NULL OR EXISTS (
+                  SELECT 1 FROM org_member om WHERE om.org_id = s.org_id
+                      AND om.user_id = #{userId} AND om.status = 1
+              )) AND NOT EXISTS (
+                  SELECT 1 FROM biz_sample_relation r WHERE r.sample_id = s.sample_id
+              )))
+        )
+    </select>
+
+    <insert id="attachQuestion">
+        INSERT INTO biz_file_relation(file_id, target_type, target_id, purpose)
+        VALUES (#{fileId}, 'EXPERT_QUESTION', #{questionId}, 'ATTACH')
+    </insert>
+
     <insert id="insert" parameterType="com.senzhi.entity.BizFile"
             useGeneratedKeys="true" keyProperty="fileId">
         INSERT INTO biz_file (original_name, stored_path, file_type, mime_type, file_size, uploader_id)

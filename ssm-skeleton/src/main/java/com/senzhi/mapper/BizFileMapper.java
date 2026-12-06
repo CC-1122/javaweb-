@@ -13,6 +13,9 @@ public interface BizFileMapper {
 
     BizFile selectById(@Param("fileId") Integer fileId);
 
+    boolean canReadSample(@Param("fileId") Integer fileId, @Param("userId") Integer userId);
+    boolean canReadQuestionFile(@Param("fileId") Integer fileId, @Param("userId") Integer userId);
+    int attachQuestion(@Param("fileId") Integer fileId, @Param("questionId") Integer questionId);
     int insert(BizFile entity);
     int update(BizFile entity);
     int deleteById(@Param("fileId") Integer fileId);

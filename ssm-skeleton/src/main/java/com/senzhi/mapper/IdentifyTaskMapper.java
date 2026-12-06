@@ -16,7 +16,8 @@ public interface IdentifyTaskMapper {
 
     int insert(IdentifyTask entity);
     int update(IdentifyTask entity);
-    int deleteById(@Param("taskId") Integer taskId);
+    IdentifyTask lockById(@Param("taskId") Integer taskId);
+    int archive(@Param("taskId") Integer taskId);
     int count(@Param("submitterId") Integer submitterId,
               @Param("status") String status);
 

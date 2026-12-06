@@ -6,6 +6,7 @@
     <resultMap id="BaseMap" type="com.senzhi.entity.IdentifyResult">
         <id     column="result_id"     property="resultId"/>
         <result column="task_id"       property="taskId"/>
+        <result column="observation_id" property="observationId"/>
         <result column="species_id"    property="speciesId"/>
         <result column="individual_id" property="individualId"/>
         <result column="score"         property="score"/>
@@ -30,6 +31,14 @@
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM identify_result WHERE result_id = #{resultId}
     </select>
+
+    <select id="lockById" resultMap="BaseMap">
+        SELECT * FROM identify_result WHERE result_id = #{resultId} FOR UPDATE
+    </select>
+
+    <update id="linkObservation">
+        UPDATE identify_result SET observation_id = #{obsId} WHERE result_id = #{resultId}
+    </update>
 
     <insert id="insert" parameterType="com.senzhi.entity.IdentifyResult"
             useGeneratedKeys="true" keyProperty="resultId">

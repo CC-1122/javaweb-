@@ -11,15 +11,15 @@
     </div>
     <div class="filter-bar">
         <select id="mediaType" class="form-select" style="width:160px" aria-label="媒体类型"><option value="">全部媒体</option><option value="IMAGE">图像</option><option value="AUDIO">音频</option></select>
-        <select id="status" class="form-select" style="width:160px" aria-label="任务状态"><option value="">全部状态</option><option value="PENDING">待处理</option><option value="PROCESSING">处理中</option><option value="SUCCESS">成功</option><option value="FAILED">失败</option></select>
+        <select id="status" class="form-select" style="width:160px" aria-label="任务状态"><option value="">全部状态</option><option value="PENDING">待处理</option><option value="PROCESSING">处理中</option><option value="SUCCESS">成功</option><option value="FAILED">失败</option><option value="ARCHIVED">已归档</option></select>
         <button class="btn-app" id="filterButton" type="button"><i data-lucide="search"></i>查询</button>
         <button class="btn-app secondary" id="resetButton" type="button">重置</button>
     </div>
     <section class="data-panel">
         <div class="filter-bar" style="border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0">
             <strong>当前页已选 <span id="selectedCount">0</span> 项</strong>
-            <button class="btn btn-sm btn-outline-danger" id="batchDelete" type="button" disabled><i data-lucide="trash-2"></i>批量删除</button>
-            <span class="text-muted">已有专家复核记录的任务不能删除</span>
+            <button class="btn btn-sm btn-outline-danger" id="batchDelete" type="button" disabled><i data-lucide="trash-2"></i>批量归档</button>
+            <span class="text-muted">已有专家复核记录的任务暂不归档</span>
         </div>
         <div class="table-responsive">
             <table class="table align-middle">
@@ -36,6 +36,7 @@
         <div class="app-modal-body" id="detailBody"></div>
     </div>
 </div>
+<script src="${pageContext.request.contextPath}/static/js/identify-view.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var ctx = window.APP_CONTEXT || '', page = 1, pageSize = 10, selected = {}, currentTasks = [];
@@ -48,6 +49,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return p.toString();
     }
     function load() {
+        if (Object.keys(selected).length) Senzhi.toast('已清空上一页的选择');
         selected = {}; updateSelection();
         document.getElementById('taskBody').innerHTML = '<tr><td colspan="7" class="loading-state">正在加载...</td></tr>';
         Senzhi.api('/api/identify/list?' + query()).then(render).catch(function (e) {
@@ -56,13 +58,16 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
     function render(data) {
+        if (page > Math.max(1, data.pages)) { page = Math.max(1, data.pages); load(); return; }
+        var archived = document.getElementById('status').value === 'ARCHIVED';
+        document.getElementById('selectAll').disabled = archived;
         currentTasks = data.list || [];
         var body = document.getElementById('taskBody'); body.innerHTML = '';
         document.getElementById('selectAll').checked = false;
         if (!currentTasks.length) { body.innerHTML = '<tr><td colspan="7"><div class="empty-state"><i data-lucide="inbox"></i><h3>暂无识别记录</h3><p>调整筛选条件或新建一次识别</p></div></td></tr>'; }
         currentTasks.forEach(function (task) {
             var tr = document.createElement('tr');
-            var checkTd = document.createElement('td'), check = document.createElement('input'); check.type = 'checkbox'; check.checked = !!selected[task.taskId]; check.setAttribute('aria-label', '选择任务 ' + task.taskId);
+            var checkTd = document.createElement('td'), check = document.createElement('input'); check.type = 'checkbox'; check.disabled = archived; check.checked = !!selected[task.taskId]; check.setAttribute('aria-label', '选择任务 ' + task.taskId);
             check.addEventListener('change', function () { if (check.checked) selected[task.taskId] = true; else delete selected[task.taskId]; updateSelection(); }); checkTd.appendChild(check); tr.appendChild(checkTd);
             var id = document.createElement('td'); id.innerHTML = '<strong>#' + task.taskId + '</strong>'; tr.appendChild(id);
             var type = document.createElement('td'); type.textContent = (task.mediaType === 'AUDIO' ? '音频' : '图像') + ' / ' + (typeNames[task.subType] || task.subType); tr.appendChild(type);
@@ -71,9 +76,9 @@ document.addEventListener('DOMContentLoaded', function () {
             var error = document.createElement('td'); error.textContent = task.errorMsg || '-'; tr.appendChild(error);
             var actions = document.createElement('td');
             var detail = actionButton('详情', 'secondary', function () { showDetail(task.taskId); }); actions.appendChild(detail);
-            if (task.status === 'FAILED') actions.appendChild(actionButton('重试', 'secondary', function () { retry(task.taskId, false); }));
-            else actions.appendChild(actionButton('再次识别', 'secondary', function () { retry(task.taskId, true); }));
-            actions.appendChild(actionButton('删除', 'danger', function () { removeTasks([task.taskId]); }));
+            if (!archived && task.status === 'FAILED') actions.appendChild(actionButton('重试', 'secondary', function () { retry(task.taskId, false); }));
+            else if (!archived) actions.appendChild(actionButton('再次识别', 'secondary', function () { retry(task.taskId, true); }));
+            if (!archived) actions.appendChild(actionButton('归档', 'danger', function () { removeTasks([task.taskId]); }));
             tr.appendChild(actions); body.appendChild(tr);
         });
         Senzhi.pagination('#pagination', data, function (p) { page = p; load(); }, function (size) { pageSize = size; page = 1; load(); });
@@ -88,18 +93,18 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('batchDelete').disabled = count === 0;
     }
     function removeTasks(ids) {
-        if (!ids.length || !confirm('确认删除 ' + ids.length + ' 条识别历史？已有专家结论的任务会被保留。')) return;
+        if (!ids.length || !confirm('确认归档 ' + ids.length + ' 条识别历史？已有专家结论的任务会被保留。')) return;
         var data = new URLSearchParams(); ids.forEach(function (id) { data.append('ids', id); });
         Senzhi.api('/api/identify/task/batch-delete', { method:'POST', headers:{ 'Content-Type':'application/x-www-form-urlencoded' }, body:data.toString() })
             .then(function (result) {
-                var message = '成功删除 ' + result.successCount + ' 条';
-                if (result.failedItems.length) message += '，' + result.failedItems.length + ' 条未删除：' + result.failedItems.map(function(x){return '#'+x.id+' '+x.reason;}).join('；');
+                var message = '已归档 ' + result.successCount + ' 条';
+                if (result.failedItems.length) message += '，' + result.failedItems.length + ' 条未归档：' + result.failedItems.map(function(x){return '#'+x.id+' '+x.reason;}).join('；');
                 Senzhi.toast(message, result.failedItems.length ? 'info' : 'success'); load();
             }).catch(function (e) { Senzhi.toast(e.message, 'error'); });
     }
     function retry(id, resubmit) {
         Senzhi.api('/api/identify/task/' + id + (resubmit ? '/resubmit' : '/retry'), { method:'POST' }).then(function (data) {
-            Senzhi.toast(resubmit ? '新识别任务已完成' : '重试完成'); load(); showResult(data);
+            Senzhi.toast(resubmit ? '新识别任务已完成' : '重试完成'); load(); showDetail(data.task.taskId);
         }).catch(function (e) { Senzhi.toast(e.message, 'error'); });
     }
     function showDetail(id) {
@@ -111,15 +116,21 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('detailTitle').textContent = '任务 #' + data.task.taskId + ' · ' + (typeNames[data.task.subType] || data.task.subType);
         var body = document.getElementById('detailBody'); body.innerHTML = '';
         var meta = document.createElement('p'); meta.className = 'text-muted'; meta.textContent = (statusNames[data.task.status] || data.task.status) + ' · ' + Senzhi.dateText(data.task.createdAt) + ' · 调用模式 ' + data.task.invokeMode; body.appendChild(meta);
+        var media = document.createElement(data.task.mediaType === 'AUDIO' ? 'audio' : 'img');
+        media.src = ctx + '/api/file/' + data.task.fileId + '/content';
+        media.style.maxWidth = '100%'; media.controls = true; media.alt = '识别原图';
+        body.appendChild(media);
+        if (data.task.elapsedMillis != null) meta.textContent += ' · 耗时 ' + data.task.elapsedMillis + ' 毫秒';
         if (data.task.errorMsg) { var error = document.createElement('div'); error.className = 'notice-box error'; error.textContent = data.task.errorMsg; body.appendChild(error); }
         (data.results || []).forEach(function (r) {
             var item = document.createElement('article'); item.className = 'candidate';
             var h3 = document.createElement('h3'); h3.textContent = '#' + r.rankNum + ' ' + (r.speciesName || '待鉴定') + ' · ' + (Number(r.score || 0) * 100).toFixed(1) + '%';
             var latin = document.createElement('p'); latin.className = 'text-muted'; latin.textContent = r.latinName || ''; item.appendChild(h3); item.appendChild(latin);
             if (r.speciesId) { var a = document.createElement('a'); a.href = ctx + '/page/species/detail?speciesId=' + r.speciesId; a.textContent = '查看关联物种档案'; item.appendChild(a); }
+            IdentifyView.appendResult(item, data.task, r);
             var reviews = (data.reviews || {})[r.resultId] || [];
             var review = document.createElement('div'); review.className = 'notice-box ' + (reviews.length ? 'info' : ''); review.style.marginTop = '10px';
-            review.textContent = reviews.length ? '专家结论：' + reviews[reviews.length - 1].conclusion + '；意见：' + (reviews[reviews.length - 1].opinion || '无') + '；时间：' + Senzhi.dateText(reviews[reviews.length - 1].createdAt)
+            review.textContent = reviews.length ? '专家结论：' + reviews[0].conclusion + '；意见：' + (reviews[0].opinion || '无') + '；时间：' + Senzhi.dateText(reviews[0].createdAt)
                 : r.reviewStatus === 'PENDING' ? '复核申请已提交，等待专家处理' : '尚未申请专家复核';
             item.appendChild(review); body.appendChild(item);
         });

@@ -87,8 +87,8 @@ public class IdentifyController extends BaseController {
         IdentifyTask task = identifyService.getOwnedTask(user.getUserId(), taskId);
         Map<String, Object> m = new HashMap<>();
         m.put("task", task);
-        m.put("results", identifyService.getResultsByTask(taskId));
-        java.util.List<IdentifyResult> results = identifyService.getResultsByTask(taskId);
+        List<IdentifyResult> results = identifyService.getResultsByTask(taskId);
+        m.put("results", results);
         Map<Integer, Object> reviews = new HashMap<Integer, Object>();
         for (IdentifyResult result : results) {
             reviews.put(result.getResultId(), verificationMapper.selectList("IDENTIFY", result.getResultId(), null));
@@ -106,7 +106,6 @@ public class IdentifyController extends BaseController {
         if (!"FAILED".equals(task.getStatus())) {
             return Result.badRequest("只有失败任务可以重试");
         }
-        task.setStatus("PENDING");
         return Result.ok(identifyService.runIdentification(taskId));
     }
 
@@ -136,6 +135,15 @@ public class IdentifyController extends BaseController {
         return Result.ok(result);
     }
 
+    @PostMapping("/result/{resultId}/question")
+    public Result<Integer> askWithAttachment(@PathVariable Integer resultId,
+                                              @RequestParam(required = false) String background,
+                                              HttpServletRequest req) {
+        Integer questionId = identifyService.askWithAttachment(SessionUtil.requireUser(req).getUserId(),
+                resultId, background, req.getContextPath());
+        return Result.ok("已提交私密专家问题", questionId);
+    }
+
     /** 用户申请专家复核，不覆盖机器识别结果。 */
     @PostMapping("/result/{resultId}/request-verification")
     public Result<?> requestVerification(@PathVariable Integer resultId,
@@ -151,6 +159,6 @@ public class IdentifyController extends BaseController {
     public Result<?> delete(@PathVariable Integer taskId, HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
         identifyService.deleteOwnedTask(user.getUserId(), taskId);
-        return Result.ok("识别记录已删除");
+        return Result.ok("识别记录已归档");
     }
 }

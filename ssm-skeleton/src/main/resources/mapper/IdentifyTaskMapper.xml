@@ -20,16 +20,24 @@
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM identify_task
         <where>
+            <choose>
+                <when test="status == 'ARCHIVED'">AND archived = 1</when>
+                <otherwise>AND archived = 0</otherwise>
+            </choose>
             <if test="submitterId != null">AND submitter_id = #{submitterId}</if>
             <if test="mediaType != null and mediaType != ''">AND media_type = #{mediaType}</if>
             <if test="subType != null and subType != ''">AND sub_type = #{subType}</if>
-            <if test="status != null and status != ''">AND status = #{status}</if>
+            <if test="status != null and status != '' and status != 'ARCHIVED'">AND status = #{status}</if>
         </where>
         ORDER BY task_id DESC
     </select>
 
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM identify_task WHERE task_id = #{taskId}
+    </select>
+
+    <select id="lockById" resultMap="BaseMap">
+        SELECT * FROM identify_task WHERE task_id = #{taskId} FOR UPDATE
     </select>
 
     <insert id="insert" parameterType="com.senzhi.entity.IdentifyTask"
@@ -44,20 +52,24 @@
             <if test="status != null">status = #{status},</if>
             <if test="startedAt != null">started_at = #{startedAt},</if>
             <if test="finishedAt != null">finished_at = #{finishedAt},</if>
-            <if test="errorMsg != null">error_msg = #{errorMsg},</if>
+            error_msg = #{errorMsg,jdbcType=VARCHAR},
         </set>
         WHERE task_id = #{taskId}
     </update>
 
-    <delete id="deleteById">
-        DELETE FROM identify_task WHERE task_id = #{taskId}
-    </delete>
+    <update id="archive">
+        UPDATE identify_task SET archived = 1 WHERE task_id = #{taskId} AND archived = 0
+    </update>
 
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM identify_task
         <where>
+            <choose>
+                <when test="status == 'ARCHIVED'">AND archived = 1</when>
+                <otherwise>AND archived = 0</otherwise>
+            </choose>
             <if test="submitterId != null">AND submitter_id = #{submitterId}</if>
-            <if test="status != null and status != ''">AND status = #{status}</if>
+            <if test="status != null and status != '' and status != 'ARCHIVED'">AND status = #{status}</if>
         </where>
     </select>
 

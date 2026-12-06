@@ -7,6 +7,9 @@ import java.time.LocalDateTime;
 public class IdentifyResult {
     private Integer resultId;
     private Integer taskId;
+    private Integer observationId;
+    public Integer getObservationId() { return observationId; }
+    public void setObservationId(Integer observationId) { this.observationId = observationId; }
     private Integer speciesId;
     private String  individualId;
     private BigDecimal score;

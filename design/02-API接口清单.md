@@ -104,28 +104,23 @@ DELETE /api/sample/{id}
 POST /api/sample/batch-delete
 
 # =====================================================
-# 5. 识图 / 知音 / 知道（组员2 负责 I/J/K）
-# =====================================================
-
-# ---- 识图 ----
-POST /api/identify/task             (multipart)
-  参数: mediaType=IMAGE, subType=PLANT|ANIMAL|INDIVIDUAL|DRONE_COUNT, file
-  返回: { taskId, status: "SUCCESS|PENDING", results: [...] }
-
-POST /api/identify/voice           (multipart)
-  参数: mediaType=AUDIO, subType=BIRD_VOICE, file
-  返回: { taskId, results }
-
-GET  /api/identify/task/{taskId}
-GET  /api/identify/task/list?pageNum&pageSize&subType&status
-GET  /api/identify/result/{resultId}
-
-POST /api/identify/to-observation   # 识别结果转观察记录
-  参数: { resultId, obsDate, lng, lat, habitat, description }
-  返回: { obsId }
-
-POST /api/identify/request-verification  # 申请专家复核
-  参数: { resultId, targetType="IDENTIFY", background }
+# 5. 识图、知音（2 号）与知道问答（4 号）
+# ---- 识图、知音与公共附件 ----
+POST /api/file/upload                       multipart: file，返回 data=fileId
+GET  /api/file/{fileId}/content             上传者、授权管理者、受理专家或获准查看该样本的用户
+POST /api/identify/submit                   表单: mediaType, subType, fileId（本人上传）
+     IMAGE: PLANT / ANIMAL / INDIVIDUAL / DRONE_COUNT，AUDIO: BIRD_VOICE
+     data: {task, results, note}。个体编号为 individualId，计数与归一化矩形框在 annotJson 中。
+GET  /api/identify/list?pageNum=1&pageSize=10&mediaType=IMAGE&status=SUCCESS
+     status=ARCHIVED 查询本人已归档记录
+GET  /api/identify/task/{taskId}            data: {task, results, reviews}
+POST /api/identify/task/{taskId}/retry      同一失败任务重试
+POST /api/identify/task/{taskId}/resubmit   同一附件重新建任务
+POST /api/identify/convert-observation      resultId, obsDate, lng, lat, habitat, description；返回 obsId
+POST /api/identify/result/{resultId}/request-verification   background，复核机器结果
+POST /api/identify/result/{resultId}/question               background，原附件关联私密专家问题，返回 qId
+POST /api/identify/task/batch-delete        表单 ids 可重复，逐条归档并报告失败原因
+DELETE /api/identify/task/{taskId}          归档单条历史
 
 # ---- 知道问答 ----
 POST /api/chat/session             # 创建会话（可带初始消息）

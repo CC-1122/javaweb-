@@ -18,6 +18,11 @@ public class IdentifyTask {
 
     public IdentifyTask() {}
 
+    public Long getElapsedMillis() {
+        if (startedAt == null || finishedAt == null) return null;
+        return java.time.Duration.between(startedAt, finishedAt).toMillis();
+    }
+
     public Integer getTaskId()                { return taskId; }
     public void setTaskId(Integer taskId)    { this.taskId = taskId; }
     public Integer getSubmitterId()           { return submitterId; }

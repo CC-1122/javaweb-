@@ -14,6 +14,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.http.HttpStatus;
 
 import javax.servlet.http.HttpServletRequest;
 import java.io.File;
@@ -44,6 +48,12 @@ public class FileController extends BaseController {
 
     @Value("${upload.store.path:D:/senzhi/uploads/}")
     private String uploadPath;
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    @ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
+    public Result<?> uploadTooLarge() {
+        return Result.fail(413, "上传超过大小限制，单个文件最多 50 MB");
+    }
 
     @PostMapping("/upload")
     public Result<Integer> upload(@RequestParam("file") MultipartFile file,

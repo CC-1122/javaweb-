@@ -4,13 +4,16 @@ import com.github.pagehelper.PageHelper;
 import com.senzhi.common.result.BusinessException;
 import com.senzhi.entity.*;
 import com.senzhi.mapper.*;
+import com.senzhi.service.ExpertService;
 import com.senzhi.service.IdentifyService;
 import com.senzhi.service.NotificationService;
 import com.senzhi.service.SampleService;
 import com.senzhi.service.SysUserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -34,6 +37,7 @@ public class IdentifyServiceImpl implements IdentifyService {
     @Autowired private NotificationService notificationService;
     @Autowired private BizVerificationMapper verificationMapper;
     @Autowired private SampleService sampleService;
+    @Autowired private ExpertService expertService;
     @Autowired private SysUserService userService;
 
     private static final Set<String> IMAGE_TYPES = new HashSet<String>(
@@ -72,19 +76,28 @@ public class IdentifyServiceImpl implements IdentifyService {
     @Override
     @Transactional(noRollbackFor = BusinessException.class)
     public Map<String, Object> runIdentification(Integer taskId) {
-        IdentifyTask task = taskMapper.selectById(taskId);
+        IdentifyTask task = taskMapper.lockById(taskId);
         if (task == null) throw new BusinessException(404, "任务不存在");
         if ("SUCCESS".equals(task.getStatus())) return buildReturn(taskId);
         if (!"PENDING".equals(task.getStatus()) && !"FAILED".equals(task.getStatus())) {
             throw new BusinessException("当前任务状态不允许重复执行");
         }
 
+        boolean firstAttempt = task.getStartedAt() == null;
+        task.setStatus("PROCESSING");
+        task.setStartedAt(LocalDateTime.now());
+        taskMapper.update(task);
+        TransactionStatus transaction = TransactionAspectSupport.currentTransactionStatus();
+        Object checkpoint = transaction.createSavepoint();
         try {
-            task.setStatus("PROCESSING");
-            task.setStartedAt(LocalDateTime.now());
-            taskMapper.update(task);
-
-            BizSpecies primary = chooseSpecies(task.getSubType(), true);
+            BizFile media = fileMapper.selectById(task.getFileId());
+            if (media == null) throw new BusinessException("附件不存在");
+            if (firstAttempt && "retry-once.wav".equalsIgnoreCase(media.getOriginalName())) {
+                throw new BusinessException("模拟接口首次调用超时");
+            }
+            boolean alternateSample = "magpie.wav".equalsIgnoreCase(media.getOriginalName())
+                    && "BIRD_VOICE".equals(task.getSubType());
+            BizSpecies primary = chooseSpecies(task.getSubType(), !alternateSample);
             if (primary == null) throw new BusinessException("物种库暂无可用于模拟识别的资料");
 
             IdentifyResult result = new IdentifyResult();
@@ -94,15 +107,15 @@ public class IdentifyServiceImpl implements IdentifyService {
             result.setRankNum(1);
             result.setSource("MOCK");
             result.setReviewStatus("NOT_REQUESTED");
+            if ("INDIVIDUAL".equals(task.getSubType())) result.setIndividualId("SZ-MOCK-001");
             if ("DRONE_COUNT".equals(task.getSubType())) {
-                result.setIndividualId("12");
                 result.setScore(BigDecimal.valueOf(0.85));
-                result.setAnnotJson("{\"count\":12,\"boxes\":[{\"x\":0.18,\"y\":0.22,\"width\":0.08,\"height\":0.11},{\"x\":0.57,\"y\":0.43,\"width\":0.09,\"height\":0.12}],\"note\":\"仅展示两个示例框，总数为模拟计数\"}");
+                result.setAnnotJson("{\"count\":2,\"boxes\":[{\"x\":0.18,\"y\":0.22,\"width\":0.08,\"height\":0.11},{\"x\":0.57,\"y\":0.43,\"width\":0.09,\"height\":0.12}]}");
             }
             resultMapper.insert(result);
 
-            if (!"DRONE_COUNT".equals(task.getSubType())) {
-                BizSpecies secondary = chooseSpecies(task.getSubType(), false);
+            if (!"DRONE_COUNT".equals(task.getSubType()) && !"INDIVIDUAL".equals(task.getSubType())) {
+                BizSpecies secondary = chooseSpecies(task.getSubType(), alternateSample);
                 IdentifyResult alternative = new IdentifyResult();
                 alternative.setTaskId(taskId);
                 alternative.setSpeciesId(secondary == null ? primary.getSpeciesId() : secondary.getSpeciesId());
@@ -118,11 +131,14 @@ public class IdentifyServiceImpl implements IdentifyService {
             task.setErrorMsg(null);
             taskMapper.update(task);
         } catch (Exception e) {
+            transaction.rollbackToSavepoint(checkpoint);
             task.setStatus("FAILED");
             task.setFinishedAt(LocalDateTime.now());
-            task.setErrorMsg(e.getMessage());
+            task.setErrorMsg(e instanceof BusinessException ? e.getMessage() : "模拟服务处理异常");
             taskMapper.update(task);
-            throw new BusinessException("识别失败，请检查文件后重试");
+            throw new BusinessException("任务 #" + taskId + "：" + task.getErrorMsg() + "，请在识别历史中重试");
+        } finally {
+            transaction.releaseSavepoint(checkpoint);
         }
         return buildReturn(taskId);
     }
@@ -170,6 +186,20 @@ public class IdentifyServiceImpl implements IdentifyService {
 
     @Override
     @Transactional
+    public Integer askWithAttachment(Integer userId, Integer resultId, String background, String contextPath) {
+        IdentifyResult result = getOwnedResult(userId, resultId);
+        IdentifyTask task = getOwnedTask(userId, result.getTaskId());
+        String description = (background == null ? "" : background.trim())
+                + "\n识别结果 #" + resultId + "，原始附件地址：" + contextPath
+                + "/api/file/" + task.getFileId() + "/content";
+        ExpertQuestion question = expertService.createQuestion(userId, "识别任务 #" + task.getTaskId()
+                + " 的附件求证", description, false);
+        fileMapper.attachQuestion(task.getFileId(), question.getQId());
+        return question.getQId();
+    }
+
+    @Override
+    @Transactional
     public void requestVerification(Integer userId, Integer resultId, String background) {
         IdentifyResult result = getOwnedResult(userId, resultId);
         if (verificationMapper.count("IDENTIFY", resultId) > 0
@@ -200,14 +230,13 @@ public class IdentifyServiceImpl implements IdentifyService {
         List<IdentifyResult> results = resultMapper.selectList(taskId, null);
         for (IdentifyResult result : results) {
             if (verificationMapper.count("IDENTIFY", result.getResultId()) > 0) {
-                throw new BusinessException("已有专家复核记录的任务不能删除");
+                throw new BusinessException("已有专家复核记录的任务不能归档");
             }
             if ("PENDING".equals(result.getReviewStatus())) {
-                throw new BusinessException("专家复核尚未完成，暂不能删除该任务");
+                throw new BusinessException("专家复核尚未完成，暂不能归档该任务");
             }
-            resultMapper.deleteById(result.getResultId());
         }
-        taskMapper.deleteById(taskId);
+        if (taskMapper.archive(taskId) == 0) throw new BusinessException("任务已归档");
     }
 
     @Override
@@ -216,7 +245,10 @@ public class IdentifyServiceImpl implements IdentifyService {
                                         BigDecimal lng, BigDecimal lat,
                                         String habitat, String description, String locSource,
                                         BigDecimal locPrecision) {
-        IdentifyResult result = getOwnedResult(userId, resultId);
+        IdentifyResult result = resultMapper.lockById(resultId);
+        if (result == null) throw new BusinessException(404, "识别结果不存在");
+        IdentifyTask sourceTask = getOwnedTask(userId, result.getTaskId());
+        if (result.getObservationId() != null) return result.getObservationId();
         if (lng == null || lat == null || lng.abs().compareTo(BigDecimal.valueOf(180)) > 0
                 || lat.abs().compareTo(BigDecimal.valueOf(90)) > 0) {
             throw new BusinessException("经纬度超出有效范围");
@@ -244,17 +276,18 @@ public class IdentifyServiceImpl implements IdentifyService {
         observation.setLat(lat);
         observation.setLocSource(locSource);
         observation.setLocPrecision(locPrecision);
+        observation.setPublicScope("PRIVATE");
         observation.setHabitat(habitat);
         observation.setDescription(description);
         observation.setAuditStatus(0);
         observation.setDeletedFlag(0);
         observation.setCreatedAt(LocalDateTime.now());
         obsMapper.insert(observation);
-        IdentifyTask sourceTask = getOwnedTask(userId, result.getTaskId());
         // 只有转为观察时才建立样本；单纯上传识别不会增加样本计数。
         sampleService.save(sourceTask.getFileId(), result.getSpeciesId(), sourceTask.getMediaType(),
                 null, observation.getObsId(), obsDate + " 00:00:00", null,
                 userService.getById(userId));
+        resultMapper.linkObservation(resultId, observation.getObsId());
         return observation.getObsId();
     }
 

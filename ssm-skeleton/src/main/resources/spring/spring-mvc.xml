@@ -45,7 +45,10 @@
 
   <!-- ============ 5. 文件上传 ============ -->
   <bean id="multipartResolver" class="org.springframework.web.multipart.commons.CommonsMultipartResolver">
-    <property name="maxUploadSize" value="${upload.max.size}"/>
+    <!-- 附件按文件大小校验，给 multipart 表单头保留空间。 -->
+    <property name="maxUploadSizePerFile" value="${upload.max.size}"/>
+    <property name="maxUploadSize" value="104857600"/>
+    <property name="resolveLazily" value="true"/>
     <property name="defaultEncoding" value="UTF-8"/>
   </bean>
 

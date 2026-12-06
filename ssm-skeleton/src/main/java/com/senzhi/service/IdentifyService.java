@@ -15,6 +15,8 @@ public interface IdentifyService {
 
     IdentifyResult getOwnedResult(Integer userId, Integer resultId);
 
+    Integer askWithAttachment(Integer userId, Integer resultId, String background, String contextPath);
+
     void requestVerification(Integer userId, Integer resultId, String background);
 
     void deleteOwnedTask(Integer userId, Integer taskId);
