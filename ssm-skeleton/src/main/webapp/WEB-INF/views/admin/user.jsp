@@ -40,12 +40,15 @@
         </select>
         <button class="btn-app" onclick="PAGE=1;loadList()">查询</button>
         <button class="btn-app secondary" onclick="resetFilter()">重置</button>
+        <span class="ms-auto text-muted" style="font-size:13px;">已选 <span id="selectedCount">0</span> 项</span>
+        <button class="btn btn-outline-danger" id="btnBatchDisable" type="button" disabled onclick="batchDisable()">批量禁用</button>
     </div>
 
     <section class="data-panel">
         <table class="table table-hover align-middle">
             <thead class="table-light">
             <tr>
+                <th style="width:40px;"><input type="checkbox" id="checkAll" title="全选本页"/></th>
                 <th style="width:60px;">ID</th>
                 <th style="width:150px;">账号</th>
                 <th style="width:120px;">姓名</th>
@@ -55,7 +58,7 @@
                 <th style="width:260px;">操作</th>
             </tr>
             </thead>
-            <tbody id="tbody"><tr><td colspan="7" class="text-muted text-center py-4">加载中…</td></tr></tbody>
+            <tbody id="tbody"><tr><td colspan="8" class="text-muted text-center py-4">加载中…</td></tr></tbody>
         </table>
     </section>
     <div class="pager text-center" id="pager"></div>
@@ -110,13 +113,15 @@
     function render(data) {
         var tb = document.getElementById('tbody');
         if (!data.list || !data.list.length) {
-            tb.innerHTML = '<tr><td colspan="7" class="text-muted text-center py-4">暂无用户</td></tr>';
+            tb.innerHTML = '<tr><td colspan="8" class="text-muted text-center py-4">暂无用户</td></tr>';
             document.getElementById('pager').innerHTML = '';
+            bindChecks();
             return;
         }
         tb.innerHTML = data.list.map(function (u) {
             var on = u.status === 1;
             return '<tr>' +
+                '<td><input type="checkbox" class="row-check" value="' + u.userId + '"/></td>' +
                 '<td>' + u.userId + '</td>' +
                 '<td>' + esc(u.username) + '</td>' +
                 '<td>' + esc(u.realName) + '</td>' +
@@ -134,6 +139,47 @@
         }).join('');
         renderPager(data);
         data.list.forEach(function (u) { loadUserRoles(u.userId); });
+        bindChecks();
+    }
+
+    function rowChecks() {
+        return Array.prototype.slice.call(document.querySelectorAll('#tbody .row-check'));
+    }
+    function selectedIds() {
+        return rowChecks().filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+    }
+    function updateSelected() {
+        var ids = selectedIds(), n = ids.length;
+        document.getElementById('selectedCount').textContent = n;
+        document.getElementById('btnBatchDisable').disabled = (n === 0);
+        var all = rowChecks(), ca = document.getElementById('checkAll');
+        if (ca) {
+            ca.checked = all.length > 0 && all.every(function (c) { return c.checked; });
+            ca.indeterminate = n > 0 && n < all.length;
+        }
+    }
+    function bindChecks() {
+        rowChecks().forEach(function (c) {
+            c.onchange = updateSelected;
+        });
+        updateSelected();
+    }
+    function batchDisable() {
+        var ids = selectedIds();
+        if (!ids.length) return;
+        if (!confirm('确认禁用选中的 ' + ids.length + ' 个账号？')) return;
+        Promise.all(ids.map(function (id) {
+            return api('/api/admin/user/' + id + '/status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+                body: 'status=0'
+            }).then(function (d) { return d.code === 0; }).catch(function () { return false; });
+        })).then(function (results) {
+            var ok = 0, fail = 0;
+            results.forEach(function (r) { if (r) ok++; else fail++; });
+            alert('已禁用 ' + ok + ' 项，失败 ' + fail + ' 项');
+            loadList();
+        });
     }
 
     function loadUserRoles(userId) {
@@ -225,6 +271,13 @@
         PAGE = 1;
         loadList();
     }
+
+    var ca = document.getElementById('checkAll');
+    if (ca) ca.addEventListener('change', function () {
+        var on = this.checked;
+        rowChecks().forEach(function (c) { if (!c.disabled) c.checked = on; });
+        updateSelected();
+    });
 
     loadRoles().then(loadList);
 </script>

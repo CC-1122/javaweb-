@@ -41,12 +41,15 @@
         </select>
         <button class="btn-app" onclick="PAGE=1;loadList()">查询</button>
         <button class="btn-app secondary" onclick="resetFilter()">重置</button>
+        <span class="ms-auto text-muted" style="font-size:13px;">已选 <span id="selectedCount">0</span> 项</span>
+        <button class="btn btn-outline-danger" id="btnBatchDel" type="button" disabled onclick="batchDel()">批量删除</button>
     </div>
 
     <section class="data-panel">
         <table class="table table-hover align-middle">
             <thead class="table-light">
             <tr>
+                <th style="width:40px;"><input type="checkbox" id="checkAll" title="全选本页"/></th>
                 <th style="width:70px;">ID</th>
                 <th>原文件名</th>
                 <th style="width:90px;">类型</th>
@@ -56,7 +59,7 @@
                 <th style="width:180px;">操作</th>
             </tr>
             </thead>
-            <tbody id="tbody"><tr><td colspan="7" class="text-muted text-center py-4">加载中…</td></tr></tbody>
+            <tbody id="tbody"><tr><td colspan="8" class="text-muted text-center py-4">加载中…</td></tr></tbody>
         </table>
     </section>
     <div class="pager text-center" id="pager"></div>
@@ -100,12 +103,14 @@
     function render(data) {
         var tb = document.getElementById('tbody');
         if (!data.list || !data.list.length) {
-            tb.innerHTML = '<tr><td colspan="7" class="text-muted text-center py-4">暂无文件</td></tr>';
+            tb.innerHTML = '<tr><td colspan="8" class="text-muted text-center py-4">暂无文件</td></tr>';
             document.getElementById('pager').innerHTML = '';
+            bindChecks();
             return;
         }
         tb.innerHTML = data.list.map(function (f) {
             return '<tr>' +
+                '<td><input type="checkbox" class="row-check" value="' + f.fileId + '"/></td>' +
                 '<td>' + f.fileId + '</td>' +
                 '<td style="word-break:break-all;">' + esc(f.originalName) + '</td>' +
                 '<td>' + typeTag(f.fileType) + '</td>' +
@@ -118,6 +123,44 @@
                 '</td></tr>';
         }).join('');
         renderPager(data);
+        bindChecks();
+    }
+
+    function rowChecks() {
+        return Array.prototype.slice.call(document.querySelectorAll('#tbody .row-check'));
+    }
+    function selectedIds() {
+        return rowChecks().filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+    }
+    function updateSelected() {
+        var ids = selectedIds(), n = ids.length;
+        document.getElementById('selectedCount').textContent = n;
+        document.getElementById('btnBatchDel').disabled = (n === 0);
+        var all = rowChecks(), ca = document.getElementById('checkAll');
+        if (ca) {
+            ca.checked = all.length > 0 && all.every(function (c) { return c.checked; });
+            ca.indeterminate = n > 0 && n < all.length;
+        }
+    }
+    function bindChecks() {
+        rowChecks().forEach(function (c) { c.onchange = updateSelected; });
+        updateSelected();
+    }
+    function batchDel() {
+        var ids = selectedIds();
+        if (!ids.length) return;
+        if (!confirm('确认删除选中的 ' + ids.length + ' 个文件？被业务引用时将拒绝删除。')) return;
+        Promise.all(ids.map(function (id) {
+            return fetch(ctx + '/api/admin/file/' + id, {
+                method: 'DELETE',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(function (r) { return r.json(); }).then(function (d) { return d.code === 0; }).catch(function () { return false; });
+        })).then(function (results) {
+            var ok = 0, fail = 0;
+            results.forEach(function (r) { if (r) ok++; else fail++; });
+            alert('已删除 ' + ok + ' 项，失败 ' + fail + ' 项');
+            loadList();
+        });
     }
 
     function renderPager(data) {
@@ -160,6 +203,13 @@
         PAGE = 1;
         loadList();
     }
+
+    var ca = document.getElementById('checkAll');
+    if (ca) ca.addEventListener('change', function () {
+        var on = this.checked;
+        rowChecks().forEach(function (c) { if (!c.disabled) c.checked = on; });
+        updateSelected();
+    });
 
     loadList();
 </script>

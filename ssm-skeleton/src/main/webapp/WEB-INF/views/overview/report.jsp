@@ -1,4 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<c:set var="areaQs" value=""/>
+<c:if test="${not empty param.areaId}"><c:set var="areaQs" value="?workAreaId=${param.areaId}"/></c:if>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -60,6 +63,20 @@
         </select>
         <button class="btn-app" onclick="applyFilters()">查询</button>
         <button class="btn-app secondary" onclick="resetFilters()">重置</button>
+    </div>
+
+    <!-- 数据导出：CSV（UTF-8 BOM），按当前账号数据权限过滤，自动携带当前作业区筛选 -->
+    <div class="panel" style="margin-top:16px;">
+        <div style="font-weight:600;color:var(--forest-950);margin-bottom:10px;">
+            数据导出
+            <span class="text-muted" style="font-size:12px;">CSV 格式，Excel 可直接打开；已按当前账号数据权限过滤（超级管理员全量 / 单位管理员本单位 / 普通用户仅本人）</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn-app" href="${pageContext.request.contextPath}/api/export/points${areaQs}">计划/采集点位</a>
+            <a class="btn-app secondary" href="${pageContext.request.contextPath}/api/export/samples${areaQs}">样本</a>
+            <a class="btn-app secondary" href="${pageContext.request.contextPath}/api/export/gps${areaQs}">观察定位</a>
+            <a class="btn-app secondary" href="${pageContext.request.contextPath}/api/export/acceptance">任务验收结果</a>
+        </div>
     </div>
 
     <!-- 统计卡片 -->

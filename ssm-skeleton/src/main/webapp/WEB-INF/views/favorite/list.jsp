@@ -58,6 +58,12 @@
         .toast.error { background:#d32f2f; }
 
         .card-removing { opacity:.4; transform:scale(.95); transition:all .25s; }
+
+        .fav-bar { display:flex; gap:12px; align-items:center; margin-bottom:14px; flex-wrap:wrap; font-size:13px; }
+        .fav-bar label { display:flex; align-items:center; gap:6px; cursor:pointer; color:var(--muted); }
+        .fav-bar button { padding:5px 12px; border:1px solid var(--line); background:var(--paper); border-radius:4px; cursor:pointer; }
+        .fav-bar button:disabled { color:#aaa; cursor:not-allowed; }
+        .sp-card .card-check { position:absolute; top:8px; left:8px; z-index:2; }
     </style>
 </head>
 <body>
@@ -73,6 +79,12 @@
             <div class="heading-actions">
                 <span class="count-info" id="countInfo">加载中...</span>
             </div>
+        </div>
+
+        <div class="fav-bar">
+            <label><input type="checkbox" id="checkAll"/> 全选本页</label>
+            <span style="color:var(--muted);">已选 <span id="selectedCount">0</span> 项</span>
+            <button id="btnBatchDel" type="button" disabled onclick="batchUnfavorite()">批量取消收藏</button>
         </div>
 
         <div class="species-grid" id="grid"><div class="empty">加载中...</div></div>
@@ -99,11 +111,13 @@ function loadFavorites() {
             } else {
                 document.getElementById('grid').innerHTML =
                     '<div class="empty"><div class="empty-icon">😢</div><h3>加载失败</h3><p>' + (d.msg || '未知错误') + '</p></div>';
+                updateSelected();
             }
         })
         .catch(function(e){
             document.getElementById('grid').innerHTML =
                 '<div class="empty"><div class="empty-icon">🌐</div><h3>网络错误</h3><p>' + e.message + '</p></div>';
+            updateSelected();
         });
 }
 
@@ -119,6 +133,7 @@ function renderFavorites(list) {
             '<p style="margin-top:6px">快去物种图鉴里收藏喜欢的物种吧</p>' +
             '<p style="margin-top:14px"><a href="' + ctx + '/page/species/list">→ 浏览物种图鉴</a></p>' +
             '</div>';
+        bindChecks();
         return;
     }
 
@@ -136,6 +151,7 @@ function renderFavorites(list) {
             : '🌿';
 
         return '<div class="sp-card" data-fid="' + fid + '">' +
+            '<div class="card-check"><input type="checkbox" class="row-check" value="' + fid + '"/></div>' +
             '<div class="cover" onclick="goDetail(' + spId + ')">' + coverHtml + '</div>' +
             '<div class="info">' +
                 '<div class="cn" onclick="goDetail(' + spId + ')">' + cnName + '</div>' +
@@ -149,6 +165,44 @@ function renderFavorites(list) {
     }).join('');
 
     document.getElementById('grid').innerHTML = html;
+    bindChecks();
+}
+
+function rowChecks() {
+    return Array.prototype.slice.call(document.querySelectorAll('#grid .row-check'));
+}
+function selectedIds() {
+    return rowChecks().filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+}
+function updateSelected() {
+    var ids = selectedIds(), n = ids.length;
+    document.getElementById('selectedCount').textContent = n;
+    document.getElementById('btnBatchDel').disabled = (n === 0);
+    var all = rowChecks(), ca = document.getElementById('checkAll');
+    if (ca) {
+        ca.checked = all.length > 0 && all.every(function (c) { return c.checked; });
+        ca.indeterminate = n > 0 && n < all.length;
+    }
+}
+function bindChecks() {
+    rowChecks().forEach(function (c) { c.onchange = updateSelected; });
+    updateSelected();
+}
+function batchUnfavorite() {
+    var ids = selectedIds();
+    if (!ids.length) return;
+    if (!confirm('确认取消收藏选中的 ' + ids.length + ' 个物种？')) return;
+    Promise.all(ids.map(function (id) {
+        return fetch(ctx + '/api/favorite/' + id, { method: 'DELETE' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { return d.code === 0; })
+            .catch(function () { return false; });
+    })).then(function (results) {
+        var ok = 0, fail = 0;
+        results.forEach(function (r) { if (r) ok++; else fail++; });
+        showToast('已取消收藏 ' + ok + ' 项，失败 ' + fail + ' 项', fail > 0);
+        loadFavorites();
+    });
 }
 
 function goDetail(speciesId) {
@@ -178,6 +232,13 @@ function unfavorite(btnEl, favoriteId) {
             showToast('网络错误', true);
         });
 }
+
+var ca = document.getElementById('checkAll');
+if (ca) ca.addEventListener('change', function () {
+    var on = this.checked;
+    rowChecks().forEach(function (c) { if (!c.disabled) c.checked = on; });
+    updateSelected();
+});
 
 loadFavorites();
 </script>

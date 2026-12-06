@@ -47,6 +47,8 @@
             <option value="2">已驳回</option>
         </select>
         <button class="btn-app" onclick="PAGE=1;loadList()">查询</button>
+        <span class="text-muted" style="font-size:13px;margin-left:8px;">已选 <span id="selectedCount">0</span> 项</span>
+        <button class="btn btn-outline-danger" id="btnBatchDel" type="button" disabled onclick="batchDelObs()">批量删除</button>
         <a class="btn-app secondary ms-auto"
            href="${pageContext.request.contextPath}/page/task/list">去采集</a>
     </div>
@@ -56,6 +58,7 @@
         <table class="table table-hover align-middle">
             <thead class="table-light">
             <tr>
+                <th style="width:40px;"><input type="checkbox" id="checkAll" title="全选本页"/></th>
                 <th style="width:60px;">ID</th>
                 <th>物种</th>
                 <th>任务</th>
@@ -66,7 +69,7 @@
                 <th style="width:150px;">操作</th>
             </tr>
             </thead>
-            <tbody id="tbody"><tr><td colspan="8" class="text-muted text-center py-4">加载中…</td></tr></tbody>
+            <tbody id="tbody"><tr><td colspan="9" class="text-muted text-center py-4">加载中…</td></tr></tbody>
         </table>
         </div>
         <div class="pager text-center" id="pager" style="font-size:13px;"></div>
@@ -86,6 +89,7 @@
 <script>
     var ctx = '${pageContext.request.contextPath}';
     var CAN_AUDIT = ${canAudit};
+    var CUR_UID = Number('${sessionScope.LOGIN_USER.userId}');
     var PAGE = 1, PAGESIZE = 10;
 
     function esc(s) {
@@ -116,19 +120,25 @@
     function render(data) {
         var tb = document.getElementById('tbody');
         if (!data.list || !data.list.length) {
-            tb.innerHTML = '<tr><td colspan="8" class="text-muted text-center py-4">暂无观察记录</td></tr>';
+            tb.innerHTML = '<tr><td colspan="9" class="text-muted text-center py-4">暂无观察记录</td></tr>';
             document.getElementById('pager').innerHTML = '';
+            bindChecks();
             return;
         }
         tb.innerHTML = data.list.map(function (o) {
             var name = o.speciesName || (o.tentativeName ? '待鉴定：' + o.tentativeName : '未鉴定');
             var loc = (o.lng != null && o.lat != null) ? (o.lng + ', ' + o.lat) : '-';
+            var canDelete = (o.observerId != null && o.observerId === CUR_UID) && o.auditStatus !== 1;
             var ops = '<button class="btn btn-sm btn-outline-primary" onclick="showDetail(' + o.obsId + ')">详情</button>';
             if (CAN_AUDIT && o.auditStatus !== 1) {
                 ops += ' <button class="btn btn-sm btn-outline-success" onclick="audit(' + o.obsId + ',1)">核实</button>';
                 ops += ' <button class="btn btn-sm btn-outline-danger" onclick="audit(' + o.obsId + ',2)">驳回</button>';
             }
+            if (canDelete) {
+                ops += ' <button class="btn btn-sm btn-outline-danger" onclick="delObs(' + o.obsId + ')">删除</button>';
+            }
             return '<tr>' +
+                '<td><input type="checkbox" class="row-check" value="' + o.obsId + '" ' + (canDelete ? '' : 'disabled') + '/></td>' +
                 '<td>' + o.obsId + '</td>' +
                 '<td>' + esc(name) + '</td>' +
                 '<td>' + esc(o.taskName || '-') + '</td>' +
@@ -139,6 +149,54 @@
                 '<td>' + ops + '</td></tr>';
         }).join('');
         renderPager(data);
+        bindChecks();
+    }
+
+    function rowChecks() {
+        return Array.prototype.slice.call(document.querySelectorAll('#tbody .row-check'));
+    }
+    function selectedIds() {
+        return rowChecks().filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+    }
+    function updateSelected() {
+        var ids = selectedIds(), n = ids.length;
+        document.getElementById('selectedCount').textContent = n;
+        document.getElementById('btnBatchDel').disabled = (n === 0);
+        var all = rowChecks(), ca = document.getElementById('checkAll');
+        if (ca) {
+            ca.checked = all.length > 0 && all.every(function (c) { return c.checked; });
+            ca.indeterminate = n > 0 && n < all.length;
+        }
+    }
+    function bindChecks() {
+        rowChecks().forEach(function (c) { c.onchange = updateSelected; });
+        updateSelected();
+    }
+    function delObs(id) {
+        if (!confirm('确认删除该观察记录？已核实的记录不可删除。')) return;
+        fetch(ctx + '/api/observation/' + id, {
+            method: 'DELETE',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).then(function (r) { return r.json(); }).then(function (d) {
+            alert(d.msg || '操作完成');
+            if (d.code === 0) loadList();
+        }).catch(function () { alert('操作失败'); });
+    }
+    function batchDelObs() {
+        var ids = selectedIds();
+        if (!ids.length) return;
+        if (!confirm('确认删除选中的 ' + ids.length + ' 条观察记录？')) return;
+        Promise.all(ids.map(function (id) {
+            return fetch(ctx + '/api/observation/' + id, {
+                method: 'DELETE',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(function (r) { return r.json(); }).then(function (d) { return d.code === 0; }).catch(function () { return false; });
+        })).then(function (results) {
+            var ok = 0, fail = 0;
+            results.forEach(function (r) { if (r) ok++; else fail++; });
+            alert('已删除 ' + ok + ' 项，失败 ' + fail + ' 项');
+            loadList();
+        });
     }
 
     function renderPager(data) {
@@ -176,6 +234,13 @@
             body: 'status=' + status
         }).then(d => { alert(d.msg || '操作完成'); if (d.code === 0) loadList(); });
     }
+
+    var ca = document.getElementById('checkAll');
+    if (ca) ca.addEventListener('change', function () {
+        var on = this.checked;
+        rowChecks().forEach(function (c) { if (!c.disabled) c.checked = on; });
+        updateSelected();
+    });
 
     loadList();
 </script>

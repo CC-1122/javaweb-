@@ -6,7 +6,7 @@
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>生态社区</title>
     <style>
-        .search-bar { display:flex; gap:10px; margin-bottom:16px; }
+        .search-bar { display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
         .search-bar input { flex:1; padding:9px 12px; border:1px solid var(--line); border-radius:6px; font-size:13px; background:var(--paper); }
 
         .cat-tabs { display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap; }
@@ -40,7 +40,12 @@
             margin-bottom:10px;
         }
         .post-card .meta {
-            display:flex; gap:18px; font-size:12px; color:var(--muted);
+            display:flex; gap:18px; font-size:12px; color:var(--muted); flex-wrap:wrap;
+        }
+        @media (max-width: 560px) {
+            .post-card { padding:14px 16px; }
+            .post-card .meta { gap:8px 14px; }
+            .search-bar input { min-width: 0; }
         }
         .post-card .meta .author { color:var(--ink); }
         .post-card .meta span { display:flex; align-items:center; gap:3px; }
