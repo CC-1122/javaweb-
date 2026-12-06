@@ -206,7 +206,7 @@ function loadMe() {
                 document.getElementById('roleTag').textContent = (u.roles || []).map(function(r){ return roleNames[r] || r; }).join(' / ') || '注册用户';
                 document.getElementById('email').textContent = u.email || '未设置';
                 document.getElementById('phone').textContent = u.phone || '未设置';
-                document.getElementById('createTime').textContent = (u.createdAt || '-').toString().replace('T',' ').slice(0,16);
+                document.getElementById('createTime').textContent = Senzhi.dateText(u.createdAt);
 
                 // 表单
                 document.getElementById('f-username').value = u.username || '';

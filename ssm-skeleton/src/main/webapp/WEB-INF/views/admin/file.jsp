@@ -115,7 +115,7 @@
                 '<td style="word-break:break-all;">' + esc(f.originalName) + '</td>' +
                 '<td>' + typeTag(f.fileType) + '</td>' +
                 '<td>' + sizeText(f.fileSize) + '</td>' +
-                '<td style="font-size:12px;">' + esc(f.createdAt || '-') + '</td>' +
+                '<td style="font-size:12px;">' + Senzhi.dateText(f.createdAt) + '</td>' +
                 '<td id="ref_' + f.fileId + '" class="text-muted">—</td>' +
                 '<td>' +
                     '<button class="btn btn-sm btn-outline-primary" onclick="checkRef(' + f.fileId + ')">引用检查</button> ' +

@@ -159,7 +159,7 @@ function renderPost(post) {
             '<div class="meta">' +
                 '<span class="cat-tag">' + esc(post.category ? catLabel(post.category) : '全部') + '</span>' +
                 '<span>👤 ' + esc(post.authorName || '匿名') + '</span>' +
-                '<span>🕐 ' + esc(post.createTime||'-') + '</span>' +
+                '<span>🕐 ' + Senzhi.dateText(post.createdAt) + '</span>' +
             '</div>' +
             '<div class="content">' + esc(post.content || '') + '</div>' +
             '<div class="like-row">' +
@@ -211,7 +211,7 @@ function renderComments(comments) {
         return '<div class="cmt-item">' +
             '<div class="cmt-head">' +
                 '<span class="cmt-author">👤 ' + esc(c.authorName||'匿名') + '</span>' +
-                '<span class="cmt-time">' + esc(c.createTime||'-') + '</span>' +
+                '<span class="cmt-time">' + Senzhi.dateText(c.createdAt) + '</span>' +
             '</div>' +
             '<div class="cmt-content">' + esc(c.content||'') + '</div>' +
         '</div>';

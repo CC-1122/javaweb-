@@ -154,7 +154,7 @@ function renderList(data) {
                 '<span>👁 ' + (p.viewCount||0) + '</span>' +
                 '<span>💬 ' + (p.commentCount||0) + '</span>' +
                 '<span>👍 ' + (p.likeCount||0) + '</span>' +
-                '<span>🕐 ' + esc(p.createTime||'-') + '</span>' +
+                '<span>🕐 ' + Senzhi.dateText(p.createdAt) + '</span>' +
             '</div>' +
         '</div>';
     }).join('');

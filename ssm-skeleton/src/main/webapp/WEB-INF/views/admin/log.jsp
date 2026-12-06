@@ -94,7 +94,7 @@
             var extra = l.detail || '';
             if (l.failReason) extra += (extra ? ' | ' : '') + l.failReason;
             return '<tr>' +
-                '<td style="font-size:12px;">' + esc(l.createdAt || '-') + '</td>' +
+                '<td style="font-size:12px;">' + Senzhi.dateText(l.createdAt) + '</td>' +
                 '<td>' + (l.operatorId == null ? '匿名' : l.operatorId) + '</td>' +
                 '<td style="font-size:12px;">' + esc(l.operation) + '</td>' +
                 '<td style="font-size:12px;">' + esc(l.targetType || '-') + (l.targetId != null ? '#' + l.targetId : '') + '</td>' +

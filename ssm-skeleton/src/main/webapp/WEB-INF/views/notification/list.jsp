@@ -160,7 +160,7 @@ function renderNotices(data) {
                     '</div>' +
                 '</div>' +
                 '<div class="notice-summary">' + (n.content || '') + '</div>' +
-                '<div class="notice-time">' + (n.createTime || '') + '</div>' +
+                '<div class="notice-time">' + Senzhi.dateText(n.createdAt) + '</div>' +
             '</div>' +
             (n.isRead ? '' : '<div class="unread-dot"></div>') +
         '</div>';
