@@ -24,6 +24,9 @@ UPDATE biz_observation SET sub_area_id = 5 WHERE obs_id = 5;
 -- ---------- 示例音频改指向真实鸟鸣（原 demo3.wav 为占位文件） ----------
 UPDATE biz_file SET original_name='demo-46.mp3', stored_path='classpath:static/media/audio/demo-46.mp3', mime_type='audio/mpeg', file_size=213504 WHERE file_id=3;
 
+-- 演示音频均为 MP3，修正早期登记为 audio/wav 的 MIME 类型
+UPDATE biz_file SET mime_type='audio/mpeg' WHERE mime_type='audio/wav' AND stored_path LIKE '%.mp3';
+
 -- ---------- 个体比对 / 无人机计数 样例文件 ----------
 DELETE FROM identify_result WHERE result_id IN (11,12,13) OR task_id IN (7,8);
 DELETE FROM identify_task WHERE task_id IN (7,8);
