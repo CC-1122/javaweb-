@@ -50,6 +50,9 @@
         .notice-type.COMMENT { background:#fce4ec; color:#c2185b; }
         .notice-type.TASK { background:#fff3e0; color:#ef6c00; }
         .notice-type.EXPERT { background:#e8f5e9; color:var(--forest-700); }
+    .notice-type.QUESTION { background:#e8f5e9; color:var(--forest-700); }
+    .notice-type.IDENTIFY { background:#ede7f6; color:#5e35b1; }
+    .notice-type.OBSERVATION { background:#e0f2f1; color:#00695c; }
 
         .notice-summary {
             font-size:13px; color:#666; line-height:1.5;
@@ -107,7 +110,19 @@ var TYPE_ICON = {
     SYSTEM: '⚙️',
     COMMENT: '💬',
     TASK: '📋',
-    EXPERT: '👨‍🔬'
+    EXPERT: '👨‍🔬',
+    QUESTION: '💬',
+    IDENTIFY: '🔍',
+    OBSERVATION: '🌿'
+};
+var TYPE_LABEL = {
+    SYSTEM: '系统',
+    COMMENT: '评论',
+    TASK: '任务',
+    EXPERT: '专家',
+    QUESTION: '专家问答',
+    IDENTIFY: '识别复核',
+    OBSERVATION: '观察复核'
 };
 
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -167,18 +182,26 @@ function renderNotices(data) {
     var html = '';
     list.forEach(function(n){
         if (!n.isRead) unreadTotal++;
-        var nt = n.type || 'SYSTEM';
+        var nt = n.targetType || 'SYSTEM';
         var typeIcon = TYPE_ICON[nt] || '📌';
-        html += '<div class="notice-item' + (n.isRead ? '' : ' unread') + '" data-id="' + esc(n.noticeId) + '" onclick="markOneRead(' + esc(n.noticeId) + ')">' +
+        var label = TYPE_LABEL[nt] || '系统';
+        var content = n.content || '';
+        var sep = content.indexOf('：');
+        var title = sep > 0 ? content.slice(0, sep) : content.slice(0, 20);
+        var url = '';
+        if (nt === 'QUESTION' && n.targetId) url = ctx + '/page/expert/question/detail?questionId=' + n.targetId;
+        else if (nt === 'IDENTIFY') url = ctx + '/page/identify/list';
+        else if (nt === 'OBSERVATION') url = ctx + '/page/observation/list';
+        html += '<div class="notice-item' + (n.isRead ? '' : ' unread') + '" data-id="' + esc(n.notifId) + '" onclick="markOneRead(' + esc(n.notifId) + ',\'' + url + '\')">' +
             '<div class="notice-icon ' + esc(nt) + '">' + typeIcon + '</div>' +
             '<div class="notice-body">' +
                 '<div class="notice-top">' +
                     '<div>' +
-                        '<span class="notice-title">' + esc(n.title || '无标题') + '</span>' +
-                        '<span class="notice-type ' + esc(nt) + '">' + esc(nt) + '</span>' +
+                        '<span class="notice-title">' + esc(title || label) + '</span>' +
+                        '<span class="notice-type ' + esc(nt) + '">' + esc(label) + '</span>' +
                     '</div>' +
                 '</div>' +
-                '<div class="notice-summary">' + esc(n.content || '') + '</div>' +
+                '<div class="notice-summary">' + esc(content) + '</div>' +
                 '<div class="notice-time">' + esc(Senzhi.dateText(n.createdAt)) + '</div>' +
             '</div>' +
             (n.isRead ? '' : '<div class="unread-dot"></div>') +
@@ -191,11 +214,12 @@ function renderNotices(data) {
     renderPager(data);
 }
 
-function markOneRead(id) {
+function markOneRead(id, url) {
     fetch(ctx + '/api/notification/' + id + '/read', { method: 'POST' })
         .then(function(r){ return r.json(); })
         .then(function(d){
             if (d.code === 0) {
+                if (url) { location.href = url; return; }
                 loadNotices();
             }
         });
