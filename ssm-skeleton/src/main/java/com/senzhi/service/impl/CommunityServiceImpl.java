@@ -251,6 +251,12 @@ public class CommunityServiceImpl implements CommunityService {
         likeMapper.deleteById(list.get(0).getId());
     }
 
+    @Override
+    public boolean isLiked(Integer postId, Integer userId) {
+        if (postId == null || userId == null) return false;
+        return likeMapper.count(postId, userId) > 0;
+    }
+
     // ---- 举报 ----
 
     @Override

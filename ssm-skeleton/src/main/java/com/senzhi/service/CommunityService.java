@@ -54,6 +54,9 @@ public interface CommunityService {
     /** 取消点赞 */
     void unlikePost(Integer postId, Integer userId);
 
+    /** 当前用户是否已点赞该帖子（用于详情页按钮态回显） */
+    boolean isLiked(Integer postId, Integer userId);
+
     /** 举报帖子或评论：targetType = POST / COMMENT */
     CommunityReport report(String targetType, Integer targetId, Integer userId, String reason);
 

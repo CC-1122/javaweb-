@@ -123,20 +123,21 @@ function catLabel(cat) {
     return map[cat] || cat || '';
 }
 
-POST_ID = getQuery('postId');
-if (!POST_ID) {
-    document.getElementById('postArea').innerHTML = '<div class="empty">缺少 postId 参数</div>';
-} else {
-    // 加载帖子
+function loadPost() {
     fetch(ctx + '/api/community/post/' + POST_ID)
         .then(r=>r.json())
         .then(d=>{
             if (d.code === 0) renderPost(d.data.post);
             else document.getElementById('postArea').innerHTML = '<div class="empty">' + (d.msg||'加载失败') + '</div>';
         })
-        .catch(()=>{ alert('操作失败'); document.getElementById('postArea').innerHTML = '<div class="empty">网络错误</div>'; });
+        .catch(()=>{ document.getElementById('postArea').innerHTML = '<div class="empty">网络错误</div>'; });
+}
 
-    // 加载评论
+POST_ID = getQuery('postId');
+if (!POST_ID) {
+    document.getElementById('postArea').innerHTML = '<div class="empty">缺少 postId 参数</div>';
+} else {
+    loadPost();
     loadComments();
 }
 
@@ -176,18 +177,25 @@ function renderPost(post) {
 }
 
 function toggleLike() {
-    if (!IS_LOGIN) { alert('请先登录'); return; }
-    fetch(ctx + '/api/community/post/' + POST_ID + '/like', { method:'POST' })
+    if (!IS_LOGIN) { Senzhi.toast('请先登录', 'error'); return; }
+    var btn = document.getElementById('likeBtn');
+    var liked = btn ? btn.classList.contains('liked') : false;
+    fetch(ctx + '/api/community/post/' + POST_ID + '/like', { method: liked ? 'DELETE' : 'POST' })
         .then(r=>r.json())
         .then(d=>{
             if (d.code === 0) {
-                var btn = document.getElementById('likeBtn');
-                btn.classList.toggle('liked');
-                var isLiked = btn.classList.contains('liked');
-                btn.innerHTML = (isLiked ? '❤️' : '🤍') + ' 点赞';
-            } else alert('操作失败');
+                // 先给按钮即时反馈，再用服务端真实状态刷新整张卡片（含点赞数）
+                if (btn) {
+                    btn.classList.toggle('liked');
+                    var on = btn.classList.contains('liked');
+                    btn.innerHTML = (on ? '❤️' : '🤍') + ' 点赞';
+                }
+                loadPost();
+            } else {
+                Senzhi.toast(d.msg || '操作失败', 'error');
+            }
         })
-        .catch(()=>alert('操作失败'));
+        .catch(()=>Senzhi.toast('网络错误', 'error'));
 }
 
 function loadComments() {
@@ -236,14 +244,15 @@ function postComment() {
         if (d.code === 0) {
             input.value = '';
             loadComments();
-            alert('✅ 评论成功');
+            loadPost();   // 刷新帖子卡片的评论数统计
+            Senzhi.toast('评论成功');
         } else {
-            alert('❌ ' + (d.msg||'评论失败'));
+            Senzhi.toast(d.msg || '评论失败', 'error');
         }
     })
     .catch(()=>{
         btn.disabled = false; btn.textContent = '发表评论';
-        alert('操作失败');
+        Senzhi.toast('网络错误', 'error');
     });
 }
 </script>
