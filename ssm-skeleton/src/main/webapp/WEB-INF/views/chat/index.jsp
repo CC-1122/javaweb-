@@ -83,16 +83,26 @@ document.addEventListener('DOMContentLoaded', function () {
         var bubble = document.createElement('div'); bubble.className = 'message-bubble'; bubble.textContent = message.content;
         article.appendChild(role); article.appendChild(bubble);
         if (message.msgType !== 'USER') {
-            var source = document.createElement('div'); source.className = 'message-source'; source.textContent = message.answerMode === 'KB' ? '知识库匹配 · 模板组织回答' : 'MOCK 模板回答 · 非模型检索结论'; article.appendChild(source);
+            var modeText = message.answerMode === 'KB' ? '知识库匹配 · 模板组织回答'
+                : message.answerMode === 'FALLBACK' ? '范围提示 · 非检索结论'
+                : 'MOCK 模板回答 · 非模型检索结论';
+            var source = document.createElement('div'); source.className = 'message-source'; source.textContent = modeText; article.appendChild(source);
             if (message.references && message.references.length) {
                 var refs = document.createElement('div'); refs.className = 'message-references';
                 message.references.forEach(function (ref) {
-                    if (ref.refType !== 'SPECIES') return;
-                    var a = document.createElement('a'); a.href = ctx + '/page/species/detail?speciesId=' + ref.refIdValue; a.innerHTML = '<i data-lucide="book-open"></i>'; a.appendChild(document.createTextNode(ref.note || '查看引用档案')); refs.appendChild(a);
+                    var href = null;
+                    if (ref.refType === 'SPECIES') href = ctx + '/page/species/detail?speciesId=' + ref.refIdValue;
+                    else if (ref.refType === 'KNOWLEDGE') href = ctx + '/page/knowledge/graph?entityId=' + ref.refIdValue;
+                    if (!href) return;
+                    var a = document.createElement('a'); a.href = href; a.innerHTML = '<i data-lucide="book-open"></i>'; a.appendChild(document.createTextNode(ref.note || '查看引用条目')); refs.appendChild(a);
                 });
-                article.appendChild(refs);
+                if (refs.childElementCount) article.appendChild(refs);
             }
             var tools = document.createElement('div'); tools.className = 'message-tools';
+            if (message.answerMode === 'FALLBACK') {
+                var browse = document.createElement('a'); browse.className = 'btn-app secondary'; browse.href = ctx + '/page/species/list'; browse.textContent = '去图鉴检索';
+                tools.appendChild(browse);
+            }
             var expert = document.createElement('button'); expert.type = 'button'; expert.textContent = '继续请教专家';
             expert.addEventListener('click', function () { document.getElementById('expertMessageId').value = message.msgId; document.getElementById('expertError').textContent = ''; document.getElementById('expertModal').classList.add('show'); });
             tools.appendChild(expert); article.appendChild(tools);
