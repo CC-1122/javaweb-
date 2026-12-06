@@ -196,6 +196,6 @@ INSERT INTO `expert_reply` (`reply_id`, `q_id`, `author_id`, `content`, `created
 INSERT INTO `biz_file`
   (`file_id`, `original_name`, `stored_path`, `file_type`, `mime_type`, `file_size`, `uploader_id`, `created_at`)
 VALUES
-  (1, 'demo-plant.jpg', 'classpath:static/media/image/demo1.jpg', 'IMAGE', 'image/jpeg', 204800, 10, NOW()),
-  (2, 'demo-bird.jpg',  'classpath:static/media/image/demo2.jpg', 'IMAGE', 'image/jpeg', 180000, 11, NOW()),
-  (3, 'demo-bird.wav',  'classpath:static/media/audio/demo3.wav', 'AUDIO', 'audio/wav',  512000, 10, NOW());
+  (1, 'demo-plant.jpg', 'classpath:static/media/image/demo1.jpg', 'IMAGE', 'image/jpeg', 151839, 10, NOW()),
+  (2, 'demo-bird.jpg',  'classpath:static/media/image/demo2.jpg', 'IMAGE', 'image/jpeg', 228405, 11, NOW()),
+  (3, 'demo-bird.mp3',  'classpath:static/media/audio/demo-46.mp3', 'AUDIO', 'audio/mpeg', 213504, 10, NOW());
