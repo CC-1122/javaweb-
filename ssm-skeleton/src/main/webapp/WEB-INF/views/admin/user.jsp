@@ -1,4 +1,5 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -25,7 +26,7 @@
             <p>维护后台账号状态、角色分配与密码重置，变更即时生效。</p>
         </div>
         <div class="heading-actions">
-            <span class="text-muted">👤 ${sessionScope.LOGIN_USER.realName}</span>
+            <span class="text-muted">👤 <c:out value="${sessionScope.LOGIN_USER.realName}"/></span>
             <a class="btn-app secondary" href="${pageContext.request.contextPath}/index.jsp">首页</a>
         </div>
     </div>
@@ -87,6 +88,10 @@
             .replace(/&/g, '&amp;').replace(/</g, '&lt;')
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
+    // 内联事件处理器中 JS 字符串字面量专用：在 esc 基础上额外转义反斜杠与单引号，防止破出字符串
+    function jsStr(s) {
+        return esc(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
 
     function api(url, opts) {
         return fetch(ctx + url, opts).then(function (r) { return r.json(); });
@@ -133,7 +138,7 @@
                     '<button class="btn btn-sm ' + (on ? 'btn-outline-danger' : 'btn-outline-success') + '" ' +
                         'onclick="toggleStatus(' + u.userId + ',' + (on ? 0 : 1) + ')">'
                         + (on ? '禁用' : '启用') + '</button> ' +
-                    '<button class="btn btn-sm btn-outline-primary" onclick="openRole(' + u.userId + ',\'' + esc(u.username) + '\')">角色</button> ' +
+                    '<button class="btn btn-sm btn-outline-primary" onclick="openRole(' + u.userId + ',\'' + jsStr(u.username) + '\')">角色</button> ' +
                     '<button class="btn btn-sm btn-outline-secondary" onclick="resetPwd(' + u.userId + ')">重置密码</button>' +
                 '</td></tr>';
         }).join('');

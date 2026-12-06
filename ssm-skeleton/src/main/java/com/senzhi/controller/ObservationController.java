@@ -55,6 +55,7 @@ public class ObservationController extends BaseController {
         Integer target = broad ? observerId : user.getUserId();
         if (!broad) target = user.getUserId();
 
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         List<ObservationView> list;
         if (broad) {

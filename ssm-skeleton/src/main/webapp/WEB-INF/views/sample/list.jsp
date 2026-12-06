@@ -35,7 +35,7 @@
             <p>管理图像与音频样本，支持筛选、批量关联与删除。</p>
         </div>
         <div class="heading-actions">
-            <span class="text-muted me-3">👤 ${sessionScope.LOGIN_USER.realName}</span>
+            <span class="text-muted me-3">👤 <c:out value="${sessionScope.LOGIN_USER.realName}"/></span>
             <a class="btn-app"
                href="${pageContext.request.contextPath}/page/sample/edit">➕ 新增样本</a>
             <a class="btn-app secondary"

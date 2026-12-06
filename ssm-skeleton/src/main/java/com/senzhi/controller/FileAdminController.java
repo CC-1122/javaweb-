@@ -38,6 +38,7 @@ public class FileAdminController extends BaseController {
             @RequestParam(required = false) Integer uploaderId,
             @RequestParam(defaultValue = "1") int pageNum,
             @RequestParam(defaultValue = "20") int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         List<BizFile> list = fileMapper.selectList(keyword, fileType, uploaderId);
         return Result.ok(new PageInfo<BizFile>(list));

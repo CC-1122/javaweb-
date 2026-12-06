@@ -101,6 +101,7 @@ function showToast(msg, isError) {
     t.className = 'toast show' + (isError ? ' error' : '');
     setTimeout(function(){ t.className = 'toast'; }, 2200);
 }
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 
 function loadFavorites() {
     fetch(ctx + '/api/favorite/my')
@@ -110,13 +111,13 @@ function loadFavorites() {
                 renderFavorites(d.data);
             } else {
                 document.getElementById('grid').innerHTML =
-                    '<div class="empty"><div class="empty-icon">😢</div><h3>加载失败</h3><p>' + (d.msg || '未知错误') + '</p></div>';
+                    '<div class="empty"><div class="empty-icon">😢</div><h3>加载失败</h3><p>' + esc(d.msg || '未知错误') + '</p></div>';
                 updateSelected();
             }
         })
         .catch(function(e){
             document.getElementById('grid').innerHTML =
-                '<div class="empty"><div class="empty-icon">🌐</div><h3>网络错误</h3><p>' + e.message + '</p></div>';
+                '<div class="empty"><div class="empty-icon">🌐</div><h3>网络错误</h3><p>' + esc(e.message) + '</p></div>';
             updateSelected();
         });
 }
@@ -147,15 +148,15 @@ function renderFavorites(list) {
         var cover = sp.imageUrl || item.imageUrl || '';
 
         var coverHtml = cover
-            ? '<img src="' + cover + '" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.innerHTML=\'🌿\'"/>'
+            ? '<img src="' + esc(cover) + '" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.innerHTML=\'🌿\'"/>'
             : '🌿';
 
         return '<div class="sp-card" data-fid="' + fid + '">' +
             '<div class="card-check"><input type="checkbox" class="row-check" value="' + fid + '"/></div>' +
             '<div class="cover" onclick="goDetail(' + spId + ')">' + coverHtml + '</div>' +
             '<div class="info">' +
-                '<div class="cn" onclick="goDetail(' + spId + ')">' + cnName + '</div>' +
-                (laName ? '<div class="la">' + laName + '</div>' : '') +
+                '<div class="cn" onclick="goDetail(' + spId + ')">' + esc(cnName) + '</div>' +
+                (laName ? '<div class="la">' + esc(laName) + '</div>' : '') +
             '</div>' +
             '<div class="actions">' +
                 '<button class="btn btn-detail" onclick="goDetail(' + spId + ')">查看详情</button>' +

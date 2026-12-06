@@ -128,7 +128,7 @@ function loadPost() {
         .then(r=>r.json())
         .then(d=>{
             if (d.code === 0) renderPost(d.data.post);
-            else document.getElementById('postArea').innerHTML = '<div class="empty">' + (d.msg||'加载失败') + '</div>';
+            else document.getElementById('postArea').innerHTML = '<div class="empty">' + esc(d.msg||'加载失败') + '</div>';
         })
         .catch(()=>{ document.getElementById('postArea').innerHTML = '<div class="empty">网络错误</div>'; });
 }

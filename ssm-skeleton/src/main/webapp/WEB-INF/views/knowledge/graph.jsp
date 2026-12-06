@@ -1,4 +1,5 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -21,7 +22,7 @@
             <p>检索物种与实体关联的生境、行为、食物关系，点击节点查看描述。</p>
         </div>
         <div class="heading-actions">
-            <span class="text-muted">👤 ${sessionScope.LOGIN_USER.realName}</span>
+            <span class="text-muted">👤 <c:out value="${sessionScope.LOGIN_USER.realName}"/></span>
             <a class="btn-app secondary" href="${pageContext.request.contextPath}/index.jsp">首页</a>
         </div>
     </div>
@@ -42,6 +43,12 @@
     var ctx = '${pageContext.request.contextPath}';
     var chart = echarts.init(document.getElementById('chart'));
     var CATS = ['物种', '生境', '行为', '食物'];
+
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
 
     function fetchGraph(spId, enId) {
         var url = ctx + '/api/knowledge/graph';
@@ -74,7 +81,7 @@
         chart.setOption({
             tooltip: { formatter: function (p) {
                 if (p.dataType === 'edge') return p.data.label ? p.data.label.formatter : '';
-                return p.data.name + (p.data.description ? '<br/>' + p.data.description : '');
+                return esc(p.data.name) + (p.data.description ? '<br/>' + esc(p.data.description) : '');
             }},
             legend: [{ data: CATS }],
             series: [{
@@ -97,7 +104,7 @@
         chart.on('click', function (p) {
             if (p.dataType === 'node') {
                 document.getElementById('info').innerHTML =
-                    '<b>' + p.data.name + '</b>：' + (p.data.description || '暂无描述');
+                    '<b>' + esc(p.data.name) + '</b>：' + esc(p.data.description || '暂无描述');
             }
         });
     }

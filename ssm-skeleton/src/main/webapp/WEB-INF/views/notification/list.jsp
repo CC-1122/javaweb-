@@ -119,20 +119,36 @@ function showToast(msg, isError) {
     setTimeout(function(){ t.className = 'toast'; }, 2200);
 }
 
+function refreshUnreadCount() {
+    fetch(ctx + '/api/notification/unread-count')
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            if (d.code === 0) {
+                var n = (d.data && d.data.unreadCount) || 0;
+                var el = document.getElementById('unreadCount');
+                if (el) el.textContent = '未读：' + n;
+                var btn = document.getElementById('markAllBtn');
+                if (btn) btn.disabled = (n === 0);
+            }
+        })
+        .catch(function(){});
+}
+
 function loadNotices() {
     fetch(ctx + '/api/notification/my?pageNum=' + PAGE + '&pageSize=' + PAGESIZE)
         .then(function(r){ return r.json(); })
         .then(function(d){
             if (d.code === 0) {
                 renderNotices(d.data);
+                refreshUnreadCount();
             } else {
                 document.getElementById('noticeList').innerHTML =
-                    '<div class="empty">加载失败：' + (d.msg || '未知错误') + '</div>';
+                    '<div class="empty">加载失败：' + esc(d.msg || '未知错误') + '</div>';
             }
         })
         .catch(function(e){
             document.getElementById('noticeList').innerHTML =
-                '<div class="empty">网络错误：' + e.message + '</div>';
+                '<div class="empty">网络错误：' + esc(e.message) + '</div>';
         });
 }
 

@@ -30,6 +30,7 @@ public class OperationLogController extends BaseController {
             @RequestParam(required = false) String result,
             @RequestParam(defaultValue = "1") int pageNum,
             @RequestParam(defaultValue = "20") int pageSize) {
+        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
         List<SysOperationLog> list = logMapper.selectList(operatorId, operation, result);
         return Result.ok(new PageInfo<SysOperationLog>(list));

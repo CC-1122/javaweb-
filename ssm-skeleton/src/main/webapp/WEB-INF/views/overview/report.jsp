@@ -40,7 +40,7 @@
             <p>汇总物种、样本、观察与任务数据，可按单位、作业区、类别和日期筛选。</p>
         </div>
         <div class="heading-actions">
-            <span class="text-muted">👤 ${sessionScope.LOGIN_USER.realName}</span>
+            <span class="text-muted">👤 <c:out value="${sessionScope.LOGIN_USER.realName}"/></span>
             <span class="text-muted" id="scopeInfo"></span>
             <span class="text-muted" id="statsTime"></span>
             <a class="btn-app secondary"

@@ -33,7 +33,7 @@
             <p>按关键词和核实状态检索观察记录，专家与管理员可直接核实或驳回。</p>
         </div>
         <div class="heading-actions">
-            <span class="text-muted">👤 ${sessionScope.LOGIN_USER.realName}</span>
+            <span class="text-muted">👤 <c:out value="${sessionScope.LOGIN_USER.realName}"/></span>
             <a class="btn-app secondary" href="${pageContext.request.contextPath}/index.jsp">首页</a>
         </div>
     </div>

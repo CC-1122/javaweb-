@@ -1,4 +1,5 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -24,7 +25,7 @@
             <p>查看上传文件、引用情况并清理不再使用的资源。</p>
         </div>
         <div class="heading-actions">
-            <span class="text-muted">👤 ${sessionScope.LOGIN_USER.realName}</span>
+            <span class="text-muted">👤 <c:out value="${sessionScope.LOGIN_USER.realName}"/></span>
             <a class="btn-app secondary"
                href="${pageContext.request.contextPath}/page/admin/user">账号管理</a>
             <a class="btn-app secondary" href="${pageContext.request.contextPath}/index.jsp">首页</a>
