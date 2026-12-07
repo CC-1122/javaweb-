@@ -85,6 +85,7 @@ CREATE TABLE `biz_observation` (
   `area_id` int DEFAULT NULL,
   `sub_area_id` int DEFAULT NULL,
   `site_id` int DEFAULT NULL COMMENT '走查点',
+  `task_version` int DEFAULT NULL COMMENT '提交时的任务计划版本',
   `species_id` int DEFAULT NULL COMMENT '可空(待鉴定)',
   `tentative_name` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '暂定名',
   `obs_date` date NOT NULL,
@@ -93,8 +94,12 @@ CREATE TABLE `biz_observation` (
   `behavior` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `lng` decimal(11,8) DEFAULT NULL COMMENT '实测坐标',
   `lat` decimal(10,8) DEFAULT NULL,
+  `raw_lng` decimal(11,8) DEFAULT NULL COMMENT '定位原始经度(手工补位前)',
+  `raw_lat` decimal(10,8) DEFAULT NULL COMMENT '定位原始纬度(手工补位前)',
   `loc_source` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT 'MANUAL' COMMENT 'GPS / MAP / MANUAL / MOCK',
   `loc_precision` decimal(8,2) DEFAULT NULL,
+  `manual_reason` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '手工补位原因',
+  `fix_status` tinyint NOT NULL DEFAULT '0' COMMENT '补位审批: 0 无 1 待审批 2 通过 3 驳回',
   `description` text COLLATE utf8mb4_unicode_ci,
   `public_scope` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT 'PRIVATE' COMMENT 'PRIVATE / ORG / PUBLIC',
   `audit_status` tinyint NOT NULL DEFAULT '1',
@@ -105,7 +110,8 @@ CREATE TABLE `biz_observation` (
   KEY `idx_observer` (`observer_id`),
   KEY `idx_task` (`task_id`),
   KEY `idx_species` (`species_id`),
-  KEY `idx_area` (`area_id`)
+  KEY `idx_area` (`area_id`),
+  KEY `idx_fix_status` (`fix_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='观察记录';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `biz_sample`;

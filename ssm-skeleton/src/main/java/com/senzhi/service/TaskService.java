@@ -1,13 +1,16 @@
 package com.senzhi.service;
 
 import com.github.pagehelper.PageInfo;
+import com.senzhi.common.result.BatchResult;
 import com.senzhi.entity.BizObservation;
+import com.senzhi.entity.SysUser;
 import com.senzhi.entity.FieldSurveySite;
 import com.senzhi.entity.FieldTask;
 
 import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /** 野外调查任务全流程 服务接口 */
 public interface TaskService {
@@ -83,10 +86,19 @@ public interface TaskService {
     /** 我的任务（当前用户作为执行人） */
     PageInfo<FieldTask> listMyTasks(Integer userId, String status, int pageNum, int pageSize);
 
-    /** 提交观察记录 */
-    BizObservation submitObservation(Integer taskId, Integer userId, BigDecimal lng, BigDecimal lat,
-                                     Integer speciesId, String tentativeName, String description,
-                                     Integer siteId, String locSource, BigDecimal locPrecision);
+    /**
+     * 提交现场观察。
+     * 入参 input 至少包含经纬度；可选填写日期、数量、生境、行为、暂定物种、说明，
+     * 以及定位来源、精度、手工补位原因、原始坐标与提交时任务计划版本。
+     * fileIds 为已上传附件，服务端据此建立物种样本并关联本条观察（失败项由调用方补传）。
+     */
+    BizObservation submitObservation(Integer taskId, SysUser user, BizObservation input, List<Integer> fileIds);
+
+    /** 定位核验详情：是否在范围内、最近计划点与距离、精度阈值 */
+    Map<String, Object> locate(Integer taskId, BigDecimal lng, BigDecimal lat);
+
+    /** 为已有观察补传附件（建立样本并关联观察），返回逐项结果 */
+    BatchResult attachFiles(Integer obsId, List<Integer> fileIds, SysUser user);
 
     /** 查看某任务的观察记录列表 */
     List<BizObservation> listObservationsByTask(Integer taskId);
