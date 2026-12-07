@@ -15,8 +15,15 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /** 野外调查任务全流程 Service 实现 */
 @Service
@@ -45,6 +52,10 @@ public class TaskServiceImpl implements TaskService {
     @Autowired private FieldTaskPlanSnapshotMapper snapshotMapper;
     @Autowired private FieldTaskPlanPointMapper planPointMapper;
     @Autowired private BizObservationMapper obsMapper;
+    @Autowired private BizFileMapper fileMapper;
+    @Autowired private FieldTaskAssignmentMapper assignmentMapper;
+    @Autowired private FieldTaskExceptionMapper exceptionMapper;
+    @Autowired private FieldTaskAcceptanceMapper acceptanceMapper;
     @Autowired private NotificationService notificationService;
     @Autowired private OrgMemberMapper memberMapper;
     @Autowired private SysUserRoleService userRoleService;
@@ -339,6 +350,33 @@ public class TaskServiceImpl implements TaskService {
         if (!STATUS_TO_ACCEPTANCE.equals(t.getStatus())) {
             throw new BusinessException("当前状态 [" + t.getStatus() + "] 不允许验收通过，需 TO_ACCEPTANCE");
         }
+        Map<String, Object> check = buildAcceptanceCheck(taskId);
+        if (!Boolean.TRUE.equals(check.get("pass"))) {
+            List<String> issues = new ArrayList<String>();
+            Object missing = check.get("missingRequired");
+            Object shortages = check.get("photoShortfalls");
+            if (missing instanceof List) {
+                for (Object o : (List<?>) missing) issues.add("缺必到点：" + o);
+            }
+            if (shortages instanceof List) {
+                for (Object o : (List<?>) shortages) issues.add("照片不足：" + o);
+            }
+            if (issues.isEmpty() && check.get("message") != null) {
+                issues.add(String.valueOf(check.get("message")));
+            }
+            throw new BusinessException("验收未通过：" + String.join("；", issues));
+        }
+        FieldTaskAcceptance acc = new FieldTaskAcceptance();
+        acc.setTaskId(taskId);
+        acc.setPlanVersion((Integer) check.get("planVersion"));
+        acc.setResult("PASS");
+        acc.setOperatorId(userId);
+        acc.setRequiredPoints((Integer) check.get("requiredPoints"));
+        acc.setVisitedPoints((Integer) check.get("visitedPoints"));
+        acc.setApprovedExceptions((Integer) check.get("approvedExceptions"));
+        acc.setMaterialOk(1);
+        acceptanceMapper.insert(acc);
+
         t.setStatus(STATUS_COMPLETED);
         t.setEndTime(LocalDateTime.now());
         taskMapper.update(t);
@@ -356,6 +394,19 @@ public class TaskServiceImpl implements TaskService {
         if (!STATUS_TO_ACCEPTANCE.equals(t.getStatus())) {
             throw new BusinessException("当前状态 [" + t.getStatus() + "] 不允许验收驳回，需 TO_ACCEPTANCE");
         }
+        Map<String, Object> check = buildAcceptanceCheck(taskId);
+        FieldTaskAcceptance acc = new FieldTaskAcceptance();
+        acc.setTaskId(taskId);
+        acc.setPlanVersion((Integer) check.get("planVersion"));
+        acc.setResult("REJECT");
+        acc.setReason(reason);
+        acc.setOperatorId(userId);
+        acc.setRequiredPoints((Integer) check.get("requiredPoints"));
+        acc.setVisitedPoints((Integer) check.get("visitedPoints"));
+        acc.setApprovedExceptions((Integer) check.get("approvedExceptions"));
+        acc.setMaterialOk(Boolean.TRUE.equals(check.get("materialOk")) ? 1 : 0);
+        acceptanceMapper.insert(acc);
+
         t.setStatus(STATUS_NEED_FIX);
         t.setCancelReason(reason);
         taskMapper.update(t);
@@ -364,6 +415,243 @@ public class TaskServiceImpl implements TaskService {
             notificationService.send(t.getExecutorId(),
                     "任务成果被退回，需补正：" + t.getName()
                             + (reason == null ? "" : "（" + reason + "）"), "TASK", taskId);
+        }
+    }
+
+    // ==================== 分派 ====================
+
+    @Override
+    public void assign(Integer taskId, Integer leaderId, Integer executorId, String note, Integer operatorId) {
+        FieldTask t = getById(taskId);
+        checkTaskAccess(taskId, operatorId, true);
+        if (!STATUS_DRAFT.equals(t.getStatus()) && !STATUS_TO_ACCEPT.equals(t.getStatus())) {
+            throw new BusinessException("只有草稿或待接收任务可以分派");
+        }
+        if (executorId == null) throw new BusinessException("请选择执行人");
+        FieldProject project = projectMapper.selectById(t.getProjectId());
+        if (project == null) throw new BusinessException("任务所属项目不存在");
+        requireMember(project.getOrgId(), executorId);
+        if (leaderId != null) requireMember(project.getOrgId(), leaderId);
+        FieldTaskAssignment a = new FieldTaskAssignment();
+        a.setTaskId(taskId);
+        a.setLeaderId(leaderId);
+        a.setExecutorId(executorId);
+        a.setAssignedBy(operatorId);
+        a.setStatus("ASSIGNED");
+        a.setNote(note);
+        assignmentMapper.insert(a);
+        t.setLeaderId(leaderId);
+        t.setExecutorId(executorId);
+        taskMapper.update(t);
+        notificationService.send(executorId, "您被分派了野外任务：" + t.getName(), "TASK", taskId);
+    }
+
+    @Override
+    public List<FieldTaskAssignment> listAssignments(Integer taskId) {
+        getById(taskId);
+        return assignmentMapper.selectByTaskId(taskId);
+    }
+
+    // ==================== 异常审批 ====================
+
+    @Override
+    public FieldTaskException submitException(Integer taskId, Integer siteId, Integer userId,
+                                              String exceptionType, String reason,
+                                              BigDecimal originalLng, BigDecimal originalLat,
+                                              BigDecimal correctedLng, BigDecimal correctedLat) {
+        FieldTask t = getById(taskId);
+        requireExecutor(t, userId);
+        if (!STATUS_IN_PROGRESS.equals(t.getStatus()) && !STATUS_NEED_FIX.equals(t.getStatus())) {
+            throw new BusinessException("只有进行中或需补正的任务可以提交异常申请");
+        }
+        if (reason == null || reason.trim().isEmpty()) throw new BusinessException("请填写补位原因");
+        if (siteId != null) {
+            FieldSurveySite site = siteMapper.selectById(siteId);
+            if (site == null || !taskId.equals(site.getTaskId())) {
+                throw new BusinessException("异常申请关联的计划点不属于该任务");
+            }
+        }
+        if (originalLng != null || originalLat != null) validateCoordinate(originalLng, originalLat);
+        if (correctedLng != null || correctedLat != null) validateCoordinate(correctedLng, correctedLat);
+        FieldTaskException ex = new FieldTaskException();
+        ex.setTaskId(taskId);
+        ex.setSiteId(siteId);
+        ex.setExecutorId(userId);
+        ex.setExceptionType(exceptionType == null || exceptionType.isEmpty()
+                ? "LOCATION_REPAIR" : exceptionType);
+        ex.setReason(reason.trim());
+        ex.setOriginalLng(originalLng);
+        ex.setOriginalLat(originalLat);
+        ex.setCorrectedLng(correctedLng);
+        ex.setCorrectedLat(correctedLat);
+        ex.setStatus("PENDING");
+        exceptionMapper.insert(ex);
+        return ex;
+    }
+
+    @Override
+    public void approveException(Integer exceptionId, boolean approved, String reason, Integer approverId) {
+        FieldTaskException ex = exceptionMapper.selectById(exceptionId);
+        if (ex == null) throw new BusinessException("异常申请不存在");
+        FieldTask t = getById(ex.getTaskId());
+        checkTaskAccess(t.getTaskId(), approverId, true);
+        if (!"PENDING".equals(ex.getStatus())) throw new BusinessException("该申请已处理，不能重复审批");
+        ex.setStatus(approved ? "APPROVED" : "REJECTED");
+        ex.setApproverId(approverId);
+        ex.setApproveReason(reason);
+        ex.setApprovedAt(LocalDateTime.now());
+        exceptionMapper.update(ex);
+        notificationService.send(ex.getExecutorId(),
+                "手工补位申请已" + (approved ? "批准" : "驳回") + "：" + t.getName(), "TASK", t.getTaskId());
+    }
+
+    @Override
+    public List<FieldTaskException> listExceptions(Integer taskId, String status) {
+        getById(taskId);
+        return exceptionMapper.selectByTaskId(taskId, status);
+    }
+
+    // ==================== 验收检查 / 统计 ====================
+
+    @Override
+    public Map<String, Object> acceptanceCheck(Integer taskId, Integer userId) {
+        checkTaskAccess(taskId, userId, true);
+        return buildAcceptanceCheck(taskId);
+    }
+
+    private Map<String, Object> buildAcceptanceCheck(Integer taskId) {
+        getById(taskId);
+        FieldTaskPlanSnapshot snapshot = snapshotMapper.selectLatestByTask(taskId);
+        List<FieldTaskPlanPoint> points = snapshot == null
+                ? java.util.Collections.<FieldTaskPlanPoint>emptyList()
+                : planPointMapper.selectBySnapshotId(snapshot.getSnapshotId());
+        List<BizObservation> observations = obsMapper.selectList(null, null, taskId, null, null);
+        List<FieldTaskException> approvedExceptions = exceptionMapper.selectByTaskId(taskId, "APPROVED");
+        Set<Integer> observedSites = new HashSet<Integer>();
+        for (BizObservation o : observations) {
+            if (o.getSiteId() != null) observedSites.add(o.getSiteId());
+        }
+        Set<Integer> exceptionSites = new HashSet<Integer>();
+        for (FieldTaskException e : approvedExceptions) {
+            if (e.getSiteId() != null) exceptionSites.add(e.getSiteId());
+        }
+        int required = 0;
+        int visited = 0;
+        List<String> missing = new ArrayList<String>();
+        List<String> shortages = new ArrayList<String>();
+        for (FieldTaskPlanPoint p : points) {
+            if (p.getRequired() == null || p.getRequired() != 1) continue;
+            if ("TRANSECT_LINE".equals(p.getSiteType())) continue;
+            required++;
+            boolean covered = observedSites.contains(p.getSiteId()) || exceptionSites.contains(p.getSiteId());
+            if (!covered) {
+                missing.add(p.getName());
+                continue;
+            }
+            if (p.getMinPhoto() == null || p.getMinPhoto() <= 0) {
+                visited++;
+                continue;
+            }
+            int photos = 0;
+            for (BizObservation o : observations) {
+                if (p.getSiteId() != null && p.getSiteId().equals(o.getSiteId())) {
+                    photos += fileMapper.countByTargetAndType("OBSERVATION", o.getObsId(), "IMAGE");
+                }
+            }
+            if (photos < p.getMinPhoto()) {
+                shortages.add(p.getName() + "（需 " + p.getMinPhoto() + " 张，实际 " + photos + " 张）");
+            } else {
+                visited++;
+            }
+        }
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("pass", snapshot != null && missing.isEmpty() && shortages.isEmpty());
+        m.put("snapshotId", snapshot == null ? null : snapshot.getSnapshotId());
+        m.put("planVersion", snapshot == null ? null : snapshot.getPlanVersion());
+        m.put("requiredPoints", required);
+        m.put("visitedPoints", visited);
+        m.put("approvedExceptions", approvedExceptions.size());
+        m.put("missingRequired", missing);
+        m.put("photoShortfalls", shortages);
+        m.put("materialOk", shortages.isEmpty());
+        if (snapshot == null) m.put("message", "任务没有计划快照，无法验收");
+        return m;
+    }
+
+    @Override
+    public Map<String, Object> taskStats(Integer areaId, String startDate, String endDate) {
+        List<FieldTask> tasks = taskMapper.selectList(null, areaId, null, null);
+        LocalDate start = parseDate(startDate);
+        LocalDate end = parseDate(endDate);
+        List<FieldTask> filtered = new ArrayList<FieldTask>();
+        for (FieldTask t : tasks) {
+            if (start == null && end == null) {
+                filtered.add(t);
+                continue;
+            }
+            if (t.getStartTime() == null) continue;
+            LocalDate d = t.getStartTime().toLocalDate();
+            if (start != null && d.isBefore(start)) continue;
+            if (end != null && d.isAfter(end)) continue;
+            filtered.add(t);
+        }
+        Map<String, Integer> byStatus = new LinkedHashMap<String, Integer>();
+        String[] all = {"DRAFT", "TO_ACCEPT", "TO_START", "IN_PROGRESS",
+                "TO_ACCEPTANCE", "NEED_FIX", "COMPLETED", "CANCELLED"};
+        for (String s : all) byStatus.put(s, 0);
+        int planPoints = 0;
+        Set<String> visited = new HashSet<String>();
+        Map<Integer, int[]> areaAgg = new LinkedHashMap<Integer, int[]>();
+        for (FieldTask t : filtered) {
+            byStatus.put(t.getStatus(), byStatus.getOrDefault(t.getStatus(), 0) + 1);
+            FieldTaskPlanSnapshot snapshot = snapshotMapper.selectLatestByTask(t.getTaskId());
+            if (snapshot != null && snapshot.getPointCount() != null) {
+                planPoints += snapshot.getPointCount();
+            }
+            List<BizObservation> observations = obsMapper.selectList(null, null, t.getTaskId(), null, null);
+            for (BizObservation o : observations) {
+                if (o.getSiteId() != null) visited.add(t.getTaskId() + ":" + o.getSiteId());
+            }
+            int[] agg = areaAgg.get(t.getAreaId());
+            if (agg == null) {
+                agg = new int[]{0, 0};
+                areaAgg.put(t.getAreaId(), agg);
+            }
+            agg[0]++;
+            if (STATUS_COMPLETED.equals(t.getStatus())) agg[1]++;
+        }
+        List<Map<String, Object>> byArea = new ArrayList<Map<String, Object>>();
+        for (Map.Entry<Integer, int[]> e : areaAgg.entrySet()) {
+            FieldWorkArea area = areaMapper.selectById(e.getKey());
+            Map<String, Object> row = new LinkedHashMap<String, Object>();
+            row.put("areaId", e.getKey());
+            row.put("areaName", area == null ? ("作业区#" + e.getKey()) : area.getName());
+            row.put("total", e.getValue()[0]);
+            row.put("completed", e.getValue()[1]);
+            row.put("completionRate", e.getValue()[0] == 0 ? 0d : (double) e.getValue()[1] / e.getValue()[0]);
+            byArea.add(row);
+        }
+        int total = filtered.size();
+        int completed = byStatus.get("COMPLETED");
+        Map<String, Object> result = new LinkedHashMap<String, Object>();
+        result.put("total", total);
+        result.put("byStatus", byStatus);
+        result.put("completed", completed);
+        result.put("inProgress", byStatus.get("IN_PROGRESS"));
+        result.put("pendingAcceptance", byStatus.get("TO_ACCEPTANCE"));
+        result.put("planPoints", planPoints);
+        result.put("visitedPoints", visited.size());
+        result.put("completionRate", total == 0 ? 0d : (double) completed / total);
+        result.put("byArea", byArea);
+        return result;
+    }
+
+    private LocalDate parseDate(String value) {
+        if (value == null || value.trim().isEmpty()) return null;
+        try {
+            return LocalDate.parse(value.trim());
+        } catch (DateTimeParseException e) {
+            throw new BusinessException("日期格式应为 yyyy-MM-dd：" + value);
         }
     }
 
@@ -499,28 +787,54 @@ public class TaskServiceImpl implements TaskService {
     // ==================== 导出 ====================
 
     @Override
-    public List<FieldTask> listForExport(Integer orgId, Integer executorId, String status, Integer userId) {
+    public List<FieldTask> listForExport(Integer orgId, Integer areaId, Integer subAreaId, String execMethod,
+                                         Integer executorId, String status, String startDate, String endDate,
+                                         Integer speciesId, Integer userId) {
         boolean admin = isAdmin(userId);
         boolean manager = hasRole(userId, "ORG_MGR");
         if (!admin && !manager) executorId = userId;
-        return taskMapper.selectAccessibleList(orgId, executorId, status, userId, manager, admin);
+        List<FieldTask> tasks = taskMapper.selectAccessibleList(orgId, executorId, status, userId, manager, admin);
+        LocalDate start = parseDate(startDate);
+        LocalDate end = parseDate(endDate);
+        List<FieldTask> result = new ArrayList<FieldTask>();
+        for (FieldTask t : tasks) {
+            if (areaId != null && !areaId.equals(t.getAreaId())) continue;
+            if (subAreaId != null && !subAreaId.equals(t.getSubAreaId())) continue;
+            if (execMethod != null && !execMethod.isEmpty() && !execMethod.equals(t.getExecMethod())) continue;
+            if (start != null || end != null) {
+                if (t.getStartTime() == null) continue;
+                LocalDate d = t.getStartTime().toLocalDate();
+                if (start != null && d.isBefore(start)) continue;
+                if (end != null && d.isAfter(end)) continue;
+            }
+            if (speciesId != null
+                    && obsMapper.selectList(null, null, t.getTaskId(), speciesId, null).isEmpty()) continue;
+            result.add(t);
+        }
+        return result;
     }
 
     @Override
     public void writeTaskCsv(OutputStream os, List<FieldTask> tasks) {
         try {
             // 表头
-            os.write("任务编号,任务名称,执行方式,执行人,优先级,状态,创建时间\n"
+            os.write("任务编号,任务名称,作业区ID,分区ID,执行方式,执行人,优先级,状态,计划版本,开始时间,结束时间,坐标系,来源\n"
                     .getBytes(StandardCharsets.UTF_8));
             for (FieldTask t : tasks) {
                 StringBuilder sb = new StringBuilder();
                 sb.append(safe(t.getTaskNo())).append(',');
                 sb.append(safe(t.getName())).append(',');
+                sb.append(t.getAreaId() != null ? t.getAreaId() : "").append(',');
+                sb.append(t.getSubAreaId() != null ? t.getSubAreaId() : "").append(',');
                 sb.append(safe(t.getExecMethod())).append(',');
                 sb.append(t.getExecutorId() != null ? t.getExecutorId() : "").append(',');
                 sb.append(t.getPriority() != null ? t.getPriority() : "").append(',');
                 sb.append(safe(t.getStatus())).append(',');
-                sb.append(t.getCreatedAt() != null ? t.getCreatedAt().toString() : "");
+                sb.append(t.getPlanVersion() != null ? t.getPlanVersion() : "").append(',');
+                sb.append(t.getStartTime() != null ? t.getStartTime().toString() : "").append(',');
+                sb.append(t.getEndTime() != null ? t.getEndTime().toString() : "").append(',');
+                sb.append("WGS84").append(',');
+                sb.append("TASK_MANAGEMENT");
                 sb.append('\n');
                 os.write(sb.toString().getBytes(StandardCharsets.UTF_8));
             }
@@ -530,20 +844,43 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
-    public List<BizObservation> listObservationsForExport(Integer taskId, Integer orgId, Integer userId) {
-        if (taskId != null) checkTaskAccess(taskId, userId, true);
-        if (isAdmin(userId)) return obsMapper.selectList(null, orgId, taskId, null, null);
-        if (orgId != null) {
+    public List<BizObservation> listObservationsForExport(Integer taskId, Integer orgId, Integer areaId,
+                                                          Integer subAreaId, Integer executorId, Integer speciesId,
+                                                          String startDate, String endDate, Integer userId) {
+        List<BizObservation> base;
+        if (taskId != null) {
+            checkTaskAccess(taskId, userId, true);
+            base = obsMapper.selectList(null, orgId, taskId, speciesId, null);
+        } else if (isAdmin(userId)) {
+            base = obsMapper.selectList(null, orgId, null, speciesId, null);
+        } else if (orgId != null) {
             assertOrgManager(orgId, userId);
-            return obsMapper.selectList(null, orgId, taskId, null, null);
-        }
-        List<BizObservation> scoped = new java.util.ArrayList<BizObservation>();
-        for (OrgMember membership : memberMapper.selectList(null, userId, 1)) {
+            base = obsMapper.selectList(null, orgId, null, speciesId, null);
+        } else {
+            base = new ArrayList<BizObservation>();
             if (hasRole(userId, "ORG_MGR")) {
-                scoped.addAll(obsMapper.selectList(null, membership.getOrgId(), taskId, null, null));
+                for (OrgMember membership : memberMapper.selectList(null, userId, 1)) {
+                    base.addAll(obsMapper.selectList(null, membership.getOrgId(), null, speciesId, null));
+                }
+            } else {
+                base = obsMapper.selectList(userId, null, null, speciesId, null);
             }
         }
-        return scoped;
+        LocalDate start = parseDate(startDate);
+        LocalDate end = parseDate(endDate);
+        List<BizObservation> result = new ArrayList<BizObservation>();
+        for (BizObservation o : base) {
+            if (areaId != null && !areaId.equals(o.getAreaId())) continue;
+            if (subAreaId != null && !subAreaId.equals(o.getSubAreaId())) continue;
+            if (executorId != null && !executorId.equals(o.getObserverId())) continue;
+            if (start != null || end != null) {
+                if (o.getObsDate() == null) continue;
+                if (start != null && o.getObsDate().isBefore(start)) continue;
+                if (end != null && o.getObsDate().isAfter(end)) continue;
+            }
+            result.add(o);
+        }
+        return result;
     }
 
     @Override
@@ -619,18 +956,24 @@ public class TaskServiceImpl implements TaskService {
     @Override
     public void writeObservationCsv(OutputStream os, List<BizObservation> obsList) {
         try {
-            os.write("观察ID,观察人,任务ID,日期,经度,纬度,数量,生境,备注\n"
+            os.write("观察ID,观察人,任务ID,物种ID,暂定名,日期,经度,纬度,坐标系,定位来源,定位精度,数量,生境,行为,说明\n"
                     .getBytes(StandardCharsets.UTF_8));
             for (BizObservation o : obsList) {
                 StringBuilder sb = new StringBuilder();
                 sb.append(o.getObsId() != null ? o.getObsId() : "").append(',');
                 sb.append(o.getObserverId() != null ? o.getObserverId() : "").append(',');
                 sb.append(o.getTaskId() != null ? o.getTaskId() : "").append(',');
+                sb.append(o.getSpeciesId() != null ? o.getSpeciesId() : "").append(',');
+                sb.append(safe(o.getTentativeName())).append(',');
                 sb.append(o.getObsDate() != null ? o.getObsDate().toString() : "").append(',');
                 sb.append(o.getLng() != null ? o.getLng() : "").append(',');
                 sb.append(o.getLat() != null ? o.getLat() : "").append(',');
+                sb.append("WGS84").append(',');
+                sb.append(safe(o.getLocSource())).append(',');
+                sb.append(o.getLocPrecision() != null ? o.getLocPrecision() : "").append(',');
                 sb.append(o.getQuantity() != null ? o.getQuantity() : "").append(',');
                 sb.append(safe(o.getHabitat())).append(',');
+                sb.append(safe(o.getBehavior())).append(',');
                 sb.append(safe(o.getDescription()));
                 sb.append('\n');
                 os.write(sb.toString().getBytes(StandardCharsets.UTF_8));

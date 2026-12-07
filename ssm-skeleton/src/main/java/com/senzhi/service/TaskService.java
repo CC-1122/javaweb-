@@ -4,12 +4,15 @@ import com.github.pagehelper.PageInfo;
 import com.senzhi.entity.BizObservation;
 import com.senzhi.entity.FieldSurveySite;
 import com.senzhi.entity.FieldTask;
+import com.senzhi.entity.FieldTaskAssignment;
+import com.senzhi.entity.FieldTaskException;
 import com.senzhi.entity.FieldTaskPlanPoint;
 import com.senzhi.entity.FieldTaskPlanSnapshot;
 
 import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /** 野外调查任务全流程 服务接口 */
 public interface TaskService {
@@ -49,6 +52,36 @@ public interface TaskService {
     /** 查询快照下的计划点/样线 */
     List<FieldTaskPlanPoint> listPlanPoints(Integer snapshotId);
 
+    // ==================== 分派 ====================
+
+    /** 分派任务：指定负责人/执行人，并写入分派历史 */
+    void assign(Integer taskId, Integer leaderId, Integer executorId, String note, Integer operatorId);
+
+    /** 查询分派历史 */
+    List<FieldTaskAssignment> listAssignments(Integer taskId);
+
+    // ==================== 异常审批 ====================
+
+    /** 作业人员提交手工补位/漏点申请 */
+    FieldTaskException submitException(Integer taskId, Integer siteId, Integer userId,
+                                       String exceptionType, String reason,
+                                       BigDecimal originalLng, BigDecimal originalLat,
+                                       BigDecimal correctedLng, BigDecimal correctedLat);
+
+    /** 管理者审批异常申请 */
+    void approveException(Integer exceptionId, boolean approved, String reason, Integer approverId);
+
+    /** 查询任务异常申请 */
+    List<FieldTaskException> listExceptions(Integer taskId, String status);
+
+    // ==================== 验收检查 / 统计 ====================
+
+    /** 验收前检查：必到点、照片数量、已批准例外 */
+    Map<String, Object> acceptanceCheck(Integer taskId, Integer userId);
+
+    /** 任务进度统计（按作业区、日期筛选），供 9 号概览使用 */
+    Map<String, Object> taskStats(Integer areaId, String startDate, String endDate);
+
     /** 执行人接单/指派：TO_ACCEPT → TO_START（executorId=执行人, userId=操作者） */
     void accept(Integer taskId, Integer executorId, Integer userId);
 
@@ -80,8 +113,10 @@ public interface TaskService {
 
     // ==================== 导出 ====================
 
-    /** 导出用任务列表（不分页） */
-    List<FieldTask> listForExport(Integer orgId, Integer executorId, String status, Integer userId);
+    /** 导出用任务列表（不分页，支持区/分区/方式/日期/人员/物种筛选） */
+    List<FieldTask> listForExport(Integer orgId, Integer areaId, Integer subAreaId, String execMethod,
+                                  Integer executorId, String status,
+                                  String startDate, String endDate, Integer speciesId, Integer userId);
 
     /** 写出任务 CSV（UTF-8 BOM 由 Controller 写入） */
     void writeTaskCsv(OutputStream os, List<FieldTask> tasks);
@@ -99,8 +134,10 @@ public interface TaskService {
     /** 查看某任务的观察记录列表 */
     List<BizObservation> listObservationsByTask(Integer taskId);
 
-    /** 导出用观察记录列表 */
-    List<BizObservation> listObservationsForExport(Integer taskId, Integer orgId, Integer userId);
+    /** 导出用观察记录列表（支持区/分区/人员/物种/日期筛选） */
+    List<BizObservation> listObservationsForExport(Integer taskId, Integer orgId, Integer areaId,
+                                                   Integer subAreaId, Integer executorId, Integer speciesId,
+                                                   String startDate, String endDate, Integer userId);
 
     /** 写出观察记录 CSV */
     void writeObservationCsv(OutputStream os, List<BizObservation> obs);

@@ -18,4 +18,9 @@ public interface BizFileMapper {
     int deleteById(@Param("fileId") Integer fileId);
     int count(@Param("fileType") String fileType,
               @Param("uploaderId") Integer uploaderId);
+
+    /** 统计某个业务对象（如 OBSERVATION）关联的指定类型文件数 */
+    int countByTargetAndType(@Param("targetType") String targetType,
+                             @Param("targetId") Integer targetId,
+                             @Param("fileType") String fileType);
 }

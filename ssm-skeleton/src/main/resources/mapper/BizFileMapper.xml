@@ -57,4 +57,13 @@
         </where>
     </select>
 
+    <select id="countByTargetAndType" resultType="int">
+        SELECT COUNT(*)
+        FROM biz_file_relation r
+        JOIN biz_file f ON f.file_id = r.file_id
+        WHERE r.target_type = #{targetType}
+          AND r.target_id = #{targetId}
+          <if test="fileType != null and fileType != ''">AND f.file_type = #{fileType}</if>
+    </select>
+
 </mapper>
