@@ -48,9 +48,9 @@ public interface ExpertService {
     /** 专家视角查询问题列表 —— Controller 用（返回 List，BaseController.toPage 包装） */
     List<ExpertQuestion> listQuestions(Integer expertId, String status, int pageNum, int pageSize);
 
-    /** 专家视角查询问题列表 —— 任务清单（返回 PageInfo） */
+    /** 专家视角查询问题列表 —— 任务清单（返回 PageInfo，支持关键词） */
     PageInfo<ExpertQuestion> getQuestionsByExpert(Integer expertId, String status,
-                                                   int pageNum, int pageSize);
+                                                   String keyword, int pageNum, int pageSize);
 
     /** 专家接单 —— Controller 用（参数是 userId，内部映射到 expertId 校验） */
     void acceptQuestion(Integer questionId, Integer userId);
@@ -80,9 +80,10 @@ public interface ExpertService {
     // ========== 公开问题 API（所有人可看 + 用户可提问） ==========
 
     /** 公开问题列表（所有用户可浏览，默认仅已分配专家或已关闭的问题） */
-    PageInfo<ExpertQuestion> listPublicQuestions(String status, int pageNum, int pageSize);
+    PageInfo<ExpertQuestion> listPublicQuestions(String status, String keyword, int pageNum, int pageSize);
 
-    PageInfo<ExpertQuestion> listMyQuestions(Integer userId, String status, int pageNum, int pageSize);
+    PageInfo<ExpertQuestion> listMyQuestions(Integer userId, String status, String keyword,
+                                             int pageNum, int pageSize);
 
     PageInfo<ExpertQuestion> listPendingAssignments(int pageNum, int pageSize);
 

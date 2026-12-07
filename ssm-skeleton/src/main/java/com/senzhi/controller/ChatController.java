@@ -2,6 +2,7 @@ package com.senzhi.controller;
 
 import com.senzhi.common.result.PageResult;
 import com.senzhi.common.result.Result;
+import com.senzhi.common.result.BatchResult;
 import com.senzhi.common.web.BaseController;
 import com.senzhi.common.web.SessionUtil;
 import com.senzhi.entity.ChatMessage;
@@ -42,6 +43,29 @@ public class ChatController extends BaseController {
     public Result<List<ChatSession>> mySessions(HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
         return Result.ok(chatService.listByUser(user.getUserId()));
+    }
+
+    /** 我的会话列表（分页 + 名称关键词） */
+    @GetMapping("/session/page")
+    public Result<PageResult<ChatSession>> mySessionsPaged(
+            @RequestParam(defaultValue = "1") int pageNum,
+            @RequestParam(defaultValue = "8") int pageSize,
+            @RequestParam(required = false) String keyword,
+            HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        com.github.pagehelper.PageInfo<ChatSession> info =
+                chatService.listSessionsByUser(user.getUserId(), keyword, pageNum, pageSize);
+        PageResult<ChatSession> page = new PageResult<ChatSession>(
+                info.getTotal(), info.getPageNum(), info.getPageSize(), info.getPages(), info.getList());
+        return Result.ok(page);
+    }
+
+    /** 批量删除本人会话（复选 + 批量删除规范） */
+    @PostMapping("/session/batch-delete")
+    public Result<BatchResult> batchDeleteSessions(@RequestParam("ids") List<Integer> ids,
+                                                    HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        return Result.ok(chatService.deleteSessions(user.getUserId(), ids));
     }
 
     /** 会话详情 + 消息列表 */

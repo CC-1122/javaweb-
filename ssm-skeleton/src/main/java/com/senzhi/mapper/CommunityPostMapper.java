@@ -14,6 +14,8 @@ public interface CommunityPostMapper {
 
     CommunityPost selectById(@Param("postId") Integer postId);
 
+    int countPublishedByImage(@Param("imageFileId") Integer imageFileId);
+
     int insert(CommunityPost entity);
     int update(CommunityPost entity);
     int clearAuditComment(@Param("postId") Integer postId);

@@ -24,6 +24,11 @@
             <if test="expertId != null">AND expert_id = #{expertId}</if>
             <if test="status != null and status != ''">AND status = #{status}</if>
             <if test="isPublic != null">AND is_public = #{isPublic}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (title LIKE CONCAT('%', #{keyword}, '%')
+                     OR background LIKE CONCAT('%', #{keyword}, '%')
+                     OR question_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
         </where>
         ORDER BY q_id DESC
     </select>

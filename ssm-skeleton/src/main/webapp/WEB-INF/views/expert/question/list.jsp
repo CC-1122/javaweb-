@@ -19,6 +19,7 @@
     <div class="filter-bar">
         <div class="btn-group" role="group" aria-label="问答范围"><button class="btn btn-success" id="publicTab" type="button">公开问答</button><c:if test="${not empty sessionScope.LOGIN_USER}"><button class="btn btn-outline-success" id="myTab" type="button">我的提问</button></c:if></div>
         <select id="questionStatus" class="form-select" style="width:160px"><option value="">全部状态</option><option value="PENDING_ASSIGN">待分配</option><option value="TO_ACCEPT">待接收</option><option value="PROCESSING">处理中</option><option value="NEED_SUPPLY">待补充</option><option value="ANSWERED">已答复</option><option value="CLOSED">已关闭</option></select>
+        <input id="questionKeyword" class="form-control" style="width:200px" placeholder="标题 / 背景 / 编号" aria-label="问答关键词"/>
         <button class="btn-app secondary" id="filterButton" type="button"><i data-lucide="filter"></i>筛选</button>
     </div>
     <div id="questionList"><div class="loading-state">正在读取问答...</div></div><div id="pagination"></div>
@@ -29,7 +30,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var statusNames = { PENDING_ASSIGN:'待分配', TO_ACCEPT:'待接收', PROCESSING:'处理中', NEED_SUPPLY:'待补充', ANSWERED:'已答复', CLOSED:'已关闭' };
     function load() {
         var endpoint = mode === 'my' ? '/api/expert/question/my' : '/api/expert/question/list';
-        var q = new URLSearchParams({pageNum:page,pageSize:pageSize}); if(document.getElementById('questionStatus').value)q.set('status',document.getElementById('questionStatus').value);
+        var q = new URLSearchParams({pageNum:page,pageSize:pageSize}); if(document.getElementById('questionStatus').value)q.set('status',document.getElementById('questionStatus').value); if(document.getElementById('questionKeyword').value.trim())q.set('keyword',document.getElementById('questionKeyword').value.trim());
         Senzhi.api(endpoint + '?' + q).then(render).catch(function(e){document.getElementById('questionList').innerHTML='<div class="empty-state"></div>';document.querySelector('#questionList .empty-state').textContent=e.message;});
     }
     function render(data) {

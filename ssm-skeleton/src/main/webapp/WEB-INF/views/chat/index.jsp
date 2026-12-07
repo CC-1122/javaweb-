@@ -4,7 +4,7 @@
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>知道问答 - 森知平台</title></head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
-<main id="mainContent" class="app-main page-shell">
+<main id="mainContent" class="app-main page-shell page-chat">
     <div class="page-heading">
         <div><span class="eyebrow">TRACEABLE KNOWLEDGE ASSISTANT</span><h1>知道问答</h1><p>物种回答来自平台档案；操作指南与范围提示均明确标注为模板。</p></div>
         <div class="heading-actions"><a class="btn-app secondary" href="${pageContext.request.contextPath}/page/expert/question"><i data-lucide="badge-help"></i>专家问答</a></div>
@@ -12,7 +12,21 @@
     <div class="chat-layout" id="chatLayout">
         <aside class="chat-sidebar">
             <div class="chat-sidebar-head" style="display:flex;gap:7px"><button class="btn-app" id="newSession" type="button" style="flex:1"><i data-lucide="plus"></i>新建会话</button><button class="btn-app secondary d-md-none" id="closeSessions" type="button" aria-label="关闭会话列表"><i data-lucide="x"></i></button></div>
+            <div class="chat-sidebar-filter" style="padding:0 10px 8px;display:flex;gap:6px">
+                <input id="sessionKeyword" class="form-control form-control-sm" placeholder="搜索会话标题" style="flex:1;min-width:0" aria-label="会话关键词">
+                <button id="sessionSearch" class="btn btn-sm btn-outline-secondary" type="button">查询</button>
+            </div>
+            <div class="chat-sidebar-tools" style="padding:0 10px 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <label style="font-size:12px;display:flex;align-items:center;gap:4px;margin:0"><input type="checkbox" id="sessionSelectAll" aria-label="全选本页"/>全选本页</label>
+                <span class="text-muted" style="font-size:12px">已选 <span id="sessionSelectedCount">0</span></span>
+                <button id="sessionBatchDelete" class="btn btn-sm btn-outline-danger" type="button" disabled>批量删除</button>
+            </div>
             <div class="session-list" id="sessionList"><div class="loading-state">正在读取历史会话...</div></div>
+            <div class="session-pager" id="sessionPager" style="padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px">
+                <span class="text-muted" id="sessionTotal">共 0 条</span>
+                <span><button id="sessionPrev" class="btn btn-sm btn-outline-secondary" type="button">上一页</button>
+                <button id="sessionNext" class="btn btn-sm btn-outline-secondary" type="button">下一页</button></span>
+            </div>
         </aside>
         <section class="chat-main">
             <header class="chat-header"><button class="btn btn-sm btn-outline-secondary d-md-none" id="sessionToggle" type="button"><i data-lucide="panel-left"></i>会话</button><h1 id="chatTitle">新的自然知识探索</h1><small id="chatSubtitle">回答方式与引用来源会随消息保存</small></header>
@@ -43,22 +57,93 @@ document.addEventListener('DOMContentLoaded', function () {
         messages.innerHTML = '<div class="chat-empty"><i data-lucide="messages-square"></i><h2>今天想了解什么？</h2><p class="text-muted">可以询问具体物种，或了解观察采集与平台操作。</p><div class="prompt-examples"><button data-question="银杏有哪些形态特征？">银杏有哪些形态特征？</button><button data-question="如何提交有效的野外观察记录？">如何提交有效的野外观察记录？</button><button data-question="如何上传音频进行知音辨识？">如何上传音频进行知音辨识？</button></div></div>';
         bindExamples(); if (window.lucide) window.lucide.createIcons();
     }
+    var sessionPage = 1, sessionSize = 8, sessionTotal = 0, sessionPages = 0;
+    var sessionKeyword = '', selectedSessions = {};
+    function updateSessionTools() {
+        var count = Object.keys(selectedSessions).length;
+        document.getElementById('sessionSelectedCount').textContent = count;
+        document.getElementById('sessionBatchDelete').disabled = count === 0;
+        var boxes = document.querySelectorAll('#sessionList input.session-check');
+        var checked = 0;
+        boxes.forEach(function (b) { if (b.checked) checked++; });
+        document.getElementById('sessionSelectAll').checked = boxes.length > 0 && checked === boxes.length;
+    }
+    function clearSelection(reason) {
+        selectedSessions = {};
+        document.getElementById('sessionSelectAll').checked = false;
+        updateSessionTools();
+        if (reason) Senzhi.toast(reason);
+    }
     function loadSessions() {
-        return Senzhi.api('/api/chat/session/my').then(function (data) { sessions = data || []; renderSessions(); });
+        var q = new URLSearchParams({ pageNum: sessionPage, pageSize: sessionSize });
+        if (sessionKeyword) q.set('keyword', sessionKeyword);
+        return Senzhi.api('/api/chat/session/page?' + q.toString()).then(function (data) {
+            sessions = (data && data.list) || [];
+            sessionTotal = data ? data.total : 0;
+            sessionPages = data ? data.pages : 0;
+            renderSessions();
+        });
     }
     function renderSessions() {
         var box = document.getElementById('sessionList'); box.innerHTML = '';
-        if (!sessions.length) { box.innerHTML = '<div class="empty-state" style="padding:25px 10px">暂无历史会话</div>'; return; }
+        document.getElementById('sessionTotal').textContent = '共 ' + sessionTotal + ' 条';
+        document.getElementById('sessionPrev').disabled = sessionPage <= 1;
+        document.getElementById('sessionNext').disabled = sessionPage >= sessionPages;
+        if (!sessions.length) {
+            box.innerHTML = '<div class="empty-state" style="padding:25px 10px">' + (sessionKeyword ? '没有匹配的会话' : '暂无历史会话') + '</div>';
+            updateSessionTools();
+            return;
+        }
         sessions.forEach(function (session) {
             var row = document.createElement('div'); row.className = 'session-item' + (activeSession && activeSession.sessionId === session.sessionId ? ' active' : '');
+            var check = document.createElement('input'); check.type = 'checkbox'; check.className = 'session-check';
+            check.checked = !!selectedSessions[session.sessionId];
+            check.setAttribute('aria-label', '选择会话 ' + (session.title || session.sessionId));
+            check.addEventListener('change', function () {
+                if (check.checked) selectedSessions[session.sessionId] = true; else delete selectedSessions[session.sessionId];
+                updateSessionTools();
+            });
             var open = document.createElement('button'); open.type = 'button'; open.className = 'session-open'; open.textContent = session.title || '新会话'; open.title = Senzhi.dateText(session.updatedAt);
             open.addEventListener('click', function () { selectSession(session.sessionId); document.getElementById('chatLayout').classList.remove('chat-sessions-open'); });
             var del = document.createElement('button'); del.type = 'button'; del.className = 'session-delete'; del.title = '删除会话'; del.innerHTML = '<i data-lucide="trash-2"></i>';
             del.addEventListener('click', function () { removeSession(session.sessionId); });
-            row.appendChild(open); row.appendChild(del); box.appendChild(row);
+            row.appendChild(check); row.appendChild(open); row.appendChild(del); box.appendChild(row);
         });
+        updateSessionTools();
         if (window.lucide) window.lucide.createIcons();
     }
+    document.getElementById('sessionSearch').addEventListener('click', function () {
+        sessionKeyword = document.getElementById('sessionKeyword').value.trim();
+        sessionPage = 1; clearSelection('已按关键词重新查询，已清空选择'); loadSessions();
+    });
+    document.getElementById('sessionKeyword').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('sessionSearch').click(); }
+    });
+    document.getElementById('sessionSelectAll').addEventListener('change', function () {
+        var checked = this.checked;
+        document.querySelectorAll('#sessionList input.session-check').forEach(function (b) { b.checked = checked; });
+        selectedSessions = {};
+        if (checked) sessions.forEach(function (s) { selectedSessions[s.sessionId] = true; });
+        updateSessionTools();
+    });
+    document.getElementById('sessionPrev').addEventListener('click', function () {
+        if (sessionPage <= 1) return; sessionPage--; clearSelection('已切换页码，已清空选择'); loadSessions();
+    });
+    document.getElementById('sessionNext').addEventListener('click', function () {
+        if (sessionPage >= sessionPages) return; sessionPage++; clearSelection('已切换页码，已清空选择'); loadSessions();
+    });
+    document.getElementById('sessionBatchDelete').addEventListener('click', function () {
+        var ids = Object.keys(selectedSessions).map(Number);
+        if (!ids.length) return;
+        if (!confirm('将删除 ' + ids.length + ' 个会话及其全部消息（不影响已转交的专家问题）。确认继续？')) return;
+        Senzhi.api('/api/chat/session/batch-delete', { method: 'POST', data: { ids: ids } }).then(function (res) {
+            var failed = (res && res.failedItems) ? res.failedItems.length : 0;
+            var activeRemoved = !!(activeSession && selectedSessions[activeSession.sessionId]);
+            Senzhi.toast('成功删除 ' + (res ? res.successCount : 0) + ' 条' + (failed ? '，失败 ' + failed + ' 条' : ''));
+            clearSelection(); sessionPage = 1; loadSessions();
+            if (activeRemoved) emptyState();
+        }).catch(function (e) { Senzhi.toast(e.message, 'error'); });
+    });
     function newSession(question) {
         return Senzhi.api('/api/chat/session', { method:'POST', data:{ title:'新会话' } }).then(function (session) {
             activeSession = session; return loadSessions().then(function () {
@@ -83,16 +168,26 @@ document.addEventListener('DOMContentLoaded', function () {
         var bubble = document.createElement('div'); bubble.className = 'message-bubble'; bubble.textContent = message.content;
         article.appendChild(role); article.appendChild(bubble);
         if (message.msgType !== 'USER') {
-            var source = document.createElement('div'); source.className = 'message-source'; source.textContent = message.answerMode === 'KB' ? '知识库匹配 · 模板组织回答' : 'MOCK 模板回答 · 非模型检索结论'; article.appendChild(source);
+            var modeText = message.answerMode === 'KB' ? '知识库匹配 · 模板组织回答'
+                : message.answerMode === 'FALLBACK' ? '范围提示 · 非检索结论'
+                : 'MOCK 模板回答 · 非模型检索结论';
+            var source = document.createElement('div'); source.className = 'message-source'; source.textContent = modeText; article.appendChild(source);
             if (message.references && message.references.length) {
                 var refs = document.createElement('div'); refs.className = 'message-references';
                 message.references.forEach(function (ref) {
-                    if (ref.refType !== 'SPECIES') return;
-                    var a = document.createElement('a'); a.href = ctx + '/page/species/detail?speciesId=' + ref.refIdValue; a.innerHTML = '<i data-lucide="book-open"></i>'; a.appendChild(document.createTextNode(ref.note || '查看引用档案')); refs.appendChild(a);
+                    var href = null;
+                    if (ref.refType === 'SPECIES') href = ctx + '/page/species/detail?speciesId=' + ref.refIdValue;
+                    else if (ref.refType === 'KNOWLEDGE') href = ctx + '/page/knowledge/graph?entityId=' + ref.refIdValue;
+                    if (!href) return;
+                    var a = document.createElement('a'); a.href = href; a.innerHTML = '<i data-lucide="book-open"></i>'; a.appendChild(document.createTextNode(ref.note || '查看引用条目')); refs.appendChild(a);
                 });
-                article.appendChild(refs);
+                if (refs.childElementCount) article.appendChild(refs);
             }
             var tools = document.createElement('div'); tools.className = 'message-tools';
+            if (message.answerMode === 'FALLBACK') {
+                var browse = document.createElement('a'); browse.className = 'btn-app secondary'; browse.href = ctx + '/page/species/list'; browse.textContent = '去图鉴检索';
+                tools.appendChild(browse);
+            }
             var expert = document.createElement('button'); expert.type = 'button'; expert.textContent = '继续请教专家';
             expert.addEventListener('click', function () { document.getElementById('expertMessageId').value = message.msgId; document.getElementById('expertError').textContent = ''; document.getElementById('expertModal').classList.add('show'); });
             tools.appendChild(expert); article.appendChild(tools);

@@ -1,6 +1,7 @@
 package com.senzhi.service;
 
 import com.github.pagehelper.PageInfo;
+import com.senzhi.common.result.BatchResult;
 import com.senzhi.entity.ChatMessage;
 import com.senzhi.entity.ChatSession;
 
@@ -18,8 +19,8 @@ public interface ChatService {
     /** 按用户查询全部会话（Controller 便捷方法，不分页） */
     List<ChatSession> listByUser(Integer userId);
 
-    /** 按用户分页列出会话（任务清单方法） */
-    PageInfo<ChatSession> listSessionsByUser(Integer userId, int pageNum, int pageSize);
+    /** 按用户分页列出会话（名称模糊查询，任务清单方法） */
+    PageInfo<ChatSession> listSessionsByUser(Integer userId, String keyword, int pageNum, int pageSize);
 
     /** 在指定会话中发送一条消息，返回新建的消息实体（无 userId 参数版本，Controller 用） */
     ChatMessage sendMessage(Integer sessionId, String content, String answerMode);
@@ -38,4 +39,7 @@ public interface ChatService {
 
     /** 删除会话 —— 只能删除自己的（任务清单方法，内部做权限校验） */
     void deleteSession(Integer sessionId, Integer userId);
+
+    /** 批量删除会话：逐条校验归属，返回成功数与失败原因 */
+    BatchResult deleteSessions(Integer userId, List<Integer> sessionIds);
 }

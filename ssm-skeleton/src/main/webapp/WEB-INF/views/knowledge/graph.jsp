@@ -122,7 +122,14 @@
     }
 
     window.addEventListener('resize', function () { chart.resize(); });
-    fetchGraph(null, null);
+    // 支持从智能问答的回答引用直接打开某个知识条目：/page/knowledge/graph?entityId=5
+    (function initFromQuery() {
+        var qs = new URLSearchParams(location.search);
+        var sp = qs.get('speciesId'), en = qs.get('entityId');
+        if (sp) document.getElementById('speciesId').value = sp;
+        if (en) document.getElementById('entityId').value = en;
+        fetchGraph(sp || null, en || null);
+    })();
 </script>
 </body>
 </html>

@@ -18,19 +18,47 @@
     <div class="notice-box info" style="margin-top:10px"><i data-lucide="info"></i><span>服务端会校验坐标、闭合、有效面积和自交。保存边界会生成新版本，不覆盖历史任务计划。</span></div><div class="field-error" id="areaError"></div><button class="btn-app" type="submit"><i data-lucide="save"></i>保存作业区与边界</button>
 </div></form></div>
 </c:if>
+<div class="app-modal-mask" id="subAreaModal">
+    <form class="app-modal" id="subAreaForm" style="width:min(760px,100%)">
+        <div class="app-modal-head">
+            <h2 id="subAreaTitle">分区管理</h2>
+            <button type="button" id="closeSubArea" aria-label="关闭"><i data-lucide="x"></i></button>
+        </div>
+        <div class="app-modal-body">
+            <input type="hidden" id="subAreaAreaId"/>
+            <input type="hidden" id="editSubAreaId"/>
+            <div id="subAreaList" class="loading-state">正在读取分区...</div>
+            <div class="row g-3">
+                <div class="col-md-6"><div class="field"><label>分区名称</label><input id="subAreaName" maxlength="120" required/></div></div>
+                <div class="col-md-6"><div class="field"><label>当前版本</label><input id="subAreaVersion" disabled/></div></div>
+                <div class="col-12"><div class="field"><label>分区边界 JSON（WGS84）</label><textarea id="subAreaBoundary" rows="5" required placeholder='{"coordinates":[[116.3420,40.0100],[116.3460,40.0100],[116.3460,40.0140],[116.3420,40.0100]]}'></textarea></div></div>
+            </div>
+            <div class="field-error" id="subAreaError"></div>
+            <div class="heading-actions">
+                <button class="btn-app" type="submit"><i data-lucide="save"></i>保存分区</button>
+                <button class="btn-app secondary" id="resetSubArea" type="button"><i data-lucide="rotate-ccw"></i>新建分区</button>
+            </div>
+        </div>
+    </form>
+</div>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
-    var ctx=window.APP_CONTEXT||'',page=1,pageSize=10,selected={},map=null,centerMarker=null,polygon=null,vertices=[],polyline=null,editing=false;
+    var ctx=window.APP_CONTEXT||'',page=1,pageSize=10,selected={},map=null,centerMarker=null,polygon=null,vertices=[],polyline=null,editing=false,currentSubAreaAreaId=null;
     var canManage=${_szOrgManager or _szAdmin ? 'true':'false'};
     function load(){selected={};updateSelected();Senzhi.api('/api/area/list?pageNum='+page+'&pageSize='+pageSize+'&keyword='+encodeURIComponent(document.getElementById('keyword').value.trim())).then(render).catch(function(e){document.getElementById('areaBody').innerHTML='<tr><td colspan="7" class="empty-state"></td></tr>';document.querySelector('#areaBody .empty-state').textContent=e.message;});}
     function render(data){var body=document.getElementById('areaBody');body.innerHTML='';if(!data.list||!data.list.length)body.innerHTML='<tr><td colspan="7"><div class="empty-state"><i data-lucide="map"></i><h3>暂无可访问的作业区</h3><p>单位管理者可新建测区</p></div></td></tr>';
         (data.list||[]).forEach(function(a){var tr=document.createElement('tr');if(canManage){var td=document.createElement('td'),check=document.createElement('input');check.type='checkbox';check.setAttribute('aria-label','选择 '+a.name);check.addEventListener('change',function(){if(check.checked)selected[a.areaId]=true;else delete selected[a.areaId];updateSelected();});td.appendChild(check);tr.appendChild(td);}
-            [a.name,'单位 #'+a.orgId,a.habitat||'-',Number(a.centerLng).toFixed(6)+', '+Number(a.centerLat).toFixed(6),(a.boundaryType||'-')+' / v'+(a.versionNo||1)].forEach(function(text){var td=document.createElement('td');td.textContent=text;tr.appendChild(td);});var actions=document.createElement('td');if(canManage){var edit=document.createElement('button');edit.className='btn btn-sm btn-outline-secondary';edit.type='button';edit.textContent='编辑边界';edit.addEventListener('click',function(){openEditor(a.areaId);});actions.appendChild(edit);}var tasks=document.createElement('a');tasks.className='btn btn-sm btn-outline-secondary';tasks.href=ctx+'/page/task/list';tasks.textContent='相关任务';actions.appendChild(tasks);tr.appendChild(actions);body.appendChild(tr);});
+            [a.name,'单位 #'+a.orgId,a.habitat||'-',Number(a.centerLng).toFixed(6)+', '+Number(a.centerLat).toFixed(6),(a.boundaryType||'-')+' / v'+(a.versionNo||1)].forEach(function(text){var td=document.createElement('td');td.textContent=text;tr.appendChild(td);});var actions=document.createElement('td');if(canManage){var edit=document.createElement('button');edit.className='btn btn-sm btn-outline-secondary';edit.type='button';edit.textContent='编辑边界';edit.addEventListener('click',function(){openEditor(a.areaId);});actions.appendChild(edit);var sub=document.createElement('button');sub.className='btn btn-sm btn-outline-primary';sub.type='button';sub.textContent='分区管理';sub.addEventListener('click',function(){openSubAreaManager(a.areaId,a.name);});actions.appendChild(sub);}var tasks=document.createElement('a');tasks.className='btn btn-sm btn-outline-secondary';tasks.href=ctx+'/page/task/list';tasks.textContent='相关任务';actions.appendChild(tasks);tr.appendChild(actions);body.appendChild(tr);});
         Senzhi.pagination('#pagination',data,function(p){page=p;load();},function(s){pageSize=s;page=1;load();});if(window.lucide)window.lucide.createIcons();}
     function updateSelected(){var count=Object.keys(selected).length;var el=document.getElementById('selectedCount');if(el)el.textContent=count;var button=document.getElementById('batchDeactivate');if(button)button.disabled=count===0;}
     document.getElementById('searchButton').addEventListener('click',function(){page=1;load();});document.getElementById('keyword').addEventListener('keydown',function(e){if(e.key==='Enter'){page=1;load();}});
     var batch=document.getElementById('batchDeactivate');if(batch)batch.addEventListener('click',function(){var ids=Object.keys(selected);if(!ids.length||!confirm('确认停用 '+ids.length+' 个作业区？历史任务和边界证据会保留。'))return;Promise.all(ids.map(function(id){return Senzhi.api('/api/area/'+id+'/deactivate',{method:'POST'}).then(function(){return true;}).catch(function(){return false;});})).then(function(results){Senzhi.toast('已停用 '+results.filter(Boolean).length+' 项，失败 '+results.filter(function(x){return !x;}).length+' 项');load();});});
     var newButton=document.getElementById('newArea');if(newButton){newButton.addEventListener('click',function(){openEditor(null);});document.getElementById('closeArea').addEventListener('click',closeEditor);document.getElementById('areaForm').addEventListener('submit',saveArea);document.getElementById('clearBoundary').addEventListener('click',function(){vertices=[];redraw();});document.getElementById('boundaryType').addEventListener('change',updateBoundaryMode);document.getElementById('centerFromBoundary').addEventListener('click',centerFromBoundary);document.getElementById('gpsCenter').addEventListener('click',gpsCenter);}
+    if(canManage){
+        document.getElementById('closeSubArea').addEventListener('click',closeSubAreaManager);
+        document.getElementById('resetSubArea').addEventListener('click',resetSubAreaForm);
+        document.getElementById('subAreaForm').addEventListener('submit',saveSubArea);
+    }
     function loadOrgs(){return Senzhi.api('/api/org/list?pageNum=1&pageSize=100').then(function(data){var select=document.getElementById('areaOrg');select.innerHTML='';(data.list||[]).forEach(function(o){var option=document.createElement('option');option.value=o.orgId;option.textContent=o.name;select.appendChild(option);});});}
     function openEditor(id){editing=!!id;document.getElementById('areaForm').reset();document.getElementById('editAreaId').value=id||'';document.getElementById('areaFormTitle').textContent=editing?'编辑作业区与边界':'新建作业区';vertices=[];document.getElementById('areaError').textContent='';document.getElementById('areaModal').classList.add('show');loadOrgs().then(function(){return editing?Senzhi.api('/api/area/'+id):null;}).then(function(a){if(a){document.getElementById('areaName').value=a.name||'';document.getElementById('areaOrg').value=a.orgId;document.getElementById('areaOrg').disabled=true;document.getElementById('areaHabitat').value=a.habitat||'';document.getElementById('areaAdmin').value=a.adminDiv||'';document.getElementById('centerLng').value=a.centerLng;document.getElementById('centerLat').value=a.centerLat;document.getElementById('boundaryType').value=a.boundaryType||'POLYGON';}else document.getElementById('areaOrg').disabled=false;updateBoundaryMode();initMap(a);});}
     function closeEditor(){document.getElementById('areaModal').classList.remove('show');if(map){map.remove();map=null;}}
@@ -125,6 +153,61 @@ document.addEventListener('DOMContentLoaded',function(){
     function saveArea(e){e.preventDefault();var type=document.getElementById('boundaryType').value,boundary;if(type==='CIRCLE'){boundary={center:[Number(document.getElementById('centerLng').value),Number(document.getElementById('centerLat').value)],radiusM:Number(document.getElementById('radiusM').value)};}else{var points=vertices.slice();if(points.length<3){document.getElementById('areaError').textContent='多边形至少需要 3 个不同顶点';return;}points.push(points[0]);boundary={coordinates:points};}
         var data={name:document.getElementById('areaName').value.trim(),orgId:Number(document.getElementById('areaOrg').value),type:'调查测区',habitat:document.getElementById('areaHabitat').value.trim(),adminDiv:document.getElementById('areaAdmin').value.trim(),centerLng:Number(document.getElementById('centerLng').value),centerLat:Number(document.getElementById('centerLat').value),boundaryType:type,boundaryJson:JSON.stringify(boundary)};var id=document.getElementById('editAreaId').value;
         Senzhi.api('/api/area'+(id?'/'+id:''),{method:id?'PUT':'POST',headers:{'Content-Type':'application/json;charset=UTF-8'},body:JSON.stringify(data)}).then(function(){Senzhi.toast('作业区与边界已保存');closeEditor();load();}).catch(function(e2){document.getElementById('areaError').textContent=e2.message;});}
+    function openSubAreaManager(areaId,areaName){
+        currentSubAreaAreaId=areaId;
+        document.getElementById('subAreaAreaId').value=areaId;
+        document.getElementById('subAreaTitle').textContent='分区管理 · '+areaName;
+        resetSubAreaForm();
+        document.getElementById('subAreaModal').classList.add('show');
+        loadSubAreas();
+    }
+    function closeSubAreaManager(){document.getElementById('subAreaModal').classList.remove('show');currentSubAreaAreaId=null;}
+    function resetSubAreaForm(){
+        document.getElementById('subAreaForm').reset();
+        document.getElementById('editSubAreaId').value='';
+        document.getElementById('subAreaVersion').value='新版本 1';
+        document.getElementById('subAreaError').textContent='';
+        document.getElementById('subAreaAreaId').value=currentSubAreaAreaId||'';
+    }
+    function loadSubAreas(){
+        var box=document.getElementById('subAreaList');box.textContent='正在读取分区...';
+        Senzhi.api('/api/area/'+currentSubAreaAreaId+'/subareas').then(function(data){
+            box.innerHTML='';
+            if(!data||!data.length){box.textContent='暂无分区，可在下方创建。';return;}
+            var table=document.createElement('table');table.className='table align-middle';
+            table.innerHTML='<thead><tr><th>分区</th><th>状态</th><th>版本</th><th>操作</th></tr></thead>';
+            var body=document.createElement('tbody');
+            data.forEach(function(s){
+                var tr=document.createElement('tr');
+                var name=document.createElement('td');name.textContent=s.name;tr.appendChild(name);
+                var status=document.createElement('td');status.textContent=s.status===1?'启用':'停用';tr.appendChild(status);
+                var version=document.createElement('td');version.textContent='v'+(s.versionNo||1);tr.appendChild(version);
+                var ops=document.createElement('td');
+                var edit=document.createElement('button');edit.type='button';edit.className='btn btn-sm btn-outline-secondary';edit.textContent='编辑';edit.addEventListener('click',function(){fillSubAreaForm(s);});ops.appendChild(edit);
+                if(s.status===1){var off=document.createElement('button');off.type='button';off.className='btn btn-sm btn-outline-danger';off.textContent='停用';off.addEventListener('click',function(){deactivateSubArea(s.subAreaId);});ops.appendChild(off);}
+                tr.appendChild(ops);body.appendChild(tr);
+            });
+            table.appendChild(body);box.appendChild(table);
+        }).catch(function(e){box.textContent=e.message;});
+    }
+    function fillSubAreaForm(s){
+        document.getElementById('editSubAreaId').value=s.subAreaId;
+        document.getElementById('subAreaName').value=s.name||'';
+        document.getElementById('subAreaBoundary').value=s.boundaryJson||'';
+        document.getElementById('subAreaVersion').value='保存后 v'+((s.versionNo||1)+1);
+        document.getElementById('subAreaError').textContent='';
+    }
+    function deactivateSubArea(id){
+        if(!confirm('确认停用该分区？历史记录和观察关联会保留。'))return;
+        Senzhi.api('/api/area/subarea/'+id+'/deactivate',{method:'POST'}).then(function(){Senzhi.toast('分区已停用');loadSubAreas();}).catch(function(e){Senzhi.toast(e.message,'error');});
+    }
+    function saveSubArea(e){
+        e.preventDefault();
+        var id=document.getElementById('editSubAreaId').value;
+        var data={name:document.getElementById('subAreaName').value.trim(),boundaryJson:document.getElementById('subAreaBoundary').value.trim()};
+        var path=id?'/api/area/subarea/'+id:'/api/area/'+currentSubAreaAreaId+'/subarea';
+        Senzhi.api(path,{method:id?'PUT':'POST',headers:{'Content-Type':'application/json;charset=UTF-8'},body:JSON.stringify(data)}).then(function(){Senzhi.toast(id?'分区已更新':'分区已创建');resetSubAreaForm();loadSubAreas();}).catch(function(err){document.getElementById('subAreaError').textContent=err.message;});
+    }
     load();
 });
 </script>

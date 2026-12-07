@@ -94,6 +94,28 @@ public class AreaController extends BaseController {
         return Result.ok("分区已添加", s);
     }
 
+    /** 修改分区 */
+    @PutMapping("/subarea/{subAreaId}")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
+    public Result<?> updateSubArea(@PathVariable Integer subAreaId,
+                                   @RequestBody FieldSubArea subArea,
+                                   HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        subArea.setSubAreaId(subAreaId);
+        areaService.updateSubArea(subArea, user.getUserId());
+        return Result.ok("分区已更新");
+    }
+
+    /** 停用分区 */
+    @PostMapping("/subarea/{subAreaId}/deactivate")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
+    public Result<?> deactivateSubArea(@PathVariable Integer subAreaId,
+                                       HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        areaService.deactivateSubArea(subAreaId, user.getUserId());
+        return Result.ok("分区已停用");
+    }
+
     /** 作业区下所有分区 */
     @GetMapping("/{areaId}/subareas")
     public Result<List<FieldSubArea>> subAreas(@PathVariable Integer areaId,

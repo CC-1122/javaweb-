@@ -99,10 +99,11 @@ public class CommunityController extends BaseController {
     public Result<CommunityPost> create(@RequestParam String category,
                                          @RequestParam String title,
                                          @RequestParam String content,
+                                         @RequestParam Integer imageFileId,
                                          HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
         CommunityPost p = communityService.createPost(
-            user.getUserId(), category, title, content);
+            user.getUserId(), category, title, content, imageFileId);
         return Result.ok("草稿已创建", p);
     }
 
@@ -111,13 +112,14 @@ public class CommunityController extends BaseController {
     public Result<?> update(@PathVariable Integer postId,
                              @RequestParam(required = false) String title,
                              @RequestParam(required = false) String content,
+                             @RequestParam(required = false) Integer imageFileId,
                              HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
         CommunityPost existing = communityService.getPost(postId);
         if (existing == null || !existing.getAuthorId().equals(user.getUserId())) {
             return Result.forbidden();
         }
-        communityService.updatePost(postId, user.getUserId(), title, content);
+        communityService.updatePost(postId, user.getUserId(), title, content, imageFileId);
         return Result.ok();
     }
 
