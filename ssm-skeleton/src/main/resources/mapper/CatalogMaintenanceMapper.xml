@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.mapper.CatalogMaintenanceMapper">
+    <!-- Structural writes lock the small catalogue tree in one order before validating it. -->
+    <select id="lockTaxonomy" resultType="com.senzhi.entity.TaxonNode">
+        SELECT * FROM taxon_node ORDER BY taxon_id FOR UPDATE
+    </select>
+
+    <update id="updateTaxon">
+        UPDATE taxon_node
+        SET parent_id = #{parentId}, cn_name = #{cnName}, latin_name = #{latinName},
+            `rank` = #{rank}, category = #{category}, source = #{source}, sort_order = #{sortOrder}
+        WHERE taxon_id = #{taxonId}
+    </update>
+
+    <update id="setHasSpecies">
+        UPDATE taxon_node SET has_species = #{hasSpecies} WHERE taxon_id = #{taxonId}
+    </update>
+
+    <select id="countSpeciesAtTaxon" resultType="int">
+        SELECT COUNT(*) FROM biz_species WHERE taxon_id = #{taxonId}
+    </select>
+
+    <update id="syncSpeciesNames">
+        UPDATE biz_species
+        SET cn_name = #{cnName}, latin_name = #{latinName}, catalog_version = catalog_version + 1
+        WHERE taxon_id = #{taxonId} AND deleted_flag = 0
+    </update>
+
+    <select id="selectSpecies" resultType="com.senzhi.entity.CatalogSpecies">
+        SELECT * FROM biz_species WHERE deleted_flag = 0 AND audit_status = 1
+        <if test="keyword != null">
+            AND (cn_name LIKE CONCAT('%', #{keyword}, '%')
+                 OR latin_name LIKE CONCAT('%', #{keyword}, '%')
+                 OR CAST(species_id AS CHAR) = #{keyword})
+        </if>
+        ORDER BY cn_name, species_id
+    </select>
+
+    <select id="selectSpeciesForUpdate" resultType="com.senzhi.entity.CatalogSpecies">
+        SELECT * FROM biz_species WHERE species_id = #{speciesId} AND deleted_flag = 0 FOR UPDATE
+    </select>
+
+    <update id="updateSpecies">
+        UPDATE biz_species
+        SET taxon_id = #{taxonId}, cn_name = #{cnName}, latin_name = #{latinName}, category = #{category},
+            habitat = #{habitat}, morphology = #{morphology}, description = #{description},
+            protection = #{protection}, source = #{source}, maintainer_id = #{maintainerId},
+            catalog_version = catalog_version + 1
+        WHERE species_id = #{speciesId} AND deleted_flag = 0 AND catalog_version = #{catalogVersion}
+    </update>
+
+    <update id="archiveSpecies">
+        UPDATE biz_species SET deleted_flag = 1, catalog_version = catalog_version + 1
+        WHERE species_id = #{speciesId} AND deleted_flag = 0 AND catalog_version = #{version}
+    </update>
+
+    <select id="selectRevisions" resultType="com.senzhi.entity.CatalogRevision">
+        SELECT r.*, s.cn_name AS species_name
+        FROM biz_species_revision r LEFT JOIN biz_species s ON r.species_id = s.species_id
+        <where>
+            <if test="proposerId != null">AND r.proposer_id = #{proposerId}</if>
+            <if test="status != null">AND r.status = #{status}</if>
+        </where>
+        ORDER BY r.revision_id DESC
+    </select>
+
+    <select id="selectRevisionForUpdate" resultType="com.senzhi.entity.CatalogRevision">
+        SELECT * FROM biz_species_revision WHERE revision_id = #{revisionId} FOR UPDATE
+    </select>
+
+    <insert id="insertRevision" useGeneratedKeys="true" keyProperty="revisionId">
+        INSERT INTO biz_species_revision
+          (species_id, base_version, proposer_id, habitat, morphology, description, protection, source)
+        VALUES
+          (#{speciesId}, #{baseVersion}, #{proposerId}, #{habitat}, #{morphology}, #{description}, #{protection}, #{source})
+    </insert>
+
+    <update id="applyRevision">
+        UPDATE biz_species
+        SET habitat = COALESCE(#{habitat}, habitat), morphology = COALESCE(#{morphology}, morphology),
+            description = COALESCE(#{description}, description), protection = COALESCE(#{protection}, protection),
+            source = #{source}, maintainer_id = #{reviewerId}, catalog_version = catalog_version + 1
+        WHERE species_id = #{speciesId} AND deleted_flag = 0 AND audit_status = 1 AND catalog_version = #{baseVersion}
+    </update>
+
+    <update id="recordDecision">
+        UPDATE biz_species_revision
+        SET status = #{status}, reviewer_id = #{reviewerId}, decision_note = #{decisionNote}, decided_at = NOW()
+        WHERE revision_id = #{revisionId} AND status = 'PENDING'
+    </update>
+</mapper>

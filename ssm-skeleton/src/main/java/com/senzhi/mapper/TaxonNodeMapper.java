@@ -27,6 +27,6 @@ public interface TaxonNodeMapper {
     /** 查物种叶节点（has_species=1） */
     List<TaxonNode> selectSpeciesLeaf();
 
-    /** 模糊搜索中文名 */
+    /** 按中文名或学名查找包含关键词的分类节点 */
     List<TaxonNode> selectByNameLike(@Param("keyword") String keyword);
 }

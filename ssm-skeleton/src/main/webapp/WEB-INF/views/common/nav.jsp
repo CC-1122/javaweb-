@@ -40,7 +40,7 @@
             <a class="${fn:contains(_szPath, '/expert/question') ? 'active' : ''}" href="${pageContext.request.contextPath}/page/expert/question">专家问答</a>
             <c:if test="${not empty sessionScope.LOGIN_USER}">
                 <details class="nav-work">
-                    <summary class="${fn:contains(_szPath, '/task/') or fn:contains(_szPath, '/area/') or fn:contains(_szPath, '/overview/') or fn:contains(_szPath, '/admin/') ? 'active' : ''}">工作区 <i data-lucide="chevron-down"></i></summary>
+                    <summary class="${fn:contains(_szPath, '/task/') or fn:contains(_szPath, '/area/') or fn:contains(_szPath, '/overview/') or fn:contains(_szPath, '/admin/') or fn:contains(_szPath, '/catalog/') ? 'active' : ''}">工作区 <i data-lucide="chevron-down"></i></summary>
                     <div class="nav-popover">
                         <a href="${pageContext.request.contextPath}/page/task/list"><i data-lucide="clipboard-list"></i>野外任务</a>
                         <a href="${pageContext.request.contextPath}/page/area/list"><i data-lucide="map"></i>作业区</a>
@@ -51,6 +51,7 @@
                         <a href="${pageContext.request.contextPath}/page/org/list"><i data-lucide="building-2"></i>单位协作</a>
                         <a href="${pageContext.request.contextPath}/page/expert/apply"><i data-lucide="badge-plus"></i>专家申请</a>
                         <c:if test="${_szExpert or _szSuper}"><a href="${pageContext.request.contextPath}/page/expert/workbench"><i data-lucide="badge-check"></i>专家工作台</a></c:if>
+                        <c:if test="${_szExpert or _szAdmin}"><a href="${pageContext.request.contextPath}/page/catalog/manage"><i data-lucide="book-open"></i>图鉴维护与修订</a></c:if>
                         <c:if test="${_szAdmin}">
                             <a href="${pageContext.request.contextPath}/page/overview/report"><i data-lucide="chart-no-axes-combined"></i>系统概览</a>
                             <a href="${pageContext.request.contextPath}/page/admin/user"><i data-lucide="users"></i>账号权限</a>

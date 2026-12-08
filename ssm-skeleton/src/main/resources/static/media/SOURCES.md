@@ -1,6 +1,6 @@
 # 演示素材来源说明
 
-本项目 `ssm-skeleton/src/main/resources/static/media/` 下的图片与鸟鸣音频均取自公开开放数据，仅用于课程演示。
+本文件列出项目内原有演示内容和新增图鉴封面的素材来源。各素材按所列许可使用。
 
 - 图片与鸟鸣：iNaturalist 开放数据（https://www.inaturalist.org），按 CC0 / CC-BY / CC-BY-NC 许可使用，版权归各观察者所有。
 - `drone-plot-1.jpg`（无人机计数样例）：Esri World Imagery 影像服务，范围为百望山南坡固定样地上空，仅用于演示目标计数流程。
@@ -74,3 +74,32 @@
 | demo2.jpg | Pica pica（鸟类封面（file_id=2）） | 418863308 | vadimvladimirov | cc-by-nc |
 | drone-plot-1.jpg | ESRI_WORLD_IMAGERY（百望山南坡样地航拍（无人机计数样例）） | - | Esri World Imagery | Esri 服务条款（课程演示） |
 | individual-pica-1.jpg | Pica pica（个体比对样例（喜鹊）） | 10297 | msr | cc-by-nc |
+
+## 物种图鉴封面
+
+图鉴封面迁移复用了珠颈斑鸠和绿头鸭的两张原有照片，其余二十张新增照片来自 Wikimedia Commons。新增文件保留原图构图，仅按原比例缩放并重新编码为 JPEG，最长边不超过 960 像素。各文件沿用原图许可。
+
+| 文件 | 物种 | 作者 | 许可 | 原图来源 |
+| --- | --- | --- | --- | --- |
+| `demo-2.jpg` | 珠颈斑鸠（Spilopelia chinensis） | Saranayaki | CC BY-NC（仅限非商业用途） | [iNaturalist](<https://www.inaturalist.org/observations/418877795>) |
+| `demo-3.jpg` | 绿头鸭（Anas platyrhynchos） | maggien100 | CC BY-NC（仅限非商业用途） | [iNaturalist](<https://www.inaturalist.org/observations/418878244>) |
+| `species-11-corvus-macrorhynchos.jpg` | 大嘴乌鸦（Corvus macrorhynchos） | Forest Botial-Jarvis | [CC BY 4.0](<https://creativecommons.org/licenses/by/4.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Corvus_macrorhynchos_-_Forest_Botial-Jarvis_-_616087622.jpeg>) |
+| `species-12-urocissa-erythroryncha.jpg` | 红嘴蓝鹊（Urocissa erythroryncha） | Jiao Sun (孙娇) | [CC BY 4.0](<https://creativecommons.org/licenses/by/4.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Urocissa_erythroryncha_626135305.jpg>) |
+| `species-13-hirundo-rustica.jpg` | 家燕（Hirundo rustica） | Nate Rathbun / U.S. Fish and Wildlife Service | [公有领域](<https://creativecommons.org/publicdomain/mark/1.0/>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Barn_Swallow_(34706316542).jpg>) |
+| `species-14-eophona-migratoria.jpg` | 黑尾蜡嘴雀（Eophona migratoria） | Zinogre (zinogre) | [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Eophona_migratoria_from_iNaturalist_photo_171408930.jpg>) |
+| `species-15-phasianus-colchicus.jpg` | 环颈雉（Phasianus colchicus） | © Griha Hasanov (iNaturalist) | [CC BY 4.0](<https://creativecommons.org/licenses/by/4.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:PhasianusColchicusMongolicusAlmalinskiyRayonAlmaty2023.jpg>) |
+| `species-16-upupa-epops.jpg` | 戴胜（Upupa epops） | Giles Laurent / [gileslaurent.com](https://gileslaurent.com/) | [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:028_Wild_Eurasian_hoopoe_at_Pfyn-Finges_Photo_by_Giles_Laurent.jpg>) |
+| `species-17-alcedo-atthis.jpg` | 普通翠鸟（Alcedo atthis） | Alexis LOURS | [CC BY 2.0](<https://creativecommons.org/licenses/by/2.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Common_kingfisher_on_a_branch_01.jpg>) |
+| `species-18-nycticorax-nycticorax.jpg` | 夜鹭（Nycticorax nycticorax） | Bernard DUPONT | [CC BY-SA 2.0](<https://creativecommons.org/licenses/by-sa/2.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Black-crowned_Night_Heron_(Nycticorax_nycticorax)_2024-12-09.jpg>) |
+| `species-19-lepus-tolai.jpg` | 草兔（Lepus tolai） | Zinogre | [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Lepus_tolai_197486393.jpg>) |
+| `species-20-mustela-sibirica.jpg` | 黄鼬（Mustela sibirica） | 夏仲归 | [CC BY 4.0](<https://creativecommons.org/licenses/by/4.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Mustela_sibirica_695773843.jpg>) |
+| `species-21-pinus-bungeana.jpg` | 白皮松（Pinus bungeana） | そらみみ | [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Pinus_bungeana_in_Jingshan_Park.jpg>) |
+| `species-22-pinus-tabuliformis.jpg` | 油松（Pinus tabuliformis） | Yi CHEN | [CC BY 4.0](<https://creativecommons.org/licenses/by/4.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Pinus_tabuliformis_female_cone_(03).jpeg>) |
+| `species-23-platycladus-orientalis.jpg` | 侧柏（Platycladus orientalis） | Josef Grunig at Flickr | [CC BY-SA 2.0](<https://creativecommons.org/licenses/by-sa/2.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Platycladus_orientalis_cones.jpg>) |
+| `species-24-sophora-japonica.jpg` | 国槐（Sophora japonica，来源使用异名 *Styphnolobium japonicum*） | Franziska Hollweg / [korina.info](https://www.korina.info/) | [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Korina_2018-08-22_Styphnolobium_japonicum.jpg>) |
+| `species-25-populus-tomentosa.jpg` | 毛白杨（Populus tomentosa） | Zinogre | [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Populus_tomentosa_113964066.jpg>) |
+| `species-26-fraxinus-chinensis.jpg` | 白蜡树（Fraxinus chinensis） | Krzysztof Ziarnek, Kenraiz | [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Fraxinus_chinensis_kz02.jpg>) |
+| `species-27-lagerstroemia-indica.jpg` | 紫薇（Lagerstroemia indica） | Dinkum | [CC0](<https://creativecommons.org/publicdomain/zero/1.0/deed.en>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Lagerstroemia_indica_00.JPG>) |
+| `species-28-forsythia-suspensa.jpg` | 连翘（Forsythia suspensa） | Shuvaev | [CC BY 4.0](<https://creativecommons.org/licenses/by/4.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Forsythia_suspensa_var._fortunei,_Morris_Arboretum_03.jpg>) |
+| `species-29-prunus-cerasifera.jpg` | 紫叶李（Prunus cerasifera） | Wouter Hagens | [公有领域](<https://creativecommons.org/publicdomain/mark/1.0/>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Prunus_cerasifera_C.jpg>) |
+| `species-30-vitex-negundo.jpg` | 荆条（Vitex negundo） | Dinesh Valke from Thane, India | [CC BY-SA 2.0](<https://creativecommons.org/licenses/by-sa/2.0>) | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Vitex_negundo_L._(465849516).jpg>) |

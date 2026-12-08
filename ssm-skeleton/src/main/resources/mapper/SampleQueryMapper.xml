@@ -3,6 +3,20 @@
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.SampleQueryMapper">
 
+    <!-- 样本没有单独的公开标记。公开图鉴只关联随应用发布的素材。 -->
+    <select id="selectPublicBySpecies" resultType="com.senzhi.entity.PublicSampleView">
+        SELECT s.sample_id, s.file_id, UPPER(s.media_type) AS media_type, s.collected_at
+        FROM biz_sample s
+        JOIN biz_species sp ON sp.species_id = s.species_id
+        JOIN biz_file f ON f.file_id = s.file_id
+        WHERE s.species_id = #{speciesId}
+          AND s.audit_status = 1 AND s.deleted_flag = 0
+          AND sp.audit_status = 1 AND sp.deleted_flag = 0
+          AND s.media_type IN ('IMAGE', 'AUDIO')
+          AND CAST(f.stored_path AS BINARY) LIKE 'classpath:%'
+        ORDER BY s.sample_id DESC
+    </select>
+
     <!-- 列表联查：样本 + 物种 + 文件 + 创建人 + 作业区 + 关联观察数 -->
     <select id="selectViewList" resultType="com.senzhi.entity.SampleView">
         SELECT
