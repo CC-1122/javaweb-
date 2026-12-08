@@ -8,7 +8,6 @@ import com.senzhi.common.result.PageResult;
 import com.senzhi.common.result.Result;
 import com.senzhi.common.web.BaseController;
 import com.senzhi.common.web.SessionUtil;
-import com.senzhi.entity.PublicSampleView;
 import com.senzhi.entity.SampleView;
 import com.senzhi.entity.SysUser;
 import com.senzhi.service.SampleService;
@@ -134,7 +133,7 @@ public class SampleController extends BaseController {
 
     /** 给 3 号图鉴详情用：按物种查样本 */
     @GetMapping("/by-species/{speciesId}")
-    public Result<List<PublicSampleView>> bySpecies(@PathVariable Integer speciesId) {
+    public Result<List<SampleView>> bySpecies(@PathVariable Integer speciesId) {
         return Result.ok(sampleService.listBySpecies(speciesId));
     }
 

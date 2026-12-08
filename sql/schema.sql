@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 森知平台 数据库结构（由本地 senzhi_platform 实际结构导出）
 -- 导出环境：MySQL 8.0.46，字符集 utf8mb4 / utf8mb4_unicode_ci
--- 共 38 张表；可直接在空库上执行
+-- 共 37 张表；可直接在空库上执行
 -- =====================================================================
 
 CREATE DATABASE IF NOT EXISTS senzhi_platform
@@ -164,7 +164,6 @@ CREATE TABLE `biz_species` (
   `cover_url` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `audit_status` tinyint NOT NULL DEFAULT '1' COMMENT '1已通过',
   `maintainer_id` int DEFAULT NULL,
-  `catalog_version` int NOT NULL DEFAULT 1 COMMENT '档案编辑版本',
   `deleted_flag` tinyint NOT NULL DEFAULT '0',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -173,27 +172,6 @@ CREATE TABLE `biz_species` (
   KEY `idx_name` (`cn_name`),
   KEY `idx_category` (`category`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='物种档案';
-DROP TABLE IF EXISTS `biz_species_revision`;
-CREATE TABLE `biz_species_revision` (
-  `revision_id` int NOT NULL AUTO_INCREMENT,
-  `species_id` int NOT NULL,
-  `base_version` int NOT NULL,
-  `proposer_id` int NOT NULL,
-  `habitat` varchar(500) DEFAULT NULL,
-  `morphology` text,
-  `description` text,
-  `protection` varchar(64) DEFAULT NULL,
-  `source` varchar(255) NOT NULL,
-  `status` varchar(16) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING / APPROVED / REJECTED',
-  `reviewer_id` int DEFAULT NULL,
-  `decision_note` varchar(500) DEFAULT NULL,
-  `submitted_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `decided_at` datetime DEFAULT NULL,
-  PRIMARY KEY (`revision_id`),
-  KEY `idx_status` (`status`, `revision_id`),
-  KEY `idx_proposer` (`proposer_id`, `revision_id`),
-  KEY `idx_species` (`species_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='专家物种档案修订';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `biz_verification`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

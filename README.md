@@ -44,22 +44,13 @@ javaweb-/
 mysql -uroot -p123456 < sql/schema.sql
 mysql -uroot -p123456 senzhi_platform < sql/init-data.sql
 mysql -uroot -p123456 senzhi_platform < sql/09-sample-overview.sql
-mysql -uroot -p123456 senzhi_platform < sql/10-demo-fill.sql
 mysql -uroot -p123456 senzhi_platform < sql/11-extra-data.sql
-mysql -uroot -p123456 senzhi_platform < sql/13-catalog-taxonomy.sql
-mysql -uroot -p123456 senzhi_platform < sql/14-catalog-covers.sql
-mysql -uroot -p123456 senzhi_platform < sql/15-catalog-sample-labels.sql
 ```
 
-- `schema.sql`：完整表结构，含 `DROP TABLE`，只能对空库执行。
+- `schema.sql`：37 张表的完整结构（由当前本地库导出），含 `DROP TABLE`，只能对空库执行。
 - `init-data.sql`：基础演示数据（用户、角色、物种、分类、单位、任务、社区、专家问答等），只在空库执行一次。
-- `09-sample-overview.sql`：初始化演示媒体、样本与样本观察关联。脚本会重建样本观察关联，适用于隔离的演示库。
-- `10-demo-fill.sql` 补齐验收库的分类、物种与知识关系，导入后有 30 种有效物种（动物 17、植物 13）和 20 条审核通过的知识关系。脚本会重建固定编号的演示记录，请在新建的验收库执行。
+- `09-sample-overview.sql`：62 个演示文件、62 条样本、6 条样本观察关联；可重复执行，只清理并重建 1–62 号样本和 4–65 号文件。
 - `11-extra-data.sql`：作业区分区（3 个作业区各 2 个分区）、个体比对与无人机计数两类识图样例、素材实际体积校正；可重复执行。
-- `sql/13-catalog-taxonomy.sql`：校正银杏、喜鹊的分类路径，可重复执行，保留物种编号。
-- `14-catalog-covers.sql` 给缺图的演示物种补充封面。根据物种编号与学名核对，保留已有封面和图片文件。
-- `15-catalog-sample-labels.sql` 将四条物种误标的固定演示图片样本设为待审，保留原文件、样本和关联。公开档案展示已审核的内置图像与音频。
-- 已有库接入图鉴维护时，按顺序执行 `sql/12-catalog-revision.sql`、`sql/13-catalog-taxonomy.sql`、`sql/14-catalog-covers.sql` 和 `sql/15-catalog-sample-labels.sql`。这些增量脚本可重复执行。若数据库早于社区配图版本，单独检查 `community_post.image_file_id`，缺列时执行一次 `sql/community-image.sql`。
 - 演示图片与鸟鸣的来源见 `ssm-skeleton/src/main/resources/static/media/SOURCES.md`。
 
 如需给旧版 javaweb-1 库做增量升级，可从 git 历史取回已删除的脚本：

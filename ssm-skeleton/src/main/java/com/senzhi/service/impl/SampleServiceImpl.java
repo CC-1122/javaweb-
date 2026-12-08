@@ -8,7 +8,6 @@ import com.senzhi.entity.BizFile;
 import com.senzhi.entity.BizObservation;
 import com.senzhi.entity.BizSample;
 import com.senzhi.entity.BizSpecies;
-import com.senzhi.entity.PublicSampleView;
 import com.senzhi.entity.SampleView;
 import com.senzhi.entity.SysUser;
 import com.senzhi.mapper.BizFileMapper;
@@ -80,11 +79,12 @@ public class SampleServiceImpl implements SampleService {
     }
 
     @Override
-    public List<PublicSampleView> listBySpecies(Integer speciesId) {
+    public List<SampleView> listBySpecies(Integer speciesId) {
         if (speciesId == null) throw new BusinessException(400, "物种ID不能为空");
-        List<PublicSampleView> list = sampleMapper.selectPublicBySpecies(speciesId);
-        for (PublicSampleView sample : list) {
-            sample.setFileUrl(toWebUrl(sample.getFileId(), null));
+        List<SampleView> list = sampleMapper.selectViewList(
+                speciesId, null, null, null, null, null, null, null);
+        for (SampleView v : list) {
+            v.setFileUrl(toWebUrl(v.getFileId(), v.getStoredPath()));
         }
         return list;
     }

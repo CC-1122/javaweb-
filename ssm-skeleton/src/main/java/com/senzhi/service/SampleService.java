@@ -2,7 +2,6 @@ package com.senzhi.service;
 
 import com.github.pagehelper.PageInfo;
 import com.senzhi.common.result.BatchResult;
-import com.senzhi.entity.PublicSampleView;
 import com.senzhi.entity.SampleView;
 import com.senzhi.entity.SysUser;
 
@@ -41,7 +40,7 @@ public interface SampleService {
 
     List<Map<String, Object>> speciesStats();
 
-    List<PublicSampleView> listBySpecies(Integer speciesId);
+    List<SampleView> listBySpecies(Integer speciesId);
 
     void linkObservation(Integer sampleId, Integer obsId, SysUser user);
 }

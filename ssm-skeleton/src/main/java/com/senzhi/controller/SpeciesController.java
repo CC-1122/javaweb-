@@ -13,7 +13,6 @@ import com.senzhi.mapper.BizFavoriteMapper;
 import com.senzhi.service.BizSpeciesService;
 import com.senzhi.service.TaxonNodeService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletRequest;
@@ -101,11 +100,7 @@ public class SpeciesController extends BaseController {
         BizFavorite f = new BizFavorite();
         f.setUserId(user.getUserId());
         f.setSpeciesId(speciesId);
-        try {
-            favoriteMapper.insert(f);
-        } catch (DuplicateKeyException duplicate) {
-            return Result.badRequest("已收藏");
-        }
+        favoriteMapper.insert(f);
         return Result.ok();
     }
 

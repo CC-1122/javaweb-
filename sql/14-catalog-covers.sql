@@ -1,4 +1,6 @@
--- 为缺少可用图片的现有演示物种补充封面。请在 09 和 10 演示数据之后执行。
+-- 补齐演示物种缺少的封面，已有封面或图片样本保留。
+-- 先加载常规演示数据。如需导入全部 30 个演示物种，请在新库先执行 10-demo-fill.sql。
+-- 执行方式为 mysql --database=senzhi_platform < sql/14-catalog-covers.sql，可重复执行。
 SET NAMES utf8mb4;
 START TRANSACTION;
 
@@ -19,7 +21,6 @@ JOIN (
     UNION ALL SELECT 21, 'Pinus bungeana', '/media/image/species-21-pinus-bungeana.jpg'
     UNION ALL SELECT 22, 'Pinus tabuliformis', '/media/image/species-22-pinus-tabuliformis.jpg'
     UNION ALL SELECT 23, 'Platycladus orientalis', '/media/image/species-23-platycladus-orientalis.jpg'
-    UNION ALL SELECT 24, 'Sophora japonica', '/media/image/species-24-sophora-japonica.jpg'
     UNION ALL SELECT 25, 'Populus tomentosa', '/media/image/species-25-populus-tomentosa.jpg'
     UNION ALL SELECT 26, 'Fraxinus chinensis', '/media/image/species-26-fraxinus-chinensis.jpg'
     UNION ALL SELECT 27, 'Lagerstroemia indica', '/media/image/species-27-lagerstroemia-indica.jpg'
@@ -39,13 +40,9 @@ WHERE species.audit_status = 1
         JOIN biz_file AS image_file ON image_file.file_id = sample.file_id
         WHERE sample.species_id = species.species_id
             AND sample.media_type = 'IMAGE'
-            AND sample.audit_status = 1
             AND sample.deleted_flag = 0
             AND image_file.file_type = 'IMAGE'
-            AND CAST(image_file.stored_path AS BINARY) LIKE 'classpath:%'
-            -- 现有演示记录把构树照片关联给了国槐，保留该样本但补上正确的国槐封面。
-            AND NOT (species.species_id = 24
-                AND image_file.stored_path = 'classpath:static/media/image/demo-4.jpg')
+            AND TRIM(image_file.stored_path) <> ''
     );
 
 COMMIT;

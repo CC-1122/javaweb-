@@ -1,7 +1,6 @@
 package com.senzhi.mapper;
 
 import com.senzhi.entity.BizSample;
-import com.senzhi.entity.PublicSampleView;
 import com.senzhi.entity.SampleView;
 import org.apache.ibatis.annotations.Param;
 
@@ -25,8 +24,6 @@ public interface SampleQueryMapper {
                                     @Param("endDate") String endDate);
 
     SampleView selectViewById(@Param("sampleId") Integer sampleId);
-
-    List<PublicSampleView> selectPublicBySpecies(@Param("speciesId") Integer speciesId);
 
     BizSample selectById(@Param("sampleId") Integer sampleId);
 

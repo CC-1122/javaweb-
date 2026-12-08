@@ -1,7 +1,6 @@
 package com.senzhi.mapper;
 
 import com.senzhi.entity.KnowledgeRelation;
-import com.senzhi.entity.KnowledgeObservation;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -14,11 +13,6 @@ public interface KnowledgeRelationMapper {
                                        @Param("auditStatus") Integer auditStatus);
 
     KnowledgeRelation selectById(@Param("relationId") Integer relationId);
-
-    List<KnowledgeRelation> selectPublicGraphRelations(@Param("entityId") Integer entityId);
-
-    List<KnowledgeObservation> selectPublicGraphObservations(@Param("speciesId") Integer speciesId,
-                                                              @Param("observationId") Integer observationId);
 
     int insert(KnowledgeRelation entity);
     int update(KnowledgeRelation entity);
