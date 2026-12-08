@@ -3,10 +3,12 @@ package com.senzhi.service.impl;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.senzhi.common.result.BusinessException;
+import com.senzhi.entity.BizFile;
 import com.senzhi.entity.CommunityComment;
 import com.senzhi.entity.CommunityLike;
 import com.senzhi.entity.CommunityPost;
 import com.senzhi.entity.CommunityReport;
+import com.senzhi.mapper.BizFileMapper;
 import com.senzhi.mapper.CommunityCommentMapper;
 import com.senzhi.mapper.CommunityLikeMapper;
 import com.senzhi.mapper.CommunityPostMapper;
@@ -26,16 +28,31 @@ import java.util.List;
 public class CommunityServiceImpl implements CommunityService {
 
     @Autowired private CommunityPostMapper postMapper;
+    @Autowired private BizFileMapper fileMapper;
     @Autowired private CommunityCommentMapper commentMapper;
     @Autowired private CommunityLikeMapper likeMapper;
     @Autowired private CommunityReportMapper reportMapper;
     @Autowired private NotificationService notificationService;
 
+    private Integer requireOwnImage(Integer authorId, Integer imageFileId) {
+        if (imageFileId == null) {
+            throw new BusinessException("请上传观察照片");
+        }
+        BizFile file = fileMapper.selectById(imageFileId);
+        if (file == null || file.getFileType() == null || !"IMAGE".equals(file.getFileType())) {
+            throw new BusinessException("请上传图片文件");
+        }
+        if (file.getUploaderId() == null || !file.getUploaderId().equals(authorId)) {
+            throw new BusinessException("只能使用自己上传的照片");
+        }
+        return imageFileId;
+    }
+
     // ---- 帖子 ----
 
     @Override
     @Transactional
-    public CommunityPost createPost(Integer authorId, String category, String title, String content) {
+    public CommunityPost createPost(Integer authorId, String category, String title, String content, Integer imageFileId) {
         if (!"NOTE".equals(category) && !"SCIENCE".equals(category) && !"IDENTIFY_REQUEST".equals(category)) {
             throw new BusinessException("分享分类只能是 NOTE、SCIENCE 或 IDENTIFY_REQUEST");
         }
@@ -52,6 +69,7 @@ public class CommunityServiceImpl implements CommunityService {
         post.setCategory(category);
         post.setTitle(title.trim());
         post.setContent(content.trim());
+        post.setImageFileId(requireOwnImage(authorId, imageFileId));
         post.setStatus("DRAFT");
         post.setCreatedAt(LocalDateTime.now());
         postMapper.insert(post);
@@ -60,17 +78,22 @@ public class CommunityServiceImpl implements CommunityService {
 
     @Override
     @Transactional
-    public void updatePost(Integer postId, Integer authorId, String title, String content) {
+    public void updatePost(Integer postId, Integer authorId, String title, String content, Integer imageFileId) {
         CommunityPost post = postMapper.selectById(postId);
         if (post == null) throw new BusinessException("帖子不存在");
         if (!post.getAuthorId().equals(authorId)) {
             throw new BusinessException("无权修改该帖子");
         }
-        if (!"DRAFT".equals(post.getStatus())) {
-            throw new BusinessException("仅草稿状态可修改");
+        if (!"DRAFT".equals(post.getStatus()) && !"REJECTED".equals(post.getStatus())) {
+            throw new BusinessException("仅草稿或退回的分享可以修改");
         }
         post.setTitle(title);
         post.setContent(content);
+        if (imageFileId != null) {
+            post.setImageFileId(requireOwnImage(authorId, imageFileId));
+        } else if (post.getImageFileId() == null) {
+            throw new BusinessException("请上传观察照片");
+        }
         postMapper.update(post);
     }
 

@@ -250,6 +250,7 @@ CREATE TABLE `community_post` (
   `category` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'NOTE / SCIENCE / IDENTIFY_REQUEST',
   `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `content` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `image_file_id` int DEFAULT NULL COMMENT '观察照片，对应 biz_file.file_id',
   `obs_id` int DEFAULT NULL COMMENT '关联观察',
   `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT / PENDING / PUBLISHED / REJECTED / OFFLINE',
   `audit_comment` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,

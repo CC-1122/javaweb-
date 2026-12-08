@@ -10,7 +10,8 @@ public interface ExpertQuestionMapper {
     List<ExpertQuestion> selectList(@Param("askerId") Integer askerId,
                                     @Param("expertId") Integer expertId,
                                     @Param("status") String status,
-                                    @Param("isPublic") Integer isPublic);
+                                    @Param("isPublic") Integer isPublic,
+                                    @Param("keyword") String keyword);
 
     ExpertQuestion selectById(@Param("qId") Integer qId);
 

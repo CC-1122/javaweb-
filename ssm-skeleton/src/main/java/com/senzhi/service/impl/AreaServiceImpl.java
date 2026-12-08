@@ -126,8 +126,48 @@ public class AreaServiceImpl implements AreaService {
     }
 
     @Override
+    public void updateSubArea(FieldSubArea subArea, Integer userId) {
+        FieldSubArea existing = subAreaMapper.selectById(subArea.getSubAreaId());
+        if (existing == null) {
+            throw new BusinessException(404, "分区不存在");
+        }
+        FieldWorkArea area = areaMapper.selectById(existing.getAreaId());
+        if (area == null) {
+            throw new BusinessException(404, "所属作业区不存在");
+        }
+        assertManager(area.getOrgId(), userId);
+        if (subArea.getName() == null || subArea.getName().trim().isEmpty()) {
+            throw new BusinessException("分区名称不能为空");
+        }
+        if (subArea.getBoundaryJson() == null || subArea.getBoundaryJson().trim().isEmpty()) {
+            throw new BusinessException("分区边界不能为空");
+        }
+        GeoBoundaryValidator.validate("POLYGON", subArea.getBoundaryJson());
+        subArea.setAreaId(existing.getAreaId());
+        subArea.setVersionNo(existing.getVersionNo() == null ? 1 : existing.getVersionNo() + 1);
+        subArea.setStatus(existing.getStatus() == null ? 1 : existing.getStatus());
+        subAreaMapper.update(subArea);
+    }
+
+    @Override
+    public void deactivateSubArea(Integer subAreaId, Integer userId) {
+        FieldSubArea existing = subAreaMapper.selectById(subAreaId);
+        if (existing == null) {
+            throw new BusinessException(404, "分区不存在");
+        }
+        FieldWorkArea area = areaMapper.selectById(existing.getAreaId());
+        if (area == null) {
+            throw new BusinessException(404, "所属作业区不存在");
+        }
+        assertManager(area.getOrgId(), userId);
+        existing.setStatus(0);
+        existing.setVersionNo(existing.getVersionNo() == null ? 1 : existing.getVersionNo() + 1);
+        subAreaMapper.update(existing);
+    }
+
+    @Override
     public List<FieldSubArea> listSubAreas(Integer areaId) {
-        return subAreaMapper.selectList(areaId, null, 1);
+        return subAreaMapper.selectList(areaId, null, null);
     }
 
     private void checkAccess(FieldWorkArea area, Integer userId, boolean manage) {

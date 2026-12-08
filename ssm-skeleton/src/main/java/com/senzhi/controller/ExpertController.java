@@ -129,13 +129,14 @@ public class ExpertController extends BaseController {
     @RequireRole({"EXPERT"})
     public Result<PageInfo<ExpertQuestion>> myQuestions(
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "1") int pageNum,
             @RequestParam(defaultValue = "10") int pageSize,
             HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
         ExpertProfile p = expertService.getProfileByUser(user.getUserId());
         PageInfo<ExpertQuestion> info = expertService.getQuestionsByExpert(
-            p != null ? p.getExpertId() : null, status, pageNum, pageSize);
+            p != null ? p.getExpertId() : null, status, keyword, pageNum, pageSize);
         return Result.ok(info);
     }
 
@@ -199,19 +200,21 @@ public class ExpertController extends BaseController {
     @GetMapping("/question/list")
     public Result<PageInfo<ExpertQuestion>> publicQuestions(
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "1") int pageNum,
             @RequestParam(defaultValue = "10") int pageSize) {
-        return Result.ok(expertService.listPublicQuestions(status, pageNum, pageSize));
+        return Result.ok(expertService.listPublicQuestions(status, keyword, pageNum, pageSize));
     }
 
     @GetMapping("/question/my")
     public Result<PageInfo<ExpertQuestion>> mySubmittedQuestions(
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "1") int pageNum,
             @RequestParam(defaultValue = "10") int pageSize,
             HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
-        return Result.ok(expertService.listMyQuestions(user.getUserId(), status, pageNum, pageSize));
+        return Result.ok(expertService.listMyQuestions(user.getUserId(), status, keyword, pageNum, pageSize));
     }
 
     @GetMapping("/question/pending-assign")
