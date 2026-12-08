@@ -11,6 +11,7 @@
         <result column="area_id"       property="areaId"/>
         <result column="sub_area_id"   property="subAreaId"/>
         <result column="site_id"       property="siteId"/>
+        <result column="task_version"  property="taskVersion"/>
         <result column="species_id"    property="speciesId"/>
         <result column="tentative_name" property="tentativeName"/>
         <result column="obs_date"      property="obsDate"/>
@@ -19,8 +20,12 @@
         <result column="behavior"      property="behavior"/>
         <result column="lng"           property="lng"/>
         <result column="lat"           property="lat"/>
+        <result column="raw_lng"       property="rawLng"/>
+        <result column="raw_lat"       property="rawLat"/>
         <result column="loc_source"    property="locSource"/>
         <result column="loc_precision" property="locPrecision"/>
+        <result column="manual_reason" property="manualReason"/>
+        <result column="fix_status"    property="fixStatus"/>
         <result column="description"   property="description"/>
         <result column="public_scope"  property="publicScope"/>
         <result column="audit_status"  property="auditStatus"/>
@@ -48,8 +53,14 @@
 
     <insert id="insert" parameterType="com.senzhi.entity.BizObservation"
             useGeneratedKeys="true" keyProperty="obsId">
-        INSERT INTO biz_observation (observer_id, org_id, task_id, area_id, sub_area_id, site_id, species_id, tentative_name, obs_date, quantity, habitat, behavior, lng, lat, loc_source, loc_precision, description, public_scope, audit_status)
-        VALUES (#{observerId}, #{orgId}, #{taskId}, #{areaId}, #{subAreaId}, #{siteId}, #{speciesId}, #{tentativeName}, #{obsDate}, #{quantity}, #{habitat}, #{behavior}, #{lng}, #{lat}, #{locSource}, #{locPrecision}, #{description}, #{publicScope}, #{auditStatus})
+        INSERT INTO biz_observation
+        (observer_id, org_id, task_id, area_id, sub_area_id, site_id, task_version, species_id, tentative_name,
+         obs_date, quantity, habitat, behavior, lng, lat, raw_lng, raw_lat, loc_source, loc_precision,
+         manual_reason, fix_status, description, public_scope, audit_status)
+        VALUES
+        (#{observerId}, #{orgId}, #{taskId}, #{areaId}, #{subAreaId}, #{siteId}, #{taskVersion}, #{speciesId}, #{tentativeName},
+         #{obsDate}, #{quantity}, #{habitat}, #{behavior}, #{lng}, #{lat}, #{rawLng}, #{rawLat}, #{locSource}, #{locPrecision},
+         #{manualReason}, #{fixStatus}, #{description}, #{publicScope}, #{auditStatus})
     </insert>
 
     <update id="update">
@@ -65,6 +76,10 @@
             <if test="lat != null">lat = #{lat},</if>
             <if test="locSource != null">loc_source = #{locSource},</if>
             <if test="locPrecision != null">loc_precision = #{locPrecision},</if>
+            <if test="rawLng != null">raw_lng = #{rawLng},</if>
+            <if test="rawLat != null">raw_lat = #{rawLat},</if>
+            <if test="manualReason != null">manual_reason = #{manualReason},</if>
+            <if test="fixStatus != null">fix_status = #{fixStatus},</if>
             <if test="description != null">description = #{description},</if>
             <if test="publicScope != null">public_scope = #{publicScope},</if>
             <if test="auditStatus != null">audit_status = #{auditStatus},</if>
@@ -76,6 +91,18 @@
     <update id="logicDelete">
         UPDATE biz_observation SET deleted_flag = 1 WHERE obs_id = #{obsId}
     </update>
+
+    <!-- 待审批的手工补位记录 -->
+    <select id="selectPendingFix" resultMap="BaseMap">
+        SELECT * FROM biz_observation
+        <where>
+            deleted_flag = 0
+            AND fix_status = 1
+            <if test="orgId != null">AND org_id = #{orgId}</if>
+            <if test="observerId != null">AND observer_id = #{observerId}</if>
+        </where>
+        ORDER BY obs_id DESC
+    </select>
 
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM biz_observation

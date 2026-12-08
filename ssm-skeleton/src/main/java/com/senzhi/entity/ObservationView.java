@@ -22,6 +22,13 @@ public class ObservationView {
     private String  behavior;
     private BigDecimal lng;
     private BigDecimal lat;
+    private BigDecimal rawLng;
+    private BigDecimal rawLat;
+    private String  locSource;
+    private BigDecimal locPrecision;
+    private String  manualReason;
+    private Integer fixStatus;
+    private Integer taskVersion;
     private Integer auditStatus;
     private String  description;
     private LocalDateTime createdAt;
@@ -60,6 +67,20 @@ public class ObservationView {
     public void setAuditStatus(Integer auditStatus) { this.auditStatus = auditStatus; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    public BigDecimal getRawLng() { return rawLng; }
+    public void setRawLng(BigDecimal rawLng) { this.rawLng = rawLng; }
+    public BigDecimal getRawLat() { return rawLat; }
+    public void setRawLat(BigDecimal rawLat) { this.rawLat = rawLat; }
+    public String getLocSource() { return locSource; }
+    public void setLocSource(String locSource) { this.locSource = locSource; }
+    public BigDecimal getLocPrecision() { return locPrecision; }
+    public void setLocPrecision(BigDecimal locPrecision) { this.locPrecision = locPrecision; }
+    public String getManualReason() { return manualReason; }
+    public void setManualReason(String manualReason) { this.manualReason = manualReason; }
+    public Integer getFixStatus() { return fixStatus; }
+    public void setFixStatus(Integer fixStatus) { this.fixStatus = fixStatus; }
+    public Integer getTaskVersion() { return taskVersion; }
+    public void setTaskVersion(Integer taskVersion) { this.taskVersion = taskVersion; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 

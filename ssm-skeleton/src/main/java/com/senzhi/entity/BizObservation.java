@@ -13,6 +13,8 @@ public class BizObservation {
     private Integer areaId;
     private Integer subAreaId;
     private Integer siteId;
+    /** 提交时任务的计划版本，用于核对是否基于最新计划采集 */
+    private Integer taskVersion;
     private Integer speciesId;
     private String  tentativeName;
     private LocalDate obsDate;
@@ -21,8 +23,16 @@ public class BizObservation {
     private String  behavior;
     private BigDecimal lng;
     private BigDecimal lat;
+    /** 定位原始经度（手工补位前设备返回的坐标） */
+    private BigDecimal rawLng;
+    /** 定位原始纬度（手工补位前设备返回的坐标） */
+    private BigDecimal rawLat;
     private String  locSource;
     private BigDecimal locPrecision;
+    /** 手工补位原因，补位时必须填写 */
+    private String  manualReason;
+    /** 补位审批状态：0 无补位 / 1 待审批 / 2 已通过 / 3 已驳回 */
+    private Integer fixStatus;
     private String  description;
     private String  publicScope;
     private Integer auditStatus;
@@ -46,6 +56,8 @@ public class BizObservation {
     public void setSubAreaId(Integer subAreaId) { this.subAreaId = subAreaId; }
     public Integer getSiteId()                { return siteId; }
     public void setSiteId(Integer siteId)    { this.siteId = siteId; }
+    public Integer getTaskVersion()            { return taskVersion; }
+    public void setTaskVersion(Integer taskVersion) { this.taskVersion = taskVersion; }
     public Integer getSpeciesId()              { return speciesId; }
     public void setSpeciesId(Integer speciesId) { this.speciesId = speciesId; }
     public String getTentativeName()          { return tentativeName; }
@@ -62,6 +74,14 @@ public class BizObservation {
     public void setLng(BigDecimal lng)        { this.lng = lng; }
     public BigDecimal getLat()                { return lat; }
     public void setLat(BigDecimal lat)        { this.lat = lat; }
+    public BigDecimal getRawLng()              { return rawLng; }
+    public void setRawLng(BigDecimal rawLng)   { this.rawLng = rawLng; }
+    public BigDecimal getRawLat()              { return rawLat; }
+    public void setRawLat(BigDecimal rawLat)   { this.rawLat = rawLat; }
+    public String getManualReason()            { return manualReason; }
+    public void setManualReason(String manualReason) { this.manualReason = manualReason; }
+    public Integer getFixStatus()               { return fixStatus; }
+    public void setFixStatus(Integer fixStatus) { this.fixStatus = fixStatus; }
     public String getLocSource()              { return locSource; }
     public void setLocSource(String locSource) { this.locSource = locSource; }
     public BigDecimal getLocPrecision()       { return locPrecision; }

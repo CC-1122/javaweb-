@@ -8,7 +8,9 @@
         o.task_id, t.name AS task_name,
         o.species_id, s.cn_name AS species_name,
         o.tentative_name, o.obs_date, o.quantity, o.habitat, o.behavior,
-        o.lng, o.lat, o.audit_status, o.description, o.created_at
+        o.lng, o.lat, o.raw_lng, o.raw_lat, o.loc_source, o.loc_precision,
+        o.manual_reason, o.fix_status, o.task_version,
+        o.audit_status, o.description, o.created_at
     </sql>
 
     <select id="selectViewList" resultType="com.senzhi.entity.ObservationView">

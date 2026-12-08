@@ -30,6 +30,7 @@ import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -174,7 +175,7 @@ public class TaskController extends BaseController {
         return Result.ok(taskService.listMyTasks(user.getUserId(), status, pageNum, pageSize));
     }
 
-    /** 提交观察记录 */
+    /** 提交观察记录（现场采集：日期、数量、生境、行为、定位与手工补位） */
     @PostMapping("/{taskId}/observe")
     @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
     public Result<BizObservation> observe(@PathVariable Integer taskId,
@@ -186,12 +187,61 @@ public class TaskController extends BaseController {
                                            @RequestParam(required = false) Integer siteId,
                                            @RequestParam(defaultValue = "MANUAL") String locSource,
                                            @RequestParam(required = false) BigDecimal locPrecision,
+                                           @RequestParam(required = false) Integer quantity,
+                                           @RequestParam(required = false) String habitat,
+                                           @RequestParam(required = false) String behavior,
+                                           @RequestParam(required = false) String obsDate,
+                                           @RequestParam(required = false) BigDecimal rawLng,
+                                           @RequestParam(required = false) BigDecimal rawLat,
+                                           @RequestParam(required = false) String manualReason,
+                                           @RequestParam(required = false) Integer taskVersion,
+                                           @RequestParam(required = false) String fileIds,
                                            HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
-        BizObservation obs = taskService.submitObservation(
-                taskId, user.getUserId(), lng, lat, speciesId, tentativeName, description,
-                siteId, locSource, locPrecision);
+        BizObservation input = new BizObservation();
+        input.setLng(lng);
+        input.setLat(lat);
+        input.setSpeciesId(speciesId);
+        input.setTentativeName(tentativeName);
+        input.setDescription(description);
+        input.setSiteId(siteId);
+        input.setLocSource(locSource);
+        input.setLocPrecision(locPrecision);
+        input.setQuantity(quantity);
+        input.setHabitat(habitat);
+        input.setBehavior(behavior);
+        input.setObsDate(parseDate(obsDate));
+        input.setRawLng(rawLng);
+        input.setRawLat(rawLat);
+        input.setManualReason(manualReason);
+        input.setTaskVersion(taskVersion);
+        BizObservation obs = taskService.submitObservation(taskId, user, input, splitIds(fileIds));
         return Result.ok("观察记录已提交", obs);
+    }
+
+    private java.time.LocalDate parseDate(String text) {
+        if (text == null || text.trim().isEmpty()) return null;
+        try {
+            return java.time.LocalDate.parse(text.trim());
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new BusinessException(400, "观察日期格式应为 yyyy-MM-dd");
+        }
+    }
+
+    /** 逗号/分号分隔的附件编号 */
+    private List<Integer> splitIds(String text) {
+        if (text == null || text.trim().isEmpty()) return null;
+        List<Integer> ids = new ArrayList<Integer>();
+        for (String part : text.split("[,;]+")) {
+            String t = part.trim();
+            if (t.isEmpty()) continue;
+            try {
+                ids.add(Integer.valueOf(t));
+            } catch (NumberFormatException e) {
+                throw new BusinessException(400, "附件编号不合法：" + t);
+            }
+        }
+        return ids;
     }
 
     @DeleteMapping("/{taskId}")
@@ -258,10 +308,7 @@ public class TaskController extends BaseController {
                                                   HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
         taskService.checkTaskAccess(taskId, user.getUserId(), false);
-        boolean inRange = taskService.checkGps(taskId, lng, lat);
-        Map<String, Object> m = new HashMap<String, Object>();
-        m.put("inRange", inRange);
-        return Result.ok(m);
+        return Result.ok(taskService.locate(taskId, lng, lat));
     }
 
     // ============== 导出（CSV + UTF-8 BOM） ==============

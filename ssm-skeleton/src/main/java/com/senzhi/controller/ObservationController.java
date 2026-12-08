@@ -4,6 +4,7 @@ import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.senzhi.common.annotation.RequireRole;
 import com.senzhi.common.result.BusinessException;
+import com.senzhi.common.result.BatchResult;
 import com.senzhi.common.result.Result;
 import com.senzhi.common.web.BaseController;
 import com.senzhi.common.web.SessionUtil;
@@ -36,6 +37,7 @@ public class ObservationController extends BaseController {
     @Autowired private SysUserRoleService userRoleService;
     @Autowired private NotificationService notificationService;
     @Autowired private com.senzhi.mapper.OrgMemberMapper memberMapper;
+    @Autowired private com.senzhi.service.TaskService taskService;
 
     /** 观察记录列表：普通用户只看自己；管理员/专家/单位管理者可看全部或按人筛选 */
     @GetMapping("/list")
@@ -112,6 +114,77 @@ public class ObservationController extends BaseController {
                     "OBSERVATION", obsId);
         }
         return Result.ok(status == 1 ? "已核实" : "已驳回");
+    }
+
+    /** 补传附件：建立样本并关联观察，返回逐项成功/失败，便于前端重试 */
+    @PostMapping("/{obsId}/attach")
+    @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
+    public Result<BatchResult> attach(@PathVariable Integer obsId,
+                                      @RequestParam(required = false) String fileIds,
+                                      HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        List<Integer> ids = new java.util.ArrayList<Integer>();
+        if (fileIds != null) {
+            for (String part : fileIds.split("[,;]+")) {
+                String t = part.trim();
+                if (t.isEmpty()) continue;
+                try {
+                    ids.add(Integer.valueOf(t));
+                } catch (NumberFormatException e) {
+                    throw new BusinessException(400, "附件编号不合法：" + t);
+                }
+            }
+        }
+        return Result.ok("补传完成", taskService.attachFiles(obsId, ids, user));
+    }
+
+    /** 待审批的手工补位记录：单位管理者看本单位，管理员看全部 */
+    @GetMapping("/fix/pending")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
+    public Result<List<BizObservation>> pendingFix(HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        List<BizObservation> list = new java.util.ArrayList<BizObservation>();
+        if (hasAny(user.getUserId(), "ADMIN", "SUPER_ADMIN")) {
+            list.addAll(obsMapper.selectPendingFix(null, null));
+        } else {
+            for (Integer orgId : accessibleOrgIds(user.getUserId())) {
+                list.addAll(obsMapper.selectPendingFix(orgId, null));
+            }
+        }
+        return Result.ok(list);
+    }
+
+    /** 补位审批（2=通过 3=驳回），由任务管理者核对原始位置与修正位置 */
+    @PostMapping("/{obsId}/fix-audit")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
+    public Result<?> fixAudit(@PathVariable Integer obsId,
+                              @RequestParam Integer status,
+                              @RequestParam(required = false) String reason,
+                              HttpServletRequest req) {
+        if (status == null || (status != 2 && status != 3)) {
+            throw new BusinessException(400, "补位审批结果只能是 2（通过）或 3（驳回）");
+        }
+        SysUser user = SessionUtil.requireUser(req);
+        BizObservation o = obsMapper.selectById(obsId);
+        if (o == null) throw new BusinessException(404, "观察记录不存在");
+        if (o.getFixStatus() == null || o.getFixStatus() != 1) {
+            throw new BusinessException(400, "该记录不是待审批的补位记录");
+        }
+        if (!hasAny(user.getUserId(), "ADMIN", "SUPER_ADMIN")
+                && (o.getOrgId() == null || !accessibleOrgIds(user.getUserId()).contains(o.getOrgId()))) {
+            throw new BusinessException(403, "只能审批本单位的补位记录");
+        }
+        if (status == 3 && (reason == null || reason.trim().isEmpty())) {
+            throw new BusinessException(400, "驳回时必须填写原因");
+        }
+        o.setFixStatus(status);
+        obsMapper.update(o);
+        if (o.getObserverId() != null) {
+            notificationService.send(o.getObserverId(),
+                    status == 2 ? "您的手工补位申请已通过" : "您的手工补位申请被驳回，请重新采集（原因：" + reason + "）",
+                    "OBSERVATION", obsId);
+        }
+        return Result.ok(status == 2 ? "补位已通过" : "补位已驳回");
     }
 
     /** 删除（仅本人、且未核实） */
