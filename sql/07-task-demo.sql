@@ -10,6 +10,7 @@ USE senzhi_platform;
 DELETE FROM field_task_acceptance WHERE task_id BETWEEN 9001 AND 9010;
 DELETE FROM field_task_exception WHERE task_id BETWEEN 9001 AND 9010;
 DELETE FROM field_task_assignment WHERE task_id BETWEEN 9001 AND 9010;
+DELETE FROM field_drone_flight WHERE task_id BETWEEN 9001 AND 9010;
 DELETE FROM field_task_plan_point WHERE snapshot_id IN
   (SELECT snapshot_id FROM field_task_plan_snapshot WHERE task_id BETWEEN 9001 AND 9010);
 DELETE FROM field_task_plan_snapshot WHERE task_id BETWEEN 9001 AND 9010;
@@ -101,3 +102,9 @@ VALUES
 
 INSERT INTO biz_file_relation (file_id, target_type, target_id, purpose)
 VALUES (9001, 'OBSERVATION', 9001, 'ATTACH');
+
+-- ---------- 无人机架次（加分项演示） ----------
+INSERT INTO field_drone_flight
+  (flight_id, task_id, flight_no, operator_id, started_at, ended_at, note, anomaly, created_at)
+VALUES
+  (9001, 9002, 'F-DEMO-001', 6, '2026-12-08 09:30:00', '2026-12-08 10:10:00', '演示架次：起降点与样线航拍', NULL, '2026-12-08 09:30:00');

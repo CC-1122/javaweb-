@@ -8,6 +8,7 @@ import com.senzhi.common.result.BusinessException;
 import com.senzhi.common.web.BaseController;
 import com.senzhi.common.web.SessionUtil;
 import com.senzhi.entity.BizObservation;
+import com.senzhi.entity.FieldDroneFlight;
 import com.senzhi.entity.FieldSurveySite;
 import com.senzhi.entity.FieldTask;
 import com.senzhi.entity.FieldTaskAcceptance;
@@ -265,6 +266,24 @@ public class TaskController extends BaseController {
                                                           HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
         return Result.ok(taskService.listAcceptances(taskId, user.getUserId()));
+    }
+
+    /** 无人机架次：登记 */
+    @PostMapping("/{taskId}/flight")
+    @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
+    public Result<FieldDroneFlight> addFlight(@PathVariable Integer taskId,
+                                               @RequestBody FieldDroneFlight flight,
+                                               HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        return Result.ok("架次已登记", taskService.addDroneFlight(taskId, flight, user.getUserId()));
+    }
+
+    /** 无人机架次：列表 */
+    @GetMapping("/{taskId}/flights")
+    public Result<List<FieldDroneFlight>> flights(@PathVariable Integer taskId,
+                                                   HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        return Result.ok(taskService.listDroneFlights(taskId, user.getUserId()));
     }
 
     /** 8 号采集状态：逐点返回是否到点、照片数、已批准例外 */

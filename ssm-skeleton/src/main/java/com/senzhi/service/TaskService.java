@@ -2,6 +2,7 @@ package com.senzhi.service;
 
 import com.github.pagehelper.PageInfo;
 import com.senzhi.entity.BizObservation;
+import com.senzhi.entity.FieldDroneFlight;
 import com.senzhi.entity.FieldSurveySite;
 import com.senzhi.entity.FieldTask;
 import com.senzhi.entity.FieldTaskAcceptance;
@@ -88,6 +89,12 @@ public interface TaskService {
 
     /** 8 号采集状态：逐点返回是否到点、照片数、已批准例外 */
     Map<String, Object> collectionStatus(Integer taskId, Integer userId);
+
+    /** 无人机架次管理：登记架次 */
+    FieldDroneFlight addDroneFlight(Integer taskId, FieldDroneFlight flight, Integer userId);
+
+    /** 无人机架次管理：查询架次 */
+    List<FieldDroneFlight> listDroneFlights(Integer taskId, Integer userId);
 
     /** 执行人接单/指派：TO_ACCEPT → TO_START（executorId=执行人, userId=操作者） */
     void accept(Integer taskId, Integer executorId, Integer userId);

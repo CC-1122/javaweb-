@@ -667,6 +667,41 @@ public class TaskServiceImpl implements TaskService {
         return buildCollectionStatus(taskId);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public FieldDroneFlight addDroneFlight(Integer taskId, FieldDroneFlight flight, Integer userId) {
+        FieldTask t = getById(taskId);
+        if (!"DRONE".equals(t.getExecMethod())) {
+            throw new BusinessException("只有无人机任务可以登记架次");
+        }
+        if (STATUS_COMPLETED.equals(t.getStatus()) || STATUS_CANCELLED.equals(t.getStatus())) {
+            throw new BusinessException("终态任务不能再登记架次");
+        }
+        if (!isAdmin(userId) && !userId.equals(t.getExecutorId())) {
+            checkTaskAccess(taskId, userId, true);
+        }
+        if (flight.getFlightNo() == null || flight.getFlightNo().trim().isEmpty()) {
+            throw new BusinessException("架次编号不能为空");
+        }
+        if (flight.getStartedAt() != null && flight.getEndedAt() != null
+                && flight.getStartedAt().isAfter(flight.getEndedAt())) {
+            throw new BusinessException("架次开始时间不能晚于结束时间");
+        }
+        flight.setTaskId(taskId);
+        if (flight.getOperatorId() == null) flight.setOperatorId(userId);
+        flight.setFlightNo(flight.getFlightNo().trim());
+        flight.setCreatedAt(LocalDateTime.now());
+        flightMapper.insert(flight);
+        return flight;
+    }
+
+    @Override
+    public List<FieldDroneFlight> listDroneFlights(Integer taskId, Integer userId) {
+        getById(taskId);
+        checkTaskAccess(taskId, userId, false);
+        return flightMapper.selectList(taskId, null);
+    }
+
     private Map<String, Object> buildCollectionStatus(Integer taskId) {
         FieldTaskPlanSnapshot snapshot = snapshotMapper.selectLatestByTask(taskId);
         List<FieldTaskPlanPoint> points = snapshot == null

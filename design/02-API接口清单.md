@@ -293,6 +293,10 @@ GET  /api/task/{taskId}/acceptances         # 验收历史（PASS / REJECT）
 POST /api/task/{taskId}/accept-result       # 验收通过 -> COMPLETED
 POST /api/task/{taskId}/reject-result       # 退回补正 -> NEED_FIX，参数 reason
 
+# ---- 无人机架次（加分项）----
+POST /api/task/{taskId}/flight              # 登记架次
+GET  /api/task/{taskId}/flights             # 架次列表
+
 # ---- 8 号执行要求 / 采集状态 ----
 GET  /api/task/{taskId}/requirements        # 任务 + 最新快照 + 计划点
 GET  /api/task/{taskId}/collection-status   # 逐点：是否到点、照片数、已批准例外
