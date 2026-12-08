@@ -249,7 +249,7 @@ document.addEventListener('DOMContentLoaded',function(){
         pendingFiles=pendingFiles.concat(files);
         input.value='';
         uploadAll(pendingFiles).then(function(res){
-            uploadedIds=res.ids;pendingFiles=res.failed;
+            uploadedIds=uploadedIds.concat(res.ids);pendingFiles=res.failed;
             renderFileStatus();
             saveDraft();
             if(res.failed.length)Senzhi.toast('有 '+res.failed.length+' 个附件上传失败，可再次选择同一文件重试','error');

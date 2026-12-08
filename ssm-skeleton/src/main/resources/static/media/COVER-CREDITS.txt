@@ -1,0 +1,108 @@
+物种图鉴封面署名
+
+珠颈斑鸠和绿头鸭复用项目原有照片。其余照片由原图等比例缩放后以 JPEG 发布，沿用原图许可。
+
+demo-2.jpg · 珠颈斑鸠（Spilopelia chinensis）
+作者 Saranayaki
+许可 CC BY-NC（仅限非商业用途）
+原图 iNaturalist <https://www.inaturalist.org/observations/418877795>
+
+demo-3.jpg · 绿头鸭（Anas platyrhynchos）
+作者 maggien100
+许可 CC BY-NC（仅限非商业用途）
+原图 iNaturalist <https://www.inaturalist.org/observations/418878244>
+
+species-11-corvus-macrorhynchos.jpg · 大嘴乌鸦（Corvus macrorhynchos）
+作者 Forest Botial-Jarvis
+许可 CC BY 4.0 <https://creativecommons.org/licenses/by/4.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Corvus_macrorhynchos_-_Forest_Botial-Jarvis_-_616087622.jpeg>
+
+species-12-urocissa-erythroryncha.jpg · 红嘴蓝鹊（Urocissa erythroryncha）
+作者 Jiao Sun (孙娇)
+许可 CC BY 4.0 <https://creativecommons.org/licenses/by/4.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Urocissa_erythroryncha_626135305.jpg>
+
+species-13-hirundo-rustica.jpg · 家燕（Hirundo rustica）
+作者 Nate Rathbun / U.S. Fish and Wildlife Service
+许可 公有领域 <https://creativecommons.org/publicdomain/mark/1.0/>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Barn_Swallow_(34706316542).jpg>
+
+species-14-eophona-migratoria.jpg · 黑尾蜡嘴雀（Eophona migratoria）
+作者 Zinogre (zinogre)
+许可 CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Eophona_migratoria_from_iNaturalist_photo_171408930.jpg>
+
+species-15-phasianus-colchicus.jpg · 环颈雉（Phasianus colchicus）
+作者 © Griha Hasanov (iNaturalist)
+许可 CC BY 4.0 <https://creativecommons.org/licenses/by/4.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:PhasianusColchicusMongolicusAlmalinskiyRayonAlmaty2023.jpg>
+
+species-16-upupa-epops.jpg · 戴胜（Upupa epops）
+作者 Giles Laurent / gileslaurent.com <https://gileslaurent.com/>
+许可 CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:028_Wild_Eurasian_hoopoe_at_Pfyn-Finges_Photo_by_Giles_Laurent.jpg>
+
+species-17-alcedo-atthis.jpg · 普通翠鸟（Alcedo atthis）
+作者 Alexis LOURS
+许可 CC BY 2.0 <https://creativecommons.org/licenses/by/2.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Common_kingfisher_on_a_branch_01.jpg>
+
+species-18-nycticorax-nycticorax.jpg · 夜鹭（Nycticorax nycticorax）
+作者 Bernard DUPONT
+许可 CC BY-SA 2.0 <https://creativecommons.org/licenses/by-sa/2.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Black-crowned_Night_Heron_(Nycticorax_nycticorax)_2024-12-09.jpg>
+
+species-19-lepus-tolai.jpg · 草兔（Lepus tolai）
+作者 Zinogre
+许可 CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Lepus_tolai_197486393.jpg>
+
+species-20-mustela-sibirica.jpg · 黄鼬（Mustela sibirica）
+作者 夏仲归
+许可 CC BY 4.0 <https://creativecommons.org/licenses/by/4.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Mustela_sibirica_695773843.jpg>
+
+species-21-pinus-bungeana.jpg · 白皮松（Pinus bungeana）
+作者 そらみみ
+许可 CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Pinus_bungeana_in_Jingshan_Park.jpg>
+
+species-22-pinus-tabuliformis.jpg · 油松（Pinus tabuliformis）
+作者 Yi CHEN
+许可 CC BY 4.0 <https://creativecommons.org/licenses/by/4.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Pinus_tabuliformis_female_cone_(03).jpeg>
+
+species-23-platycladus-orientalis.jpg · 侧柏（Platycladus orientalis）
+作者 Josef Grunig at Flickr
+许可 CC BY-SA 2.0 <https://creativecommons.org/licenses/by-sa/2.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Platycladus_orientalis_cones.jpg>
+
+species-25-populus-tomentosa.jpg · 毛白杨（Populus tomentosa）
+作者 Zinogre
+许可 CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Populus_tomentosa_113964066.jpg>
+
+species-26-fraxinus-chinensis.jpg · 白蜡树（Fraxinus chinensis）
+作者 Krzysztof Ziarnek, Kenraiz
+许可 CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Fraxinus_chinensis_kz02.jpg>
+
+species-27-lagerstroemia-indica.jpg · 紫薇（Lagerstroemia indica）
+作者 Dinkum
+许可 CC0 <https://creativecommons.org/publicdomain/zero/1.0/deed.en>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Lagerstroemia_indica_00.JPG>
+
+species-28-forsythia-suspensa.jpg · 连翘（Forsythia suspensa）
+作者 Shuvaev
+许可 CC BY 4.0 <https://creativecommons.org/licenses/by/4.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Forsythia_suspensa_var._fortunei,_Morris_Arboretum_03.jpg>
+
+species-29-prunus-cerasifera.jpg · 紫叶李（Prunus cerasifera）
+作者 Wouter Hagens
+许可 公有领域 <https://creativecommons.org/publicdomain/mark/1.0/>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Prunus_cerasifera_C.jpg>
+
+species-30-vitex-negundo.jpg · 荆条（Vitex negundo）
+作者 Dinesh Valke from Thane, India
+许可 CC BY-SA 2.0 <https://creativecommons.org/licenses/by-sa/2.0>
+原图 Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Vitex_negundo_L._(465849516).jpg>

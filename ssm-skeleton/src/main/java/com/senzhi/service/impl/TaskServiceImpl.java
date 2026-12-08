@@ -390,8 +390,11 @@ public class TaskServiceImpl implements TaskService {
                 Integer sampleId = sampleService.save(fileId, obs.getSpeciesId(), null,
                         task == null ? null : task.getAreaId(), obs.getObsId(), null,
                         obs.getOrgId(), user);
-                result.success();
-                if (sampleId == null) result.fail(fileId, "样本未生成");
+                if (sampleId == null) {
+                    result.fail(fileId, "样本未生成");
+                } else {
+                    result.success();
+                }
             } catch (RuntimeException e) {
                 result.fail(fileId, e.getMessage() == null ? "附件保存失败" : e.getMessage());
             }
