@@ -655,6 +655,73 @@ public class TaskServiceImpl implements TaskService {
         }
     }
 
+    @Override
+    public Map<String, Object> collectionStatus(Integer taskId, Integer userId) {
+        checkTaskAccess(taskId, userId, false);
+        return buildCollectionStatus(taskId);
+    }
+
+    private Map<String, Object> buildCollectionStatus(Integer taskId) {
+        FieldTaskPlanSnapshot snapshot = snapshotMapper.selectLatestByTask(taskId);
+        List<FieldTaskPlanPoint> points = snapshot == null
+                ? java.util.Collections.<FieldTaskPlanPoint>emptyList()
+                : planPointMapper.selectBySnapshotId(snapshot.getSnapshotId());
+        List<BizObservation> observations = obsMapper.selectList(null, null, taskId, null, null);
+        List<FieldTaskException> approvedExceptions = exceptionMapper.selectByTaskId(taskId, "APPROVED");
+        Set<Integer> observedSites = new HashSet<Integer>();
+        for (BizObservation o : observations) {
+            if (o.getSiteId() != null) observedSites.add(o.getSiteId());
+        }
+        Set<Integer> exceptionSites = new HashSet<Integer>();
+        for (FieldTaskException e : approvedExceptions) {
+            if (e.getSiteId() != null) exceptionSites.add(e.getSiteId());
+        }
+        List<Map<String, Object>> pointStatus = new ArrayList<Map<String, Object>>();
+        int required = 0;
+        int visited = 0;
+        List<String> shortages = new ArrayList<String>();
+        for (FieldTaskPlanPoint p : points) {
+            int photos = 0;
+            for (BizObservation o : observations) {
+                if (p.getSiteId() != null && p.getSiteId().equals(o.getSiteId())) {
+                    photos += fileMapper.countByTargetAndType("OBSERVATION", o.getObsId(), "IMAGE");
+                }
+            }
+            boolean exceptionOk = exceptionSites.contains(p.getSiteId());
+            boolean observed = observedSites.contains(p.getSiteId());
+            boolean isRequired = p.getRequired() != null && p.getRequired() == 1
+                    && !"TRANSECT_LINE".equals(p.getSiteType());
+            boolean photoOk = p.getMinPhoto() == null || p.getMinPhoto() <= 0 || photos >= p.getMinPhoto();
+            if (isRequired) {
+                required++;
+                if (observed || exceptionOk) visited++;
+                if (!exceptionOk && !photoOk) shortages.add(p.getName());
+            }
+            Map<String, Object> row = new LinkedHashMap<String, Object>();
+            row.put("planPointId", p.getPlanPointId());
+            row.put("siteId", p.getSiteId());
+            row.put("name", p.getName());
+            row.put("siteType", p.getSiteType());
+            row.put("required", isRequired);
+            row.put("observed", observed);
+            row.put("photoCount", photos);
+            row.put("minPhoto", p.getMinPhoto());
+            row.put("approvedException", exceptionOk);
+            row.put("materialOk", !isRequired || exceptionOk || (observed && photoOk));
+            pointStatus.add(row);
+        }
+        Map<String, Object> result = new LinkedHashMap<String, Object>();
+        result.put("pass", snapshot != null && shortages.isEmpty());
+        result.put("snapshotId", snapshot == null ? null : snapshot.getSnapshotId());
+        result.put("planVersion", snapshot == null ? null : snapshot.getPlanVersion());
+        result.put("requiredPoints", required);
+        result.put("visitedPoints", visited);
+        result.put("approvedExceptions", approvedExceptions.size());
+        result.put("photoShortfalls", shortages);
+        result.put("points", pointStatus);
+        return result;
+    }
+
     // ==================== 样点 / 样线 ====================
 
     @Override

@@ -82,6 +82,9 @@ public interface TaskService {
     /** 任务进度统计（按作业区、日期筛选），供 9 号概览使用 */
     Map<String, Object> taskStats(Integer areaId, String startDate, String endDate);
 
+    /** 8 号采集状态：逐点返回是否到点、照片数、已批准例外 */
+    Map<String, Object> collectionStatus(Integer taskId, Integer userId);
+
     /** 执行人接单/指派：TO_ACCEPT → TO_START（executorId=执行人, userId=操作者） */
     void accept(Integer taskId, Integer executorId, Integer userId);
 

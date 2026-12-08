@@ -258,6 +258,14 @@ public class TaskController extends BaseController {
         return Result.ok(m);
     }
 
+    /** 8 号采集状态：逐点返回是否到点、照片数、已批准例外 */
+    @GetMapping("/{taskId}/collection-status")
+    public Result<Map<String, Object>> collectionStatus(@PathVariable Integer taskId,
+                                                         HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        return Result.ok(taskService.collectionStatus(taskId, user.getUserId()));
+    }
+
     /** 9 号概览：按作业区、日期筛选的任务进度统计 */
     @GetMapping("/stats")
     public Result<Map<String, Object>> stats(@RequestParam(required = false) Integer areaId,
