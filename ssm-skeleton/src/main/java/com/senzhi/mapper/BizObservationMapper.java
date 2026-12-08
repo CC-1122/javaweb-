@@ -21,6 +21,10 @@ public interface BizObservationMapper {
     int count(@Param("observerId") Integer observerId,
               @Param("taskId") Integer taskId);
 
+    /** 待审批的手工补位记录（可按单位过滤） */
+    List<BizObservation> selectPendingFix(@Param("orgId") Integer orgId,
+                                          @Param("observerId") Integer observerId);
+
     /** 查询我的观察记录 */
     List<BizObservation> selectMyObservations(@Param("userId") Integer userId,
                                               @Param("taskId") Integer taskId);

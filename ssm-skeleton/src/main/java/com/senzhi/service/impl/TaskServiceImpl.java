@@ -2,11 +2,13 @@ package com.senzhi.service.impl;
 
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
+import com.senzhi.common.result.BatchResult;
 import com.senzhi.common.result.BusinessException;
 import com.senzhi.entity.*;
 import com.senzhi.mapper.*;
 import com.senzhi.service.TaskService;
 import com.senzhi.service.NotificationService;
+import com.senzhi.service.SampleService;
 import com.senzhi.service.SysUserRoleService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -16,7 +18,9 @@ import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /** 野外调查任务全流程 Service 实现 */
 @Service
@@ -36,6 +40,12 @@ public class TaskServiceImpl implements TaskService {
 
     private static final double EARTH_RADIUS_M = 6371000.0;
 
+    /** 定位精度阈值（米）：超出该值视为精度不足，要求手工补位并留痕 */
+    private static final double GPS_ACCURACY_LIMIT_M = 50.0;
+
+    /** 手工补位原因最少字数 */
+    private static final int MANUAL_REASON_MIN = 5;
+
     @Autowired private FieldTaskMapper taskMapper;
     @Autowired private FieldSurveySiteMapper siteMapper;
     @Autowired private FieldDroneFlightMapper flightMapper;
@@ -45,6 +55,7 @@ public class TaskServiceImpl implements TaskService {
     @Autowired private NotificationService notificationService;
     @Autowired private OrgMemberMapper memberMapper;
     @Autowired private SysUserRoleService userRoleService;
+    @Autowired private SampleService sampleService;
 
     // ==================== 基础 CRUD ====================
 
@@ -331,6 +342,63 @@ public class TaskServiceImpl implements TaskService {
         return false;
     }
 
+    @Override
+    public Map<String, Object> locate(Integer taskId, BigDecimal lng, BigDecimal lat) {
+        validateCoordinate(lng, lat);
+        FieldTask t = getById(taskId);
+        List<FieldSurveySite> sites = siteMapper.selectList(taskId, null, null);
+        Map<String, Object> m = new java.util.LinkedHashMap<String, Object>();
+        m.put("inRange", checkGps(taskId, lng, lat));
+        m.put("accuracyLimit", GPS_ACCURACY_LIMIT_M);
+        m.put("siteCount", sites.size());
+        String nearestName = null;
+        Double nearestDistance = null;
+        Integer nearestRadius = null;
+        for (FieldSurveySite site : sites) {
+            if (site.getLng() == null || site.getLat() == null) continue;
+            double d = haversineM(lng, lat, site.getLng(), site.getLat());
+            if (nearestDistance == null || d < nearestDistance) {
+                nearestDistance = d;
+                nearestName = site.getName();
+                nearestRadius = site.getRadiusM();
+            }
+        }
+        if (nearestName != null) {
+            m.put("nearestSiteName", nearestName);
+            m.put("nearestDistance", Math.round(nearestDistance * 10) / 10.0);
+            m.put("nearestRadius", nearestRadius);
+            m.put("insideRadius", nearestRadius != null && nearestDistance <= nearestRadius
+                    || nearestRadius == null && nearestDistance <= 30);
+        }
+        return m;
+    }
+
+    @Override
+    public BatchResult attachFiles(Integer obsId, List<Integer> fileIds, SysUser user) {
+        if (user == null) throw new BusinessException(401, "未登录");
+        BizObservation obs = obsMapper.selectById(obsId);
+        if (obs == null) throw new BusinessException(404, "观察记录不存在");
+        if (!user.getUserId().equals(obs.getObserverId()) && !isAdmin(user.getUserId())) {
+            throw new BusinessException(403, "只能为自己的观察记录补充附件");
+        }
+        FieldTask task = obs.getTaskId() == null ? null : taskMapper.selectById(obs.getTaskId());
+        BatchResult result = new BatchResult();
+        if (fileIds == null) return result;
+        for (Integer fileId : fileIds) {
+            if (fileId == null) continue;
+            try {
+                Integer sampleId = sampleService.save(fileId, obs.getSpeciesId(), null,
+                        task == null ? null : task.getAreaId(), obs.getObsId(), null,
+                        obs.getOrgId(), user);
+                result.success();
+                if (sampleId == null) result.fail(fileId, "样本未生成");
+            } catch (RuntimeException e) {
+                result.fail(fileId, e.getMessage() == null ? "附件保存失败" : e.getMessage());
+            }
+        }
+        return result;
+    }
+
     // ==================== 我的任务 / 观察记录 ====================
 
     @Override
@@ -342,49 +410,122 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
-    public BizObservation submitObservation(Integer taskId, Integer userId, BigDecimal lng, BigDecimal lat,
-                                            Integer speciesId, String tentativeName, String description,
-                                            Integer siteId, String locSource, BigDecimal locPrecision) {
-        FieldTask task = taskMapper.selectById(taskId);
-        if (task == null) {
-            throw new BusinessException("任务不存在");
+    public BizObservation submitObservation(Integer taskId, SysUser user, BizObservation input, List<Integer> fileIds) {
+        if (user == null) throw new BusinessException(401, "未登录");
+        FieldTask task = getById(taskId);
+        requireExecutor(task, user.getUserId());
+        String cur = task.getStatus();
+        if (!STATUS_IN_PROGRESS.equals(cur) && !STATUS_NEED_FIX.equals(cur)) {
+            throw new BusinessException("只有进行中或需补正的任务可以提交观察，当前状态：" + cur);
         }
-        requireExecutor(task, userId);
-        validateCoordinate(lng, lat);
-        if (!STATUS_IN_PROGRESS.equals(task.getStatus()) && !STATUS_NEED_FIX.equals(task.getStatus())) {
-            throw new BusinessException("只有进行中或需补正的任务可以提交观察");
+        if (input == null) throw new BusinessException("观察内容不能为空");
+
+        // 任务版本核对：执行端必须基于最新计划采集
+        Integer expectedVersion = task.getPlanVersion() == null ? 1 : task.getPlanVersion();
+        if (input.getTaskVersion() != null && !expectedVersion.equals(input.getTaskVersion())) {
+            throw new BusinessException("任务计划已更新为第 " + expectedVersion
+                    + " 版，请刷新页面后按最新点位重新采集");
         }
-        if (!checkGps(taskId, lng, lat)) {
-            throw new BusinessException("当前位置不在作业区或所选点位的到达半径内");
+
+        validateCoordinate(input.getLng(), input.getLat());
+
+        String locSource = input.getLocSource();
+        if (locSource == null || locSource.trim().isEmpty()) locSource = "MANUAL";
+        locSource = locSource.trim().toUpperCase();
+        if (!Arrays.asList("GPS", "MANUAL", "MAP", "SIMULATED").contains(locSource)) {
+            throw new BusinessException("位置来源不正确，只能是 GPS / MANUAL / MAP / SIMULATED");
         }
+
+        // 精度判定：GPS 精度不足不允许直接入库，须走手工补位
+        BigDecimal precision = input.getLocPrecision();
+        if ("GPS".equals(locSource) && precision != null
+                && precision.doubleValue() > GPS_ACCURACY_LIMIT_M) {
+            throw new BusinessException("定位精度约 " + precision.setScale(1, java.math.RoundingMode.HALF_UP)
+                    + " 米，超过 " + (int) GPS_ACCURACY_LIMIT_M + " 米阈值；请改用地图取点或手工补位，并填写补位原因");
+        }
+
+        // 手工补位留痕：原因必填，原始坐标与修正坐标分开保存
+        String manualReason = input.getManualReason() == null ? null : input.getManualReason().trim();
+        boolean manual = "MANUAL".equals(locSource) || "MAP".equals(locSource);
+        if (manual) {
+            if (manualReason == null || manualReason.length() < MANUAL_REASON_MIN) {
+                throw new BusinessException("手工补位须说明原因（不少于 " + MANUAL_REASON_MIN + " 个字）");
+            }
+            if (input.getRawLng() != null || input.getRawLat() != null) {
+                validateCoordinate(input.getRawLng(), input.getRawLat());
+            }
+        }
+
+        if (input.getQuantity() != null && (input.getQuantity() < 0 || input.getQuantity() > 9999)) {
+            throw new BusinessException("数量须为 0-9999 的整数");
+        }
+        if (input.getHabitat() != null && input.getHabitat().length() > 255) {
+            throw new BusinessException("生境描述不超过 255 个字");
+        }
+        if (input.getBehavior() != null && input.getBehavior().length() > 500) {
+            throw new BusinessException("行为描述不超过 500 个字");
+        }
+        if (manualReason != null && manualReason.length() > 500) {
+            throw new BusinessException("补位原因不超过 500 个字");
+        }
+        if (input.getDescription() != null && input.getDescription().length() > 2000) {
+            throw new BusinessException("观察说明不超过 2000 个字");
+        }
+
+        // 范围与到达半径核验
+        if (!checkGps(taskId, input.getLng(), input.getLat())) {
+            throw new BusinessException("当前位置不在作业区或所选点位的到达半径内，请靠近计划点后重试（草稿已保留）");
+        }
+        Integer siteId = input.getSiteId();
         if (siteId != null) {
             FieldSurveySite site = siteMapper.selectById(siteId);
             if (site == null || !taskId.equals(site.getTaskId())) throw new BusinessException("点位与任务不匹配");
+            if (site.getLat() == null || site.getLng() == null) {
+                throw new BusinessException("该点位为样线资料，没有单点坐标，不能作为到点核验依据");
+            }
         }
-        if (locSource == null) locSource = "MANUAL";
-        if (!java.util.Arrays.asList("GPS", "MANUAL", "MAP", "SIMULATED").contains(locSource)) {
-            throw new BusinessException("位置来源不正确");
-        }
+
         BizObservation obs = new BizObservation();
         obs.setTaskId(taskId);
-        obs.setObserverId(userId);
-        // org_id 不在 field_task 表，通过关联的 field_project 取
+        obs.setObserverId(user.getUserId());
         FieldProject project = projectMapper.selectById(task.getProjectId());
         if (project != null) obs.setOrgId(project.getOrgId());
         obs.setAreaId(task.getAreaId());
         obs.setSiteId(siteId);
-        obs.setLng(lng);
-        obs.setLat(lat);
-        obs.setSpeciesId(speciesId);
-        obs.setTentativeName(tentativeName);
-        obs.setDescription(description);
+        obs.setTaskVersion(expectedVersion);
+        obs.setLng(input.getLng());
+        obs.setLat(input.getLat());
+        obs.setRawLng(input.getRawLng());
+        obs.setRawLat(input.getRawLat());
+        obs.setSpeciesId(input.getSpeciesId());
+        obs.setTentativeName(input.getTentativeName());
+        obs.setQuantity(input.getQuantity());
+        obs.setHabitat(input.getHabitat());
+        obs.setBehavior(input.getBehavior());
+        obs.setDescription(input.getDescription());
+        obs.setLocSource(locSource);
+        obs.setLocPrecision(precision);
+        obs.setManualReason(manual ? manualReason : null);
+        obs.setFixStatus(manual ? 1 : 0);
+        obs.setObsDate(input.getObsDate() == null ? java.time.LocalDate.now() : input.getObsDate());
         obs.setAuditStatus(0);
         obs.setDeletedFlag(0);
-        obs.setLocSource(locSource);
-        obs.setLocPrecision(locPrecision);
-        obs.setObsDate(java.time.LocalDate.now());
         obs.setCreatedAt(LocalDateTime.now());
+        obs.setPublicScope("PRIVATE");
         obsMapper.insert(obs);
+
+        // 附件转样本并关联观察：逐项处理，失败不阻断观察入库，由前端补传
+        if (fileIds != null) {
+            for (Integer fileId : fileIds) {
+                if (fileId == null) continue;
+                try {
+                    sampleService.save(fileId, obs.getSpeciesId(), null, task.getAreaId(),
+                            obs.getObsId(), null, obs.getOrgId(), user);
+                } catch (RuntimeException ignored) {
+                    // 记录在 attachFiles 补传时反馈具体原因
+                }
+            }
+        }
         return obs;
     }
 
