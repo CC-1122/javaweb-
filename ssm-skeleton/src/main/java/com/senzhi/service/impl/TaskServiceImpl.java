@@ -519,6 +519,12 @@ public class TaskServiceImpl implements TaskService {
         return buildAcceptanceCheck(taskId);
     }
 
+    @Override
+    public List<FieldTaskAcceptance> listAcceptances(Integer taskId, Integer userId) {
+        checkTaskAccess(taskId, userId, false);
+        return acceptanceMapper.selectByTaskId(taskId);
+    }
+
     private Map<String, Object> buildAcceptanceCheck(Integer taskId) {
         getById(taskId);
         FieldTaskPlanSnapshot snapshot = snapshotMapper.selectLatestByTask(taskId);

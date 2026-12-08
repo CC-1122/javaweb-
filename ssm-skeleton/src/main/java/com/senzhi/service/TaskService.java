@@ -4,6 +4,7 @@ import com.github.pagehelper.PageInfo;
 import com.senzhi.entity.BizObservation;
 import com.senzhi.entity.FieldSurveySite;
 import com.senzhi.entity.FieldTask;
+import com.senzhi.entity.FieldTaskAcceptance;
 import com.senzhi.entity.FieldTaskAssignment;
 import com.senzhi.entity.FieldTaskException;
 import com.senzhi.entity.FieldTaskPlanPoint;
@@ -78,6 +79,9 @@ public interface TaskService {
 
     /** 验收前检查：必到点、照片数量、已批准例外 */
     Map<String, Object> acceptanceCheck(Integer taskId, Integer userId);
+
+    /** 验收历史（PASS / REJECT 记录） */
+    List<FieldTaskAcceptance> listAcceptances(Integer taskId, Integer userId);
 
     /** 任务进度统计（按作业区、日期筛选），供 9 号概览使用 */
     Map<String, Object> taskStats(Integer areaId, String startDate, String endDate);

@@ -289,6 +289,7 @@ POST /api/task/{taskId}/exception/{exceptionId}/approve   # 参数: approved=tru
 
 # ---- 验收 ----
 GET  /api/task/{taskId}/acceptance-check    # 必到点、照片数、已批准例外
+GET  /api/task/{taskId}/acceptances         # 验收历史（PASS / REJECT）
 POST /api/task/{taskId}/accept-result       # 验收通过 -> COMPLETED
 POST /api/task/{taskId}/reject-result       # 退回补正 -> NEED_FIX，参数 reason
 

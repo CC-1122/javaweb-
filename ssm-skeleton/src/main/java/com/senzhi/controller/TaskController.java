@@ -10,6 +10,7 @@ import com.senzhi.common.web.SessionUtil;
 import com.senzhi.entity.BizObservation;
 import com.senzhi.entity.FieldSurveySite;
 import com.senzhi.entity.FieldTask;
+import com.senzhi.entity.FieldTaskAcceptance;
 import com.senzhi.entity.FieldTaskAssignment;
 import com.senzhi.entity.FieldTaskException;
 import com.senzhi.entity.FieldTaskPlanSnapshot;
@@ -256,6 +257,14 @@ public class TaskController extends BaseController {
         m.put("points", taskService.listPlanPoints(
                 snapshot == null ? null : snapshot.getSnapshotId()));
         return Result.ok(m);
+    }
+
+    /** 验收历史：PASS / REJECT 记录 */
+    @GetMapping("/{taskId}/acceptances")
+    public Result<List<FieldTaskAcceptance>> acceptances(@PathVariable Integer taskId,
+                                                          HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        return Result.ok(taskService.listAcceptances(taskId, user.getUserId()));
     }
 
     /** 8 号采集状态：逐点返回是否到点、照片数、已批准例外 */
