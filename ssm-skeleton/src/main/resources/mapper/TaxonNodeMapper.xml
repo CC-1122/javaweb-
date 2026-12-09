@@ -86,7 +86,7 @@
 
 <!-- 模糊搜索 -->
     <select id="selectByNameLike" resultMap="BaseMap">
-        SELECT * FROM taxon_node WHERE cn_name LIKE CONCAT('%', #{keyword}, '%') ORDER BY rank
+        SELECT * FROM taxon_node WHERE cn_name LIKE CONCAT('%', #{keyword}, '%') ORDER BY `rank`
     </select>
 
 </mapper>

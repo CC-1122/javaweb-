@@ -42,6 +42,7 @@
         UPDATE field_survey_site
         <set>
             <if test="name != null">name = #{name},</if>
+            <if test="siteType != null">site_type = #{siteType},</if>
             <if test="lng != null">lng = #{lng},</if>
             <if test="lat != null">lat = #{lat},</if>
             <if test="radiusM != null">radius_m = #{radiusM},</if>

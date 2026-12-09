@@ -99,6 +99,7 @@
         UPDATE field_task
         <set>
             <if test="name != null">name = #{name},</if>
+            <if test="subAreaId != null">sub_area_id = #{subAreaId},</if>
             <if test="surveyGoal != null">survey_goal = #{surveyGoal},</if>
             <if test="priority != null">priority = #{priority},</if>
             <if test="startTime != null">start_time = #{startTime},</if>
@@ -112,6 +113,12 @@
             <if test="cancelReason != null">cancel_reason = #{cancelReason},</if>
             updated_at = NOW()
         </set>
+        WHERE task_id = #{taskId}
+    </update>
+
+    <update id="updateSubArea">
+        UPDATE field_task
+        SET sub_area_id = #{subAreaId}, updated_at = NOW()
         WHERE task_id = #{taskId}
     </update>
 
