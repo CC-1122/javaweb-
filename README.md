@@ -45,11 +45,14 @@ mysql -uroot -p123456 < sql/schema.sql
 mysql -uroot -p123456 senzhi_platform < sql/init-data.sql
 mysql -uroot -p123456 senzhi_platform < sql/09-sample-overview.sql
 mysql -uroot -p123456 senzhi_platform < sql/11-extra-data.sql
+mysql -uroot -p123456 senzhi_platform < sql/12-field-observation-upgrade.sql
 ```
 
 - `schema.sql`：37 张表的完整结构（由当前本地库导出），含 `DROP TABLE`，只能对空库执行。
 - `init-data.sql`：基础演示数据（用户、角色、物种、分类、单位、任务、社区、专家问答等），只在空库执行一次。
 - `09-sample-overview.sql`：62 个演示文件、62 条样本、6 条样本观察关联；可重复执行，只清理并重建 1–62 号样本和 4–65 号文件。
+- `12-field-observation-upgrade.sql`：8 号野外采集增量升级，观察表增加任务计划版本、定位原始坐标、补位原因与补位审批状态，并把演示观察补到 20 条（含 2 条手工补位待审批样例）；可重复执行。
+
 - `11-extra-data.sql`：作业区分区（3 个作业区各 2 个分区）、个体比对与无人机计数两类识图样例、素材实际体积校正；可重复执行。
 - 演示图片与鸟鸣的来源见 `ssm-skeleton/src/main/resources/static/media/SOURCES.md`。
 

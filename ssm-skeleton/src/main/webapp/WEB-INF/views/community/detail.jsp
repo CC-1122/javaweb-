@@ -88,11 +88,13 @@
 
         <div id="postArea"><div class="loading"><i data-lucide="loader"></i> 加载中...</div></div>
 
-        <div class="comments-panel">
+        <div class="comments-panel" id="commentsPanel">
             <h3><i data-lucide="message-circle"></i> 评论 <span id="cmtCount" style="color:var(--muted);font-size:13px;font-weight:normal"></span></h3>
 
+            <div id="cmtStatusHint" style="display:none;padding:12px;background:var(--canvas);border-radius:5px;text-align:center;margin-bottom:16px"></div>
+
             <% if (u != null) { %>
-            <div class="comment-form">
+            <div class="comment-form" id="commentFormWrap">
                 <textarea id="cmtInput" placeholder="写下你的评论..."></textarea>
                 <div class="actions">
                     <span class="tip">请文明发言，尊重他人</span>
@@ -115,6 +117,26 @@
 var ctx = '${pageContext.request.contextPath}';
 var POST_ID = null;
 var IS_LOGIN = <%= (u != null) ? "true" : "false" %>;
+var POST_STATUS_LABELS = { DRAFT:'草稿', PENDING:'待审核', REJECTED:'已退回修改', OFFLINE:'已下架' };
+
+/** 根据帖子状态控制评论/点赞入口：仅已发布内容可评论、可点赞 */
+function applyPostStatus(status) {
+    var published = status === 'PUBLISHED';
+    var wrap = document.getElementById('commentFormWrap');
+    var hint = document.getElementById('cmtStatusHint');
+    var like = document.getElementById('likeBtn');
+    if (wrap) wrap.style.display = published ? '' : 'none';
+    if (like) like.style.display = published ? '' : 'none';
+    if (hint) {
+        if (published) {
+            hint.style.display = 'none';
+            hint.textContent = '';
+        } else {
+            hint.style.display = '';
+            hint.textContent = '当前帖子状态：' + (POST_STATUS_LABELS[status] || status) + '，审核通过发布后才能评论和点赞。';
+        }
+    }
+}
 
 function getQuery(name) {
     var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.search);
@@ -136,8 +158,12 @@ function loadPost() {
     fetch(ctx + '/api/community/post/' + POST_ID)
         .then(r=>r.json())
         .then(d=>{
-            if (d.code === 0) renderPost(d.data.post);
-            else document.getElementById('postArea').innerHTML = '<div class="empty">' + esc(d.msg||'加载失败') + '</div>';
+            if (d.code === 0) { renderPost(d.data.post); applyPostStatus(d.data.post.status); }
+            else {
+                document.getElementById('postArea').innerHTML = '<div class="empty">' + esc(d.msg||'加载失败') + '</div>';
+                var panel = document.getElementById('commentsPanel');
+                if (panel) panel.style.display = 'none';
+            }
         })
         .catch(()=>{ document.getElementById('postArea').innerHTML = '<div class="empty">网络错误</div>'; });
 }
@@ -172,6 +198,8 @@ function renderPost(post) {
         '<div class="post-card">' +
             '<div class="title">' + esc(post.title) + '</div>' +
             '<div class="meta">' +
+                (post.status && post.status !== 'PUBLISHED'
+                    ? '<span class="cat-tag">' + esc(POST_STATUS_LABELS[post.status] || post.status) + '</span>' : '') +
                 '<span class="cat-tag">' + esc(post.category ? catLabel(post.category) : '全部') + '</span>' +
                 '<span>' + icon('user') + esc(post.authorName || '匿名') + '</span>' +
                 '<span>' + icon('clock') + Senzhi.dateText(post.createdAt) + '</span>' +

@@ -111,6 +111,13 @@
         });
     }
 
+    function fixBadge(f) {
+        if (f === 1) return ' <span class="badge badge-wait">补位待审批</span>';
+        if (f === 2) return ' <span class="badge badge-ok">补位已通过</span>';
+        if (f === 3) return ' <span class="badge badge-no">补位被驳回</span>';
+        return '';
+    }
+
     function statusBadge(s) {
         if (s === 1) return '<span class="badge badge-ok">已核实</span>';
         if (s === 2) return '<span class="badge badge-no">已驳回</span>';
@@ -128,6 +135,8 @@
         tb.innerHTML = data.list.map(function (o) {
             var name = o.speciesName || (o.tentativeName ? '待鉴定：' + o.tentativeName : '未鉴定');
             var loc = (o.lng != null && o.lat != null) ? (o.lng + ', ' + o.lat) : '-';
+            var src = o.locSource ? (' · ' + o.locSource) : '';
+            var acc = o.locPrecision ? (' · ' + o.locPrecision + 'm') : '';
             var canDelete = (o.observerId != null && o.observerId === CUR_UID) && o.auditStatus !== 1;
             var ops = '<button class="btn btn-sm btn-outline-primary" onclick="showDetail(' + o.obsId + ')">详情</button>';
             if (CAN_AUDIT && o.auditStatus !== 1) {
@@ -144,8 +153,8 @@
                 '<td>' + esc(o.taskName || '-') + '</td>' +
                 '<td>' + esc(o.obsDateText || '-') + '</td>' +
                 '<td>' + (o.quantity || '-') + '</td>' +
-                '<td style="font-size:12px;">' + esc(loc) + '</td>' +
-                '<td>' + statusBadge(o.auditStatus) + '</td>' +
+                '<td style="font-size:12px;">' + esc(loc + src + acc) + '</td>' +
+                '<td>' + statusBadge(o.auditStatus) + fixBadge(o.fixStatus) + '</td>' +
                 '<td>' + ops + '</td></tr>';
         }).join('');
         renderPager(data);
@@ -218,9 +227,14 @@
                 '<div>任务：' + esc(o.taskName || '-') + '</div>' +
                 '<div>日期：' + esc(o.obsDateText || '-') + '　数量：' + (o.quantity || '-') + '</div>' +
                 '<div>生境：' + esc(o.habitat || '-') + '　行为：' + esc(o.behavior || '-') + '</div>' +
-                '<div>坐标：' + esc((o.lng != null ? o.lng + ', ' + o.lat : '-')) + '</div>' +
+                '<div>坐标：' + esc((o.lng != null ? o.lng + ', ' + o.lat : '-')) +
+                    esc('（来源 ' + (o.locSource || 'MANUAL') + (o.locPrecision ? '，精度 ' + o.locPrecision + ' 米' : '') + '）') + '</div>' +
+                (o.rawLng != null && o.rawLat != null
+                    ? '<div>定位原始坐标：' + esc(o.rawLng + ', ' + o.rawLat) + '</div>' : '') +
+                (o.manualReason ? '<div>补位原因：' + esc(o.manualReason) + '</div>' : '') +
+                '<div>任务计划版本：v' + esc(o.taskVersion || 1) + '</div>' +
                 '<div>描述：' + esc(o.description || '-') + '</div>' +
-                '<div>状态：' + statusBadge(o.auditStatus) + '</div>';
+                '<div>状态：' + statusBadge(o.auditStatus) + fixBadge(o.fixStatus) + '</div>';
             document.getElementById('detailMask').style.display = 'block';
         });
     }
