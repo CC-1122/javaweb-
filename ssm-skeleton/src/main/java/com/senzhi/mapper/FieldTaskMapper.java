@@ -28,6 +28,9 @@ public interface FieldTaskMapper {
 
     int insert(FieldTask entity);
     int update(FieldTask entity);
+
+    /** 单独更新分区，允许把 sub_area_id 显式清空。 */
+    int updateSubArea(@Param("taskId") Integer taskId, @Param("subAreaId") Integer subAreaId);
     int logicDelete(@Param("taskId") Integer taskId);
     int count(@Param("executorId") Integer executorId,
               @Param("status") String status);

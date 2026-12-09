@@ -278,6 +278,14 @@ POST /api/export/area                        # 导出区域
 # 说明：本节以当前代码 TaskController 为准，旧路径以本节为准
 # =====================================================
 
+# ---- 任务计划 ----
+POST /api/task                          # 创建草稿；参数含 areaId, subAreaId?
+PUT  /api/task/{taskId}                 # 编辑草稿；参数含 subAreaId?
+POST /api/task/{taskId}/reopen          # 重开计划：TO_ACCEPT → DRAFT，重新发布自动升版
+POST /api/task/{taskId}/site            # 新增计划点/样线；参数含 surveyOrder
+PUT  /api/task/{taskId}/site/{siteId}   # 修改草稿计划点/样线
+DELETE /api/task/{taskId}/site/{siteId} # 删除草稿计划点/样线
+
 # ---- 分派 ----
 POST /api/task/{taskId}/assign          # 参数: leaderId?, executorId, note?
 GET  /api/task/{taskId}/assignments     # 分派历史
@@ -294,14 +302,19 @@ POST /api/task/{taskId}/accept-result       # 验收通过 -> COMPLETED
 POST /api/task/{taskId}/reject-result       # 退回补正 -> NEED_FIX，参数 reason
 
 # ---- 无人机架次（加分项）----
-POST /api/task/{taskId}/flight              # 登记架次
-GET  /api/task/{taskId}/flights             # 架次列表
+POST   /api/task/{taskId}/flight              # 登记架次
+PUT    /api/task/{taskId}/flight/{flightId}   # 修改架次
+DELETE /api/task/{taskId}/flight/{flightId}   # 删除架次
+GET    /api/task/{taskId}/flights             # 架次列表
 
-# ---- 8 号执行要求 / 采集状态 ----
+# ---- 8 号执行要求 / 采集状态 / 到点核验 ----
 GET  /api/task/{taskId}/requirements        # 任务 + 最新快照 + 计划点
 GET  /api/task/{taskId}/collection-status   # 逐点：是否到点、照片数、已批准例外
+POST /api/task/{taskId}/check-gps           # 参数: lng, lat, siteId?, planVersion?, locPrecision?
+    返回: inRange, inArea, inPoint, areaDistanceM, distanceM, siteId,
+          siteName, radiusM, taskVersion, versionMatch, precisionOk, executorMatch
 
-# ---- 9 号统计 ----
+# ---- 9 号统计（ORG_MGR / ADMIN / SUPER_ADMIN）----
 GET  /api/task/stats?areaId=&startDate=&endDate=
     返回: { total, byStatus, completed, inProgress, pendingAcceptance,
             planPoints, visitedPoints, completionRate, byArea[] }
@@ -311,6 +324,6 @@ POST /api/task/export/task
      参数: orgId, areaId, subAreaId, execMethod, executorId, status,
            startDate, endDate, speciesId
 POST /api/task/export/observation
-     参数: taskId, orgId, areaId, subAreaId, executorId, speciesId,
-           startDate, endDate
+     参数: taskId, orgId, areaId, subAreaId, execMethod, executorId,
+           speciesId, startDate, endDate
      CSV 表头包含 WGS84 坐标系与来源

@@ -105,6 +105,15 @@ public class TaskController extends BaseController {
         return Result.ok("任务已发布");
     }
 
+    /** 重开计划（TO_ACCEPT → DRAFT），修改后可重新发布并升版 */
+    @PostMapping("/{taskId}/reopen")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
+    public Result<?> reopenPlan(@PathVariable Integer taskId, HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        taskService.reopenPlan(taskId, user.getUserId());
+        return Result.ok("计划已重开，可修改点位后重新发布");
+    }
+
     /** 执行人接单/指派（TO_ACCEPT → TO_START） */
     @PostMapping("/{taskId}/accept")
     @RequireRole({"WORKER", "ORG_MGR", "ADMIN", "SUPER_ADMIN"})
@@ -169,6 +178,7 @@ public class TaskController extends BaseController {
     // ============== 分派 ==============
 
     /** 分派任务：指定负责人/执行人，写入分派历史 */
+    // 触发：任务详情页点击【分派任务】按钮时调用
     @PostMapping("/{taskId}/assign")
     @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
     public Result<?> assign(@PathVariable Integer taskId,
@@ -182,6 +192,7 @@ public class TaskController extends BaseController {
     }
 
     /** 分派历史 */
+    // 触发：打开任务详情页时自动加载分派历史
     @GetMapping("/{taskId}/assignments")
     public Result<List<FieldTaskAssignment>> assignments(@PathVariable Integer taskId,
                                                           HttpServletRequest req) {
@@ -193,6 +204,7 @@ public class TaskController extends BaseController {
     // ============== 异常审批 ==============
 
     /** 作业人员提交手工补位/漏点申请 */
+    // 触发：任务进行中/需补正时，作业人员在详情页点击【提交异常申请】
     @PostMapping("/{taskId}/exception")
     @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
     public Result<FieldTaskException> submitException(@PathVariable Integer taskId,
@@ -211,6 +223,7 @@ public class TaskController extends BaseController {
     }
 
     /** 任务异常申请列表 */
+    // 触发：打开任务详情页时自动加载异常列表
     @GetMapping("/{taskId}/exceptions")
     public Result<List<FieldTaskException>> exceptions(@PathVariable Integer taskId,
                                                         @RequestParam(required = false) String status,
@@ -221,6 +234,7 @@ public class TaskController extends BaseController {
     }
 
     /** 管理者审批异常申请 */
+    // 触发：管理者在详情页异常列表中点击【批准】或【驳回】
     @PostMapping("/{taskId}/exception/{exceptionId}/approve")
     @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
     public Result<?> approveException(@PathVariable Integer taskId,
@@ -236,6 +250,7 @@ public class TaskController extends BaseController {
     // ============== 验收检查 / 统计 / 8号执行要求 ==============
 
     /** 验收前检查：必到点、照片数量、已批准例外 */
+    // 触发：任务待验收时，管理者在详情页点击【验收检查】
     @GetMapping("/{taskId}/acceptance-check")
     @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
     public Result<Map<String, Object>> acceptanceCheck(@PathVariable Integer taskId,
@@ -245,6 +260,7 @@ public class TaskController extends BaseController {
     }
 
     /** 8 号执行要求：任务 + 最新快照 + 计划点 */
+    // 触发：8 号手机端请求任务执行要求时调用（非本页面按钮）
     @GetMapping("/{taskId}/requirements")
     public Result<Map<String, Object>> requirements(@PathVariable Integer taskId,
                                                      HttpServletRequest req) {
@@ -261,6 +277,7 @@ public class TaskController extends BaseController {
     }
 
     /** 验收历史：PASS / REJECT 记录 */
+    // 触发：打开任务详情页时自动加载验收历史
     @GetMapping("/{taskId}/acceptances")
     public Result<List<FieldTaskAcceptance>> acceptances(@PathVariable Integer taskId,
                                                           HttpServletRequest req) {
@@ -269,6 +286,7 @@ public class TaskController extends BaseController {
     }
 
     /** 无人机架次：登记 */
+    // 触发：无人机任务详情页点击【保存架次】
     @PostMapping("/{taskId}/flight")
     @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
     public Result<FieldDroneFlight> addFlight(@PathVariable Integer taskId,
@@ -278,7 +296,32 @@ public class TaskController extends BaseController {
         return Result.ok("架次已登记", taskService.addDroneFlight(taskId, flight, user.getUserId()));
     }
 
+    /** 无人机架次：修改 */
+    // 触发：无人机任务详情页点击架次【编辑】时调用
+    @PutMapping("/{taskId}/flight/{flightId}")
+    @RequireRole({"WORKER", "ORG_MGR", "ADMIN", "SUPER_ADMIN"})
+    public Result<FieldDroneFlight> updateFlight(@PathVariable Integer taskId,
+                                                  @PathVariable Integer flightId,
+                                                  @RequestBody FieldDroneFlight flight,
+                                                  HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        return Result.ok("架次已更新", taskService.updateDroneFlight(flightId, flight, user.getUserId()));
+    }
+
+    /** 无人机架次：删除 */
+    // 触发：无人机任务详情页点击架次【删除】时调用
+    @DeleteMapping("/{taskId}/flight/{flightId}")
+    @RequireRole({"WORKER", "ORG_MGR", "ADMIN", "SUPER_ADMIN"})
+    public Result<?> deleteFlight(@PathVariable Integer taskId,
+                                  @PathVariable Integer flightId,
+                                  HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        taskService.deleteDroneFlight(flightId, user.getUserId());
+        return Result.ok("架次已删除");
+    }
+
     /** 无人机架次：列表 */
+    // 触发：打开无人机任务详情页时自动加载架次列表
     @GetMapping("/{taskId}/flights")
     public Result<List<FieldDroneFlight>> flights(@PathVariable Integer taskId,
                                                    HttpServletRequest req) {
@@ -287,6 +330,7 @@ public class TaskController extends BaseController {
     }
 
     /** 8 号采集状态：逐点返回是否到点、照片数、已批准例外 */
+    // 触发：8 号手机端请求采集状态时调用（非本页面按钮）
     @GetMapping("/{taskId}/collection-status")
     public Result<Map<String, Object>> collectionStatus(@PathVariable Integer taskId,
                                                          HttpServletRequest req) {
@@ -295,7 +339,9 @@ public class TaskController extends BaseController {
     }
 
     /** 9 号概览：按作业区、日期筛选的任务进度统计 */
+    // 触发：9 号统计大屏请求任务进度时调用；任务列表页加载进度统计条时也会调用
     @GetMapping("/stats")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
     public Result<Map<String, Object>> stats(@RequestParam(required = false) Integer areaId,
                                               @RequestParam(required = false) String startDate,
                                               @RequestParam(required = false) String endDate,
@@ -383,6 +429,32 @@ public class TaskController extends BaseController {
         return Result.ok("样点已添加", s);
     }
 
+    /** 修改草稿任务下的样点/样线 */
+    // 触发：任务详情页点击点位【编辑】时调用
+    @PutMapping("/{taskId}/site/{siteId}")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
+    public Result<FieldSurveySite> updateSite(@PathVariable Integer taskId,
+                                               @PathVariable Integer siteId,
+                                               @RequestBody FieldSurveySite site,
+                                               HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        site.setSiteId(siteId);
+        site.setTaskId(taskId);
+        return Result.ok("样点已更新", taskService.updateSite(site, user.getUserId()));
+    }
+
+    /** 删除草稿任务下的样点/样线 */
+    // 触发：任务详情页点击点位【删除】时调用
+    @DeleteMapping("/{taskId}/site/{siteId}")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
+    public Result<?> deleteSite(@PathVariable Integer taskId,
+                                @PathVariable Integer siteId,
+                                HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        taskService.deleteSite(siteId, user.getUserId());
+        return Result.ok("样点已删除");
+    }
+
     /** 任务的所有样点/样线 */
     @GetMapping("/{taskId}/sites")
     public Result<List<FieldSurveySite>> sites(@PathVariable Integer taskId,
@@ -392,19 +464,19 @@ public class TaskController extends BaseController {
         return Result.ok(taskService.listSites(taskId));
     }
 
-    /** GPS 签到校验（简化版：判断是否在作业区中心 5km 范围内） */
+    /** 8 号到点核验：返回范围、点位距离、半径、任务版本和定位精度明细 */
     @PostMapping("/{taskId}/check-gps")
-    @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
+    @RequireRole({"WORKER", "ORG_MGR", "ADMIN", "SUPER_ADMIN"})
     public Result<Map<String, Object>> checkGps(@PathVariable Integer taskId,
                                                   @RequestParam BigDecimal lng,
                                                   @RequestParam BigDecimal lat,
+                                                  @RequestParam(required = false) Integer siteId,
+                                                  @RequestParam(required = false) Integer planVersion,
+                                                  @RequestParam(required = false) BigDecimal locPrecision,
                                                   HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
-        taskService.checkTaskAccess(taskId, user.getUserId(), false);
-        boolean inRange = taskService.checkGps(taskId, lng, lat);
-        Map<String, Object> m = new HashMap<String, Object>();
-        m.put("inRange", inRange);
-        return Result.ok(m);
+        return Result.ok(taskService.verifyPoint(taskId, siteId, lng, lat,
+                planVersion, locPrecision, user.getUserId()));
     }
 
     // ============== 导出（CSV + UTF-8 BOM） ==============
@@ -443,6 +515,7 @@ public class TaskController extends BaseController {
                                     @RequestParam(required = false) Integer orgId,
                                     @RequestParam(required = false) Integer areaId,
                                     @RequestParam(required = false) Integer subAreaId,
+                                    @RequestParam(required = false) String execMethod,
                                     @RequestParam(required = false) Integer executorId,
                                     @RequestParam(required = false) Integer speciesId,
                                     @RequestParam(required = false) String startDate,
@@ -457,7 +530,7 @@ public class TaskController extends BaseController {
             // UTF-8 BOM
             os.write(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
             List<BizObservation> obs = taskService.listObservationsForExport(
-                    taskId, orgId, areaId, subAreaId, executorId, speciesId,
+                    taskId, orgId, areaId, subAreaId, execMethod, executorId, speciesId,
                     startDate, endDate, user.getUserId());
             taskService.writeObservationCsv(os, obs);
         }

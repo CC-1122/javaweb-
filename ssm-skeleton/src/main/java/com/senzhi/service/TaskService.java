@@ -48,6 +48,9 @@ public interface TaskService {
     /** 发布任务：DRAFT/TO_ACCEPT → TO_ACCEPT；同一事务内锁定边界、点位和材料要求生成计划快照 */
     void publish(Integer taskId, Integer operatorId);
 
+    /** 重开计划：TO_ACCEPT → DRAFT，允许修改点位后重新发布并自动升版。 */
+    void reopenPlan(Integer taskId, Integer userId);
+
     /** 查询任务最新计划快照（含发布时锁定的边界与材料要求） */
     FieldTaskPlanSnapshot getLatestPlan(Integer taskId);
 
@@ -96,6 +99,12 @@ public interface TaskService {
     /** 无人机架次管理：查询架次 */
     List<FieldDroneFlight> listDroneFlights(Integer taskId, Integer userId);
 
+    /** 无人机架次管理：修改架次 */
+    FieldDroneFlight updateDroneFlight(Integer flightId, FieldDroneFlight flight, Integer userId);
+
+    /** 无人机架次管理：删除架次 */
+    void deleteDroneFlight(Integer flightId, Integer userId);
+
     /** 执行人接单/指派：TO_ACCEPT → TO_START（executorId=执行人, userId=操作者） */
     void accept(Integer taskId, Integer executorId, Integer userId);
 
@@ -119,11 +128,21 @@ public interface TaskService {
     /** 新增样点（Controller 已注入 taskId 等属性） */
     FieldSurveySite addSite(FieldSurveySite site, Integer userId);
 
+    /** 修改草稿任务下的样点/样线 */
+    FieldSurveySite updateSite(FieldSurveySite site, Integer userId);
+
+    /** 删除草稿任务下的样点/样线 */
+    void deleteSite(Integer siteId, Integer userId);
+
     /** 查询任务下所有样点 */
     List<FieldSurveySite> listSites(Integer taskId);
 
-    /** GPS 校验（简化版：判断是否在作业区中心 5km 范围内） */
+    /** GPS 校验（作业区中心 5km 范围内，且落在某计划点到达半径内） */
     boolean checkGps(Integer taskId, BigDecimal lng, BigDecimal lat);
+
+    /** 8 号到点核验：返回任务版本、点位距离、半径、精度和版本匹配等明细。 */
+    Map<String, Object> verifyPoint(Integer taskId, Integer siteId, BigDecimal lng, BigDecimal lat,
+                                    Integer planVersion, BigDecimal locPrecision, Integer userId);
 
     // ==================== 导出 ====================
 
@@ -150,8 +169,9 @@ public interface TaskService {
 
     /** 导出用观察记录列表（支持区/分区/人员/物种/日期筛选） */
     List<BizObservation> listObservationsForExport(Integer taskId, Integer orgId, Integer areaId,
-                                                   Integer subAreaId, Integer executorId, Integer speciesId,
-                                                   String startDate, String endDate, Integer userId);
+                                                   Integer subAreaId, String execMethod, Integer executorId,
+                                                   Integer speciesId, String startDate, String endDate,
+                                                   Integer userId);
 
     /** 写出观察记录 CSV */
     void writeObservationCsv(OutputStream os, List<BizObservation> obs);

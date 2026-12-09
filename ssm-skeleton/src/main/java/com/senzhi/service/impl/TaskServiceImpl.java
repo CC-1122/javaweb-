@@ -42,16 +42,20 @@ public class TaskServiceImpl implements TaskService {
     private static final String STATUS_NEED_FIX      = "NEED_FIX";
 
     private static final double EARTH_RADIUS_M = 6371000.0;
+    /** 到点核验允许的最大定位精度（米）。 */
+    private static final double MAX_LOCATION_PRECISION_M = 100.0;
 
     @Autowired private FieldTaskMapper taskMapper;
     @Autowired private FieldSurveySiteMapper siteMapper;
     @Autowired private FieldDroneFlightMapper flightMapper;
     @Autowired private FieldProjectMapper projectMapper;
     @Autowired private FieldWorkAreaMapper areaMapper;
+    // 7 号模块新增：分区、计划快照、计划点
     @Autowired private FieldSubAreaMapper subAreaMapper;
     @Autowired private FieldTaskPlanSnapshotMapper snapshotMapper;
     @Autowired private FieldTaskPlanPointMapper planPointMapper;
     @Autowired private BizObservationMapper obsMapper;
+    // 7 号模块新增：附件、分派、异常、验收
     @Autowired private BizFileMapper fileMapper;
     @Autowired private FieldTaskAssignmentMapper assignmentMapper;
     @Autowired private FieldTaskExceptionMapper exceptionMapper;
@@ -78,6 +82,7 @@ public class TaskServiceImpl implements TaskService {
         if (!project.getOrgId().equals(area.getOrgId())) {
             throw new BusinessException("项目和作业区不属于同一单位");
         }
+        validateSubArea(area.getAreaId(), task.getSubAreaId());
         if (task.getTaskNo() == null || task.getTaskNo().trim().isEmpty()) {
             throw new BusinessException("任务编号不能为空");
         }
@@ -134,17 +139,24 @@ public class TaskServiceImpl implements TaskService {
         if (!STATUS_DRAFT.equals(existing.getStatus())) {
             throw new BusinessException("仅 DRAFT 状态的任务可修改，当前状态: " + existing.getStatus());
         }
+        validateSubArea(existing.getAreaId(), task.getSubAreaId());
         // 不允许修改 projectId/areaId 等核心关联字段
         taskMapper.update(task);
+        // 分区单独更新，允许从“有分区”改回“不分区”
+        taskMapper.updateSubArea(task.getTaskId(), task.getSubAreaId());
     }
 
     // ==================== 状态流转 ====================
 
+    /**
+     * 发布任务：校验作业区和计划点，生成计划快照，状态改为待接收。
+     */
     @Override
     public void publish(Integer taskId, Integer operatorId) {
         FieldTask t = getById(taskId);
         checkTaskAccess(taskId, operatorId, true);
         String cur = t.getStatus();
+        // 1. 发布前基础校验：只有草稿/待接收能发布；作业区必须启用且有边界；起止时间不能倒挂
         if (!STATUS_DRAFT.equals(cur) && !STATUS_TO_ACCEPT.equals(cur)) {
             throw new BusinessException("当前状态 [" + cur + "] 不允许发布，需 DRAFT 或 TO_ACCEPT");
         }
@@ -158,14 +170,14 @@ public class TaskServiceImpl implements TaskService {
             throw new BusinessException("任务开始时间不能晚于结束时间");
         }
 
+        // 2. 分区校验：选了分区时，分区必须存在且属于当前作业区
         FieldSubArea subArea = null;
         if (t.getSubAreaId() != null) {
+            validateSubArea(t.getAreaId(), t.getSubAreaId());
             subArea = subAreaMapper.selectById(t.getSubAreaId());
-            if (subArea == null || !t.getAreaId().equals(subArea.getAreaId())) {
-                throw new BusinessException("发布失败：分区不存在或不属于该作业区");
-            }
         }
 
+        // 3. 计划点校验：至少 1 个计划点；逐个检查类型、坐标范围和点位参数
         List<FieldSurveySite> sites = siteMapper.selectList(taskId, null, null);
         if (sites.isEmpty()) {
             throw new BusinessException("发布失败：任务至少需要 1 个计划点或起降点/样线");
@@ -174,15 +186,22 @@ public class TaskServiceImpl implements TaskService {
         boolean hasTakeoff = false;
         boolean hasTransect = false;
         for (FieldSurveySite site : sites) {
+            // 3.1 计划点必须有类型，并统计是否包含起降点、样线和有效坐标点
             if (site.getSiteType() == null || site.getSiteType().trim().isEmpty()) {
                 throw new BusinessException("发布失败：计划点 [" + site.getName() + "] 未设置类型");
             }
-            if ("TAKEOFF".equals(site.getSiteType())) hasTakeoff = true;
+            if ("TAKEOFF".equals(site.getSiteType())) {
+                if (site.getLng() == null || site.getLat() == null) {
+                    throw new BusinessException("发布失败：无人机起飞点 [" + site.getName() + "] 必须填写经纬度");
+                }
+                hasTakeoff = true;
+            }
             if ("TRANSECT_LINE".equals(site.getSiteType())) hasTransect = true;
             boolean pointLike = !"TRANSECT_LINE".equals(site.getSiteType());
             if (pointLike && site.getLng() != null && site.getLat() != null) {
                 hasValidPoint = true;
             }
+            // 3.2 经纬度范围校验：经度 ±180°，纬度 ±90°
             if (site.getLng() != null
                     && (site.getLng().doubleValue() < -180 || site.getLng().doubleValue() > 180)) {
                 throw new BusinessException("发布失败：计划点 [" + site.getName() + "] 经度超出 ±180°");
@@ -191,6 +210,7 @@ public class TaskServiceImpl implements TaskService {
                     && (site.getLat().doubleValue() < -90 || site.getLat().doubleValue() > 90)) {
                 throw new BusinessException("发布失败：计划点 [" + site.getName() + "] 纬度超出 ±90°");
             }
+            // 3.3 点位参数校验：到达半径 30–300 米，最低照片数 0–20 张
             if (pointLike && site.getRadiusM() != null
                     && (site.getRadiusM() < 30 || site.getRadiusM() > 300)) {
                 throw new BusinessException("发布失败：计划点 [" + site.getName() + "] 到达半径应在 30–300 米");
@@ -200,6 +220,7 @@ public class TaskServiceImpl implements TaskService {
                 throw new BusinessException("发布失败：计划点 [" + site.getName() + "] 最低照片数应在 0–20 张");
             }
         }
+        // 4. 按执行方式校验：地面任务至少 1 个有效点位；无人机任务必须有起降点和样线
         if ("GROUND".equals(t.getExecMethod())) {
             if (!hasValidPoint) throw new BusinessException("地面走查任务发布前至少需要一个有效计划点位");
         } else if ("DRONE".equals(t.getExecMethod())) {
@@ -209,12 +230,13 @@ public class TaskServiceImpl implements TaskService {
             throw new BusinessException("发布失败：执行方式未知 [" + t.getExecMethod() + "]");
         }
 
-        // 计划版本：同一版本已发布过则自动升版（重开计划生成新版本）
+        // 5. 计划版本：同一版本已发布过就自动升版，重新生成一份新快照
         int version = t.getPlanVersion() == null ? 1 : t.getPlanVersion();
         if (snapshotMapper.selectByTaskVersion(taskId, version) != null) {
             version++;
         }
 
+        // 6. 保存计划快照：把发布时的作业区边界、范围、执行方式等冻结下来
         FieldTaskPlanSnapshot snapshot = new FieldTaskPlanSnapshot();
         snapshot.setTaskId(taskId);
         snapshot.setPlanVersion(version);
@@ -234,6 +256,7 @@ public class TaskServiceImpl implements TaskService {
         snapshot.setPublishedBy(operatorId);
         snapshotMapper.insert(snapshot);
 
+        // 7. 复制计划点到快照明细：发布后原计划点再改，验收仍按这份快照执行
         List<FieldTaskPlanPoint> points = new java.util.ArrayList<>(sites.size());
         for (FieldSurveySite site : sites) {
             FieldTaskPlanPoint p = new FieldTaskPlanPoint();
@@ -253,16 +276,34 @@ public class TaskServiceImpl implements TaskService {
         }
         planPointMapper.batchInsert(points);
 
+        // 8. 回写任务：记录新版本号，状态改为待接收
         t.setPlanVersion(version);
         t.setStatus(STATUS_TO_ACCEPT);
         taskMapper.update(t);
     }
 
+    /**
+     * 重开计划：已发布但尚未开始执行的任务退回草稿。
+     * 再次发布时 publish() 检测到当前版本已有快照，会自动升版并生成新快照。
+     */
+    @Override
+    public void reopenPlan(Integer taskId, Integer userId) {
+        FieldTask t = getById(taskId);
+        checkTaskAccess(taskId, userId, true);
+        if (!STATUS_TO_ACCEPT.equals(t.getStatus())) {
+            throw new BusinessException("只有待接收任务可以重开计划，当前状态: " + t.getStatus());
+        }
+        t.setStatus(STATUS_DRAFT);
+        taskMapper.update(t);
+    }
+
+    /** 查询任务最新一次发布的计划快照。 */
     @Override
     public FieldTaskPlanSnapshot getLatestPlan(Integer taskId) {
         return snapshotMapper.selectLatestByTask(taskId);
     }
 
+    /** 查询某个计划快照下的所有计划点。 */
     @Override
     public List<FieldTaskPlanPoint> listPlanPoints(Integer snapshotId) {
         if (snapshotId == null) {
@@ -343,13 +384,16 @@ public class TaskServiceImpl implements TaskService {
         taskMapper.update(t);
     }
 
+    /** 验收通过：先检查成果，写 PASS 记录，任务改为已完成。 */
     @Override
     public void acceptResult(Integer taskId, Integer userId) {
         FieldTask t = getById(taskId);
         checkTaskAccess(taskId, userId, true);
+        // 1. 只有“待验收”状态的任务才能验收通过
         if (!STATUS_TO_ACCEPTANCE.equals(t.getStatus())) {
             throw new BusinessException("当前状态 [" + t.getStatus() + "] 不允许验收通过，需 TO_ACCEPTANCE");
         }
+        // 2. 先跑验收检查：缺必到点或照片不足时，把所有问题拼成提示，拒绝通过
         Map<String, Object> check = buildAcceptanceCheck(taskId);
         if (!Boolean.TRUE.equals(check.get("pass"))) {
             List<String> issues = new ArrayList<String>();
@@ -366,6 +410,7 @@ public class TaskServiceImpl implements TaskService {
             }
             throw new BusinessException("验收未通过：" + String.join("；", issues));
         }
+        // 3. 验收通过：写一条 PASS 验收记录，保留当时的点数、异常数等依据
         FieldTaskAcceptance acc = new FieldTaskAcceptance();
         acc.setTaskId(taskId);
         acc.setPlanVersion((Integer) check.get("planVersion"));
@@ -377,6 +422,7 @@ public class TaskServiceImpl implements TaskService {
         acc.setMaterialOk(1);
         acceptanceMapper.insert(acc);
 
+        // 4. 任务改为已完成，记录结束时间，并通知执行人
         t.setStatus(STATUS_COMPLETED);
         t.setEndTime(LocalDateTime.now());
         taskMapper.update(t);
@@ -387,13 +433,20 @@ public class TaskServiceImpl implements TaskService {
         }
     }
 
+    /** 验收驳回：写 REJECT 记录，任务退回需补正。 */
     @Override
     public void rejectResult(Integer taskId, String reason, Integer userId) {
         FieldTask t = getById(taskId);
         checkTaskAccess(taskId, userId, true);
+        // 1. 只有“待验收”状态的任务才能驳回
         if (!STATUS_TO_ACCEPTANCE.equals(t.getStatus())) {
             throw new BusinessException("当前状态 [" + t.getStatus() + "] 不允许验收驳回，需 TO_ACCEPTANCE");
         }
+        if (reason == null || reason.trim().isEmpty()) {
+            throw new BusinessException("退回必须填写原因");
+        }
+        reason = reason.trim();
+        // 2. 写一条 REJECT 验收记录，留下驳回原因和当时的验收数据
         Map<String, Object> check = buildAcceptanceCheck(taskId);
         FieldTaskAcceptance acc = new FieldTaskAcceptance();
         acc.setTaskId(taskId);
@@ -407,6 +460,7 @@ public class TaskServiceImpl implements TaskService {
         acc.setMaterialOk(Boolean.TRUE.equals(check.get("materialOk")) ? 1 : 0);
         acceptanceMapper.insert(acc);
 
+        // 3. 任务退回“需补正”，并通知执行人
         t.setStatus(STATUS_NEED_FIX);
         t.setCancelReason(reason);
         taskMapper.update(t);
@@ -420,18 +474,22 @@ public class TaskServiceImpl implements TaskService {
 
     // ==================== 分派 ====================
 
+    /** 分派任务：记录分派历史，更新负责人/执行人并通知。 */
     @Override
     public void assign(Integer taskId, Integer leaderId, Integer executorId, String note, Integer operatorId) {
         FieldTask t = getById(taskId);
         checkTaskAccess(taskId, operatorId, true);
+        // 1. 权限和状态校验：只有管理员/单位负责人能分派，任务必须是草稿或待接收
         if (!STATUS_DRAFT.equals(t.getStatus()) && !STATUS_TO_ACCEPT.equals(t.getStatus())) {
             throw new BusinessException("只有草稿或待接收任务可以分派");
         }
+        // 2. 执行人和负责人必须是项目所属单位的成员
         if (executorId == null) throw new BusinessException("请选择执行人");
         FieldProject project = projectMapper.selectById(t.getProjectId());
         if (project == null) throw new BusinessException("任务所属项目不存在");
         requireMember(project.getOrgId(), executorId);
         if (leaderId != null) requireMember(project.getOrgId(), leaderId);
+        // 3. 写一条分派历史，并更新任务当前的负责人/执行人
         FieldTaskAssignment a = new FieldTaskAssignment();
         a.setTaskId(taskId);
         a.setLeaderId(leaderId);
@@ -443,9 +501,11 @@ public class TaskServiceImpl implements TaskService {
         t.setLeaderId(leaderId);
         t.setExecutorId(executorId);
         taskMapper.update(t);
+        // 4. 给执行人发站内通知
         notificationService.send(executorId, "您被分派了野外任务：" + t.getName(), "TASK", taskId);
     }
 
+    /** 查询任务的分派历史。 */
     @Override
     public List<FieldTaskAssignment> listAssignments(Integer taskId) {
         getById(taskId);
@@ -454,6 +514,7 @@ public class TaskServiceImpl implements TaskService {
 
     // ==================== 异常审批 ====================
 
+    /** 执行人提交异常/补位申请。 */
     @Override
     public FieldTaskException submitException(Integer taskId, Integer siteId, Integer userId,
                                               String exceptionType, String reason,
@@ -461,9 +522,11 @@ public class TaskServiceImpl implements TaskService {
                                               BigDecimal correctedLng, BigDecimal correctedLat) {
         FieldTask t = getById(taskId);
         requireExecutor(t, userId);
+        // 1. 只有任务执行人能申请，且任务必须进行中或需补正
         if (!STATUS_IN_PROGRESS.equals(t.getStatus()) && !STATUS_NEED_FIX.equals(t.getStatus())) {
             throw new BusinessException("只有进行中或需补正的任务可以提交异常申请");
         }
+        // 2. 补位原因必填；关联的计划点必须属于当前任务
         if (reason == null || reason.trim().isEmpty()) throw new BusinessException("请填写补位原因");
         if (siteId != null) {
             FieldSurveySite site = siteMapper.selectById(siteId);
@@ -471,8 +534,10 @@ public class TaskServiceImpl implements TaskService {
                 throw new BusinessException("异常申请关联的计划点不属于该任务");
             }
         }
+        // 3. 填了经纬度就必须在合法范围内
         if (originalLng != null || originalLat != null) validateCoordinate(originalLng, originalLat);
         if (correctedLng != null || correctedLat != null) validateCoordinate(correctedLng, correctedLat);
+        // 4. 写异常申请，状态 PENDING，等待管理员审批
         FieldTaskException ex = new FieldTaskException();
         ex.setTaskId(taskId);
         ex.setSiteId(siteId);
@@ -489,22 +554,27 @@ public class TaskServiceImpl implements TaskService {
         return ex;
     }
 
+    /** 管理员审批异常申请。 */
     @Override
     public void approveException(Integer exceptionId, boolean approved, String reason, Integer approverId) {
+        // 1. 找到申请并校验管理权限；已处理的申请不能重复审批
         FieldTaskException ex = exceptionMapper.selectById(exceptionId);
         if (ex == null) throw new BusinessException("异常申请不存在");
         FieldTask t = getById(ex.getTaskId());
         checkTaskAccess(t.getTaskId(), approverId, true);
         if (!"PENDING".equals(ex.getStatus())) throw new BusinessException("该申请已处理，不能重复审批");
+        // 2. 记录审批结果、审批人、审批时间和意见
         ex.setStatus(approved ? "APPROVED" : "REJECTED");
         ex.setApproverId(approverId);
         ex.setApproveReason(reason);
         ex.setApprovedAt(LocalDateTime.now());
         exceptionMapper.update(ex);
+        // 3. 通知执行人审批结果
         notificationService.send(ex.getExecutorId(),
                 "手工补位申请已" + (approved ? "批准" : "驳回") + "：" + t.getName(), "TASK", t.getTaskId());
     }
 
+    /** 查询任务的异常申请列表。 */
     @Override
     public List<FieldTaskException> listExceptions(Integer taskId, String status) {
         getById(taskId);
@@ -513,26 +583,32 @@ public class TaskServiceImpl implements TaskService {
 
     // ==================== 验收检查 / 统计 ====================
 
+    /** 验收前检查：返回缺必到点、照片不足等问题。 */
     @Override
     public Map<String, Object> acceptanceCheck(Integer taskId, Integer userId) {
         checkTaskAccess(taskId, userId, true);
         return buildAcceptanceCheck(taskId);
     }
 
+    /** 查询任务的验收历史（PASS/REJECT 记录）。 */
     @Override
     public List<FieldTaskAcceptance> listAcceptances(Integer taskId, Integer userId) {
         checkTaskAccess(taskId, userId, false);
         return acceptanceMapper.selectByTaskId(taskId);
     }
 
+    /** 验收检查核心：按快照逐点核对观察记录和照片数。 */
     private Map<String, Object> buildAcceptanceCheck(Integer taskId) {
         getById(taskId);
+        // 1. 取最新计划快照和快照里的计划点；没有快照就无法验收
         FieldTaskPlanSnapshot snapshot = snapshotMapper.selectLatestByTask(taskId);
         List<FieldTaskPlanPoint> points = snapshot == null
                 ? java.util.Collections.<FieldTaskPlanPoint>emptyList()
                 : planPointMapper.selectBySnapshotId(snapshot.getSnapshotId());
+        // 2. 取任务的全部观察记录，以及已批准的异常申请
         List<BizObservation> observations = obsMapper.selectList(null, null, taskId, null, null);
         List<FieldTaskException> approvedExceptions = exceptionMapper.selectByTaskId(taskId, "APPROVED");
+        // 3. 建立两个集合：哪些点已有观察记录、哪些点已用异常抵扣
         Set<Integer> observedSites = new HashSet<Integer>();
         for (BizObservation o : observations) {
             if (o.getSiteId() != null) observedSites.add(o.getSiteId());
@@ -545,11 +621,14 @@ public class TaskServiceImpl implements TaskService {
         int visited = 0;
         List<String> missing = new ArrayList<String>();
         List<String> shortages = new ArrayList<String>();
+        // 4. 逐个必到点检查：有没有被观察/异常覆盖，照片数是否达到最低要求
         for (FieldTaskPlanPoint p : points) {
+            // 只统计必到点，样线不按点验收
             if (p.getRequired() == null || p.getRequired() != 1) continue;
             if ("TRANSECT_LINE".equals(p.getSiteType())) continue;
             required++;
             boolean covered = observedSites.contains(p.getSiteId()) || exceptionSites.contains(p.getSiteId());
+            // 没观察且没有批准异常：记为缺必到点
             if (!covered) {
                 missing.add(p.getName());
                 continue;
@@ -558,18 +637,21 @@ public class TaskServiceImpl implements TaskService {
                 visited++;
                 continue;
             }
+            // 统计该点关联观察记录的照片数
             int photos = 0;
             for (BizObservation o : observations) {
                 if (p.getSiteId() != null && p.getSiteId().equals(o.getSiteId())) {
                     photos += fileMapper.countByTargetAndType("OBSERVATION", o.getObsId(), "IMAGE");
                 }
             }
+            // 照片不足记录问题；达到要求算完成
             if (photos < p.getMinPhoto()) {
                 shortages.add(p.getName() + "（需 " + p.getMinPhoto() + " 张，实际 " + photos + " 张）");
             } else {
                 visited++;
             }
         }
+        // 5. 汇总结果：pass 只有在“有快照 + 无缺必到点 + 无照片不足”时才为 true
         Map<String, Object> m = new LinkedHashMap<String, Object>();
         m.put("pass", snapshot != null && missing.isEmpty() && shortages.isEmpty());
         m.put("snapshotId", snapshot == null ? null : snapshot.getSnapshotId());
@@ -584,8 +666,10 @@ public class TaskServiceImpl implements TaskService {
         return m;
     }
 
+    /** 任务统计：按状态、作业区、日期汇总。 */
     @Override
     public Map<String, Object> taskStats(Integer areaId, String startDate, String endDate) {
+        // 1. 先按作业区和日期范围筛选任务
         List<FieldTask> tasks = taskMapper.selectList(null, areaId, null, null);
         LocalDate start = parseDate(startDate);
         LocalDate end = parseDate(endDate);
@@ -601,6 +685,7 @@ public class TaskServiceImpl implements TaskService {
             if (end != null && d.isAfter(end)) continue;
             filtered.add(t);
         }
+        // 2. 初始化所有状态的计数器，保证返回结果里每个状态都有值
         Map<String, Integer> byStatus = new LinkedHashMap<String, Integer>();
         String[] all = {"DRAFT", "TO_ACCEPT", "TO_START", "IN_PROGRESS",
                 "TO_ACCEPTANCE", "NEED_FIX", "COMPLETED", "CANCELLED"};
@@ -608,6 +693,7 @@ public class TaskServiceImpl implements TaskService {
         int planPoints = 0;
         Set<String> visited = new HashSet<String>();
         Map<Integer, int[]> areaAgg = new LinkedHashMap<Integer, int[]>();
+        // 3. 逐任务统计：状态数量、计划点数、已采集点，并按作业区汇总
         for (FieldTask t : filtered) {
             byStatus.put(t.getStatus(), byStatus.getOrDefault(t.getStatus(), 0) + 1);
             FieldTaskPlanSnapshot snapshot = snapshotMapper.selectLatestByTask(t.getTaskId());
@@ -637,6 +723,7 @@ public class TaskServiceImpl implements TaskService {
             row.put("completionRate", e.getValue()[0] == 0 ? 0d : (double) e.getValue()[1] / e.getValue()[0]);
             byArea.add(row);
         }
+        // 4. 组装返回结果：总数、各状态数量、完成率、按作业区明细
         int total = filtered.size();
         int completed = byStatus.get("COMPLETED");
         Map<String, Object> result = new LinkedHashMap<String, Object>();
@@ -652,6 +739,7 @@ public class TaskServiceImpl implements TaskService {
         return result;
     }
 
+    /** 解析 yyyy-MM-dd 日期，空值返回 null。 */
     private LocalDate parseDate(String value) {
         if (value == null || value.trim().isEmpty()) return null;
         try {
@@ -661,25 +749,30 @@ public class TaskServiceImpl implements TaskService {
         }
     }
 
+    /** 查询任务采集进度。 */
     @Override
     public Map<String, Object> collectionStatus(Integer taskId, Integer userId) {
         checkTaskAccess(taskId, userId, false);
         return buildCollectionStatus(taskId);
     }
 
+    /** 登记无人机架次。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public FieldDroneFlight addDroneFlight(Integer taskId, FieldDroneFlight flight, Integer userId) {
         FieldTask t = getById(taskId);
+        // 1. 只有无人机任务能登记架次；已完成/已取消的任务不能再登记
         if (!"DRONE".equals(t.getExecMethod())) {
             throw new BusinessException("只有无人机任务可以登记架次");
         }
         if (STATUS_COMPLETED.equals(t.getStatus()) || STATUS_CANCELLED.equals(t.getStatus())) {
             throw new BusinessException("终态任务不能再登记架次");
         }
+        // 2. 执行人本人或管理员可以登记
         if (!isAdmin(userId) && !userId.equals(t.getExecutorId())) {
             checkTaskAccess(taskId, userId, true);
         }
+        // 3. 架次编号必填，开始时间不能晚于结束时间
         if (flight.getFlightNo() == null || flight.getFlightNo().trim().isEmpty()) {
             throw new BusinessException("架次编号不能为空");
         }
@@ -687,6 +780,7 @@ public class TaskServiceImpl implements TaskService {
                 && flight.getStartedAt().isAfter(flight.getEndedAt())) {
             throw new BusinessException("架次开始时间不能晚于结束时间");
         }
+        // 4. 补齐任务 ID、操作人和创建时间后入库
         flight.setTaskId(taskId);
         if (flight.getOperatorId() == null) flight.setOperatorId(userId);
         flight.setFlightNo(flight.getFlightNo().trim());
@@ -695,6 +789,7 @@ public class TaskServiceImpl implements TaskService {
         return flight;
     }
 
+    /** 查询无人机架次列表。 */
     @Override
     public List<FieldDroneFlight> listDroneFlights(Integer taskId, Integer userId) {
         getById(taskId);
@@ -702,13 +797,66 @@ public class TaskServiceImpl implements TaskService {
         return flightMapper.selectList(taskId, null);
     }
 
+    /** 修改无人机架次。 */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public FieldDroneFlight updateDroneFlight(Integer flightId, FieldDroneFlight flight, Integer userId) {
+        FieldDroneFlight existing = flightMapper.selectById(flightId);
+        if (existing == null) {
+            throw new BusinessException("无人机架次不存在");
+        }
+        FieldTask t = getById(existing.getTaskId());
+        checkFlightEditable(t, userId);
+        if (flight.getFlightNo() == null) flight.setFlightNo(existing.getFlightNo());
+        if (flight.getOperatorId() == null) flight.setOperatorId(existing.getOperatorId());
+        if (flight.getFlightNo() == null || flight.getFlightNo().trim().isEmpty()) {
+            throw new BusinessException("架次编号不能为空");
+        }
+        if (flight.getStartedAt() != null && flight.getEndedAt() != null
+                && flight.getStartedAt().isAfter(flight.getEndedAt())) {
+            throw new BusinessException("架次开始时间不能晚于结束时间");
+        }
+        flight.setFlightId(flightId);
+        flight.setTaskId(existing.getTaskId());
+        flight.setFlightNo(flight.getFlightNo().trim());
+        flightMapper.update(flight);
+        return flightMapper.selectById(flightId);
+    }
+
+    /** 删除无人机架次。 */
+    @Override
+    public void deleteDroneFlight(Integer flightId, Integer userId) {
+        FieldDroneFlight existing = flightMapper.selectById(flightId);
+        if (existing == null) {
+            throw new BusinessException("无人机架次不存在");
+        }
+        FieldTask t = getById(existing.getTaskId());
+        checkFlightEditable(t, userId);
+        flightMapper.deleteById(flightId);
+    }
+
+    private void checkFlightEditable(FieldTask t, Integer userId) {
+        if (!"DRONE".equals(t.getExecMethod())) {
+            throw new BusinessException("只有无人机任务可以管理架次");
+        }
+        if (STATUS_COMPLETED.equals(t.getStatus()) || STATUS_CANCELLED.equals(t.getStatus())) {
+            throw new BusinessException("终态任务不能修改或删除架次");
+        }
+        if (!isAdmin(userId) && !userId.equals(t.getExecutorId())) {
+            checkTaskAccess(t.getTaskId(), userId, true);
+        }
+    }
+
+    /** 采集进度核心：逐点计算观察、照片和异常抵扣情况。 */
     private Map<String, Object> buildCollectionStatus(Integer taskId) {
+        // 1. 取最新计划快照、计划点、观察记录和已批准的异常
         FieldTaskPlanSnapshot snapshot = snapshotMapper.selectLatestByTask(taskId);
         List<FieldTaskPlanPoint> points = snapshot == null
                 ? java.util.Collections.<FieldTaskPlanPoint>emptyList()
                 : planPointMapper.selectBySnapshotId(snapshot.getSnapshotId());
         List<BizObservation> observations = obsMapper.selectList(null, null, taskId, null, null);
         List<FieldTaskException> approvedExceptions = exceptionMapper.selectByTaskId(taskId, "APPROVED");
+        // 2. 建立“已观察点”和“异常已批准点”两个集合
         Set<Integer> observedSites = new HashSet<Integer>();
         for (BizObservation o : observations) {
             if (o.getSiteId() != null) observedSites.add(o.getSiteId());
@@ -721,7 +869,9 @@ public class TaskServiceImpl implements TaskService {
         int required = 0;
         int visited = 0;
         List<String> shortages = new ArrayList<String>();
+        // 3. 逐点计算：是否必到、是否观察、照片数、异常抵扣、材料是否齐全
         for (FieldTaskPlanPoint p : points) {
+            // 统计这个点关联观察记录的照片数
             int photos = 0;
             for (BizObservation o : observations) {
                 if (p.getSiteId() != null && p.getSiteId().equals(o.getSiteId())) {
@@ -730,14 +880,18 @@ public class TaskServiceImpl implements TaskService {
             }
             boolean exceptionOk = exceptionSites.contains(p.getSiteId());
             boolean observed = observedSites.contains(p.getSiteId());
+            // 必到点才计入应到数；样线不按点统计
             boolean isRequired = p.getRequired() != null && p.getRequired() == 1
                     && !"TRANSECT_LINE".equals(p.getSiteType());
             boolean photoOk = p.getMinPhoto() == null || p.getMinPhoto() <= 0 || photos >= p.getMinPhoto();
+            // 已观察或异常批准都算到点；异常批准不要求照片
             if (isRequired) {
                 required++;
                 if (observed || exceptionOk) visited++;
-                if (!exceptionOk && !photoOk) shortages.add(p.getName());
+                // 必到点必须“已观察且照片达标”，或“已批准异常抵扣”
+                if (!exceptionOk && (!observed || !photoOk)) shortages.add(p.getName());
             }
+            // 每个点的明细，前端进度条直接使用
             Map<String, Object> row = new LinkedHashMap<String, Object>();
             row.put("planPointId", p.getPlanPointId());
             row.put("siteId", p.getSiteId());
@@ -751,6 +905,7 @@ public class TaskServiceImpl implements TaskService {
             row.put("materialOk", !isRequired || exceptionOk || (observed && photoOk));
             pointStatus.add(row);
         }
+        // 4. 汇总总点数、已访问数、照片不足清单和逐点明细
         Map<String, Object> result = new LinkedHashMap<String, Object>();
         result.put("pass", snapshot != null && shortages.isEmpty());
         result.put("snapshotId", snapshot == null ? null : snapshot.getSnapshotId());
@@ -773,25 +928,97 @@ public class TaskServiceImpl implements TaskService {
         if (!STATUS_DRAFT.equals(t.getStatus())) {
             throw new BusinessException("当前任务状态不允许添加样点");
         }
-        validateCoordinate(site.getLng(), site.getLat());
         if (site.getRequired() == null) site.setRequired(1);
         if (site.getMinPhoto() == null) site.setMinPhoto(1);
         if (site.getRadiusM() == null) site.setRadiusM(30);
-        if (site.getName() == null || site.getName().trim().isEmpty()) throw new BusinessException("点位名称不能为空");
-        if (site.getRadiusM() < 30 || site.getRadiusM() > 300) throw new BusinessException("到达半径须为 30-300 米");
-        if (site.getMinPhoto() < 0 || site.getMinPhoto() > 20) throw new BusinessException("最低照片数须为 0-20 张");
-        if (site.getRequired() != null && site.getRequired() == 1 && site.getMinPhoto() < 1) {
-            throw new BusinessException("必到点至少需要 1 张照片");
-        }
         if (site.getSiteType() == null) site.setSiteType("POINT");
-        if (site.getSurveyOrder() == null) site.setSurveyOrder(siteMapper.selectList(t.getTaskId(), null, null).size() + 1);
+        if (site.getSurveyOrder() == null) {
+            site.setSurveyOrder(siteMapper.selectList(t.getTaskId(), null, null).size() + 1);
+        }
+        validateSiteFields(site);
         siteMapper.insert(site);
         return site;
     }
 
     @Override
+    public FieldSurveySite updateSite(FieldSurveySite site, Integer userId) {
+        if (site == null || site.getSiteId() == null) {
+            throw new BusinessException("缺少点位 ID");
+        }
+        FieldSurveySite existing = siteMapper.selectById(site.getSiteId());
+        if (existing == null) {
+            throw new BusinessException("计划点位不存在");
+        }
+        if (site.getTaskId() != null && !site.getTaskId().equals(existing.getTaskId())) {
+            throw new BusinessException("点位不属于当前任务");
+        }
+        FieldTask t = getById(existing.getTaskId());
+        checkTaskAccess(t.getTaskId(), userId, true);
+        if (!STATUS_DRAFT.equals(t.getStatus())) {
+            throw new BusinessException("仅草稿任务可以修改计划点位，当前状态: " + t.getStatus());
+        }
+        // 用原值补齐未传字段，避免动态 SQL 跳过字段造成“改一半”
+        site.setTaskId(existing.getTaskId());
+        if (site.getName() == null) site.setName(existing.getName());
+        if (site.getSiteType() == null) site.setSiteType(existing.getSiteType());
+        if (site.getLng() == null) site.setLng(existing.getLng());
+        if (site.getLat() == null) site.setLat(existing.getLat());
+        if (site.getRadiusM() == null) site.setRadiusM(existing.getRadiusM());
+        if (site.getMinPhoto() == null) site.setMinPhoto(existing.getMinPhoto());
+        if (site.getRequired() == null) site.setRequired(existing.getRequired());
+        if (site.getSurveyOrder() == null) site.setSurveyOrder(existing.getSurveyOrder());
+        if (site.getNote() == null) site.setNote(existing.getNote());
+        validateSiteFields(site);
+        siteMapper.update(site);
+        return siteMapper.selectById(site.getSiteId());
+    }
+
+    @Override
+    public void deleteSite(Integer siteId, Integer userId) {
+        FieldSurveySite existing = siteMapper.selectById(siteId);
+        if (existing == null) {
+            throw new BusinessException("计划点位不存在");
+        }
+        FieldTask t = getById(existing.getTaskId());
+        checkTaskAccess(t.getTaskId(), userId, true);
+        if (!STATUS_DRAFT.equals(t.getStatus())) {
+            throw new BusinessException("仅草稿任务可以删除计划点位，当前状态: " + t.getStatus());
+        }
+        siteMapper.deleteById(siteId);
+    }
+
+    @Override
     public List<FieldSurveySite> listSites(Integer taskId) {
         return siteMapper.selectList(taskId, null, null);
+    }
+
+    /** 计划点位的公共校验：坐标、名称、半径、照片数、顺序和必到规则。 */
+    private void validateSiteFields(FieldSurveySite site) {
+        if (site.getSiteType() == null) site.setSiteType("POINT");
+        if (!"POINT".equals(site.getSiteType()) && !"SAMPLE_POINT".equals(site.getSiteType())
+                && !"TAKEOFF".equals(site.getSiteType()) && !"TRANSECT_LINE".equals(site.getSiteType())) {
+            throw new BusinessException("点位类型不正确");
+        }
+        boolean line = "TRANSECT_LINE".equals(site.getSiteType());
+        // 样线可以只保存资料、不带单点坐标；有点位/点类型必须有合法坐标。
+        if (!line || site.getLng() != null || site.getLat() != null) {
+            validateCoordinate(site.getLng(), site.getLat());
+        }
+        if (site.getName() == null || site.getName().trim().isEmpty()) {
+            throw new BusinessException("点位名称不能为空");
+        }
+        if (!line && (site.getRadiusM() == null || site.getRadiusM() < 30 || site.getRadiusM() > 300)) {
+            throw new BusinessException("到达半径须为 30-300 米");
+        }
+        if (site.getMinPhoto() == null || site.getMinPhoto() < 0 || site.getMinPhoto() > 20) {
+            throw new BusinessException("最低照片数须为 0-20 张");
+        }
+        if (!line && site.getRequired() != null && site.getRequired() == 1 && site.getMinPhoto() < 1) {
+            throw new BusinessException("必到点至少需要 1 张照片");
+        }
+        if (site.getSurveyOrder() == null || site.getSurveyOrder() < 1 || site.getSurveyOrder() > 999) {
+            throw new BusinessException("点位顺序须为 1-999 的整数");
+        }
     }
 
     // ==================== GPS 校验 ====================
@@ -812,22 +1039,72 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public boolean checkGps(Integer taskId, BigDecimal lng, BigDecimal lat) {
+        return Boolean.TRUE.equals(verifyPoint(taskId, null, lng, lat, null, null, null).get("inRange"));
+    }
+
+    @Override
+    public Map<String, Object> verifyPoint(Integer taskId, Integer siteId, BigDecimal lng, BigDecimal lat,
+                                           Integer planVersion, BigDecimal locPrecision, Integer userId) {
         validateCoordinate(lng, lat);
         FieldTask t = getById(taskId);
+        if (userId != null) {
+            checkTaskAccess(taskId, userId, false);
+        }
+
         FieldWorkArea area = areaMapper.selectById(t.getAreaId());
-        if (area == null || area.getCenterLng() == null || area.getCenterLat() == null) {
-            return false;
+        Double areaDistance = null;
+        boolean inArea = false;
+        if (area != null && area.getCenterLng() != null && area.getCenterLat() != null) {
+            areaDistance = haversineM(lng, lat, area.getCenterLng(), area.getCenterLat());
+            inArea = areaDistance <= 5000;
         }
-        double dist = haversineM(lng, lat, area.getCenterLng(), area.getCenterLat());
-        if (dist > 5000) return false;
+
         List<FieldSurveySite> sites = siteMapper.selectList(taskId, null, null);
-        if (sites.isEmpty()) return true;
-        for (FieldSurveySite site : sites) {
-            if (site.getLng() == null || site.getLat() == null) continue;
-            double siteDistance = haversineM(lng, lat, site.getLng(), site.getLat());
-            if (siteDistance <= (site.getRadiusM() == null ? 30 : site.getRadiusM())) return true;
+        FieldSurveySite matched = null;
+        Double pointDistance = null;
+        boolean inPoint = sites.isEmpty();
+        if (siteId != null) {
+            matched = siteMapper.selectById(siteId);
+            if (matched == null || !taskId.equals(matched.getTaskId())) {
+                throw new BusinessException("点位不属于当前任务");
+            }
+            if (matched.getLng() != null && matched.getLat() != null) {
+                pointDistance = haversineM(lng, lat, matched.getLng(), matched.getLat());
+                inPoint = pointDistance <= (matched.getRadiusM() == null ? 30 : matched.getRadiusM());
+            }
+        } else {
+            double nearest = Double.MAX_VALUE;
+            for (FieldSurveySite site : sites) {
+                if (site.getLng() == null || site.getLat() == null) continue;
+                double d = haversineM(lng, lat, site.getLng(), site.getLat());
+                if (d < nearest) {
+                    nearest = d;
+                    matched = site;
+                    pointDistance = d;
+                }
+                double radius = site.getRadiusM() == null ? 30 : site.getRadiusM();
+                if (d <= radius) inPoint = true;
+            }
         }
-        return false;
+
+        boolean versionMatch = planVersion == null || planVersion.equals(t.getPlanVersion());
+        boolean precisionOk = locPrecision == null || locPrecision.doubleValue() <= MAX_LOCATION_PRECISION_M;
+        boolean executorMatch = userId == null || isAdmin(userId) || userId.equals(t.getExecutorId());
+        Map<String, Object> result = new LinkedHashMap<String, Object>();
+        result.put("inRange", inArea && inPoint);
+        result.put("inArea", inArea);
+        result.put("inPoint", inPoint);
+        result.put("areaDistanceM", areaDistance);
+        result.put("distanceM", pointDistance);
+        result.put("siteId", matched == null ? null : matched.getSiteId());
+        result.put("siteName", matched == null ? null : matched.getName());
+        result.put("radiusM", matched == null ? null : matched.getRadiusM());
+        result.put("taskVersion", t.getPlanVersion());
+        result.put("versionMatch", versionMatch);
+        result.put("locPrecision", locPrecision);
+        result.put("precisionOk", precisionOk);
+        result.put("executorMatch", executorMatch);
+        return result;
     }
 
     // ==================== 我的任务 / 观察记录 ====================
@@ -894,27 +1171,32 @@ public class TaskServiceImpl implements TaskService {
 
     // ==================== 导出 ====================
 
+    /** 查询导出用的任务列表（多条件过滤）。 */
     @Override
     public List<FieldTask> listForExport(Integer orgId, Integer areaId, Integer subAreaId, String execMethod,
                                          Integer executorId, String status, String startDate, String endDate,
                                          Integer speciesId, Integer userId) {
+        // 1. 确定数据范围：管理员/单位负责人按权限查，普通用户只能查自己的任务
         boolean admin = isAdmin(userId);
         boolean manager = hasRole(userId, "ORG_MGR");
         if (!admin && !manager) executorId = userId;
         List<FieldTask> tasks = taskMapper.selectAccessibleList(orgId, executorId, status, userId, manager, admin);
         LocalDate start = parseDate(startDate);
         LocalDate end = parseDate(endDate);
+        // 2. 在内存中按作业区、分区、执行方式、日期、物种继续过滤
         List<FieldTask> result = new ArrayList<FieldTask>();
         for (FieldTask t : tasks) {
             if (areaId != null && !areaId.equals(t.getAreaId())) continue;
             if (subAreaId != null && !subAreaId.equals(t.getSubAreaId())) continue;
             if (execMethod != null && !execMethod.isEmpty() && !execMethod.equals(t.getExecMethod())) continue;
+            // 日期过滤：按任务开始日期比较
             if (start != null || end != null) {
                 if (t.getStartTime() == null) continue;
                 LocalDate d = t.getStartTime().toLocalDate();
                 if (start != null && d.isBefore(start)) continue;
                 if (end != null && d.isAfter(end)) continue;
             }
+            // 物种过滤：任务下必须有该物种的观察记录
             if (speciesId != null
                     && obsMapper.selectList(null, null, t.getTaskId(), speciesId, null).isEmpty()) continue;
             result.add(t);
@@ -922,12 +1204,14 @@ public class TaskServiceImpl implements TaskService {
         return result;
     }
 
+    /** 把任务列表写成 CSV。 */
     @Override
     public void writeTaskCsv(OutputStream os, List<FieldTask> tasks) {
         try {
-            // 表头
+            // 表头：任务导出字段
             os.write("任务编号,任务名称,作业区ID,分区ID,执行方式,执行人,优先级,状态,计划版本,开始时间,结束时间,坐标系,来源\n"
                     .getBytes(StandardCharsets.UTF_8));
+            // 逐行拼接任务字段；safe() 负责处理逗号、引号和公式注入
             for (FieldTask t : tasks) {
                 StringBuilder sb = new StringBuilder();
                 sb.append(safe(t.getTaskNo())).append(',');
@@ -951,10 +1235,13 @@ public class TaskServiceImpl implements TaskService {
         }
     }
 
+    /** 查询导出用的观察记录（多条件过滤）。 */
     @Override
     public List<BizObservation> listObservationsForExport(Integer taskId, Integer orgId, Integer areaId,
-                                                          Integer subAreaId, Integer executorId, Integer speciesId,
-                                                          String startDate, String endDate, Integer userId) {
+                                                          Integer subAreaId, String execMethod, Integer executorId,
+                                                          Integer speciesId, String startDate, String endDate,
+                                                          Integer userId) {
+        // 1. 先确定数据范围：指定任务 / 管理员 / 单位负责人 / 普通用户
         List<BizObservation> base;
         if (taskId != null) {
             checkTaskAccess(taskId, userId, true);
@@ -976,8 +1263,13 @@ public class TaskServiceImpl implements TaskService {
         }
         LocalDate start = parseDate(startDate);
         LocalDate end = parseDate(endDate);
+        // 2. 再按作业区、分区、观察人、日期做二次过滤
         List<BizObservation> result = new ArrayList<BizObservation>();
         for (BizObservation o : base) {
+            if (execMethod != null && !execMethod.isEmpty()) {
+                FieldTask task = taskMapper.selectById(o.getTaskId());
+                if (task == null || !execMethod.equals(task.getExecMethod())) continue;
+            }
             if (areaId != null && !areaId.equals(o.getAreaId())) continue;
             if (subAreaId != null && !subAreaId.equals(o.getSubAreaId())) continue;
             if (executorId != null && !executorId.equals(o.getObserverId())) continue;
@@ -1053,6 +1345,19 @@ public class TaskServiceImpl implements TaskService {
         return roles != null && roles.contains(role);
     }
 
+    /** 校验分区存在、启用、边界有效，并且属于当前作业区。 */
+    private void validateSubArea(Integer areaId, Integer subAreaId) {
+        if (subAreaId == null) return;
+        FieldSubArea sub = subAreaMapper.selectById(subAreaId);
+        if (sub == null || !areaId.equals(sub.getAreaId())
+                || sub.getStatus() == null || sub.getStatus() != 1) {
+            throw new BusinessException("分区不存在、已停用或不属于该作业区");
+        }
+        if (sub.getBoundaryJson() == null || sub.getBoundaryJson().trim().isEmpty()) {
+            throw new BusinessException("所选分区尚未保存有效边界");
+        }
+    }
+
     private void validateCoordinate(BigDecimal lng, BigDecimal lat) {
         if (lng == null || lat == null
                 || lng.abs().compareTo(BigDecimal.valueOf(180)) > 0
@@ -1061,11 +1366,14 @@ public class TaskServiceImpl implements TaskService {
         }
     }
 
+    /** 把观察记录写成 CSV。 */
     @Override
     public void writeObservationCsv(OutputStream os, List<BizObservation> obsList) {
         try {
+            // 表头：观察记录导出字段
             os.write("观察ID,观察人,任务ID,物种ID,暂定名,日期,经度,纬度,坐标系,定位来源,定位精度,数量,生境,行为,说明\n"
                     .getBytes(StandardCharsets.UTF_8));
+            // 逐行拼接观察记录；safe() 负责处理逗号、引号和公式注入
             for (BizObservation o : obsList) {
                 StringBuilder sb = new StringBuilder();
                 sb.append(o.getObsId() != null ? o.getObsId() : "").append(',');

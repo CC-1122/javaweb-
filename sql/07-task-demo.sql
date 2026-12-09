@@ -26,7 +26,7 @@ INSERT INTO field_task
    survey_goal, priority, start_time, end_time, leader_id, executor_id, scope_type,
    scope_json, plan_version, material_req, status, cancel_reason, deleted_flag, created_at, updated_at)
 VALUES
-  (9001, 1, 1, NULL, 'T-DEMO-001', '7号演示-校园乔木验收', 'GROUND', NULL,
+  (9001, 1, 1, 1, 'T-DEMO-001', '7号演示-校园乔木验收', 'GROUND', NULL,
    '演示必到点、照片与例外验收', 2, '2026-12-01 08:00:00', '2026-12-02 18:00:00',
    5, 6, 'FULL_AREA', NULL, 1, '每个必到点至少 1 张照片', 'COMPLETED', NULL, 0,
    '2026-12-01 08:00:00', '2026-12-02 18:30:00'),
@@ -50,9 +50,10 @@ INSERT INTO field_task_plan_snapshot
    sub_area_boundary_json, center_lng, center_lat, scope_type, scope_json, exec_method,
    survey_goal, material_req, point_count, published_by, published_at)
 VALUES
-  (9001, 9001, 1, 1, NULL, 'POLYGON',
+  (9001, 9001, 1, 1, 1, 'POLYGON',
    '{"coordinates":[[116.342,40.010],[116.346,40.010],[116.346,40.015],[116.342,40.015],[116.342,40.010]]}',
-   NULL, 116.34400000, 40.01250000, 'FULL_AREA', NULL, 'GROUND',
+   '{"coordinates":[[116.342,40.010],[116.3463,40.010],[116.3463,40.0128],[116.342,40.0128],[116.342,40.010]]}',
+   116.34400000, 40.01250000, 'FULL_AREA', NULL, 'GROUND',
    '演示必到点、照片与例外验收', '每个必到点至少 1 张照片', 2, 1, '2026-12-01 07:50:00');
 
 INSERT INTO field_task_plan_point

@@ -37,6 +37,8 @@
     <update id="update">
         UPDATE field_drone_flight
         <set>
+            <if test="flightNo != null">flight_no = #{flightNo},</if>
+            <if test="operatorId != null">operator_id = #{operatorId},</if>
             <if test="startedAt != null">started_at = #{startedAt},</if>
             <if test="endedAt != null">ended_at = #{endedAt},</if>
             <if test="note != null">note = #{note},</if>
