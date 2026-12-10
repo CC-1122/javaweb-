@@ -83,6 +83,9 @@ public class SampleServiceImpl implements SampleService {
         if (speciesId == null) throw new BusinessException(400, "物种ID不能为空");
         List<SampleView> list = sampleMapper.selectViewList(
                 speciesId, null, null, null, null, null, null, null);
+        list.removeIf(v -> v.getFileId() != null
+                && (v.getStoredPath() == null || !v.getStoredPath().startsWith("classpath:"))
+                && sampleMapper.countRestrictedObservations(v.getFileId()) > 0);
         for (SampleView v : list) {
             v.setFileUrl(toWebUrl(v.getFileId(), v.getStoredPath()));
         }

@@ -31,6 +31,35 @@
         SELECT * FROM identify_result WHERE result_id = #{resultId}
     </select>
 
+    <select id="lockResult" resultMap="BaseMap">
+        SELECT r.* FROM identify_result r
+        JOIN identify_task t ON t.task_id = r.task_id
+        JOIN biz_file f ON f.file_id = t.file_id
+        WHERE r.result_id = #{id} FOR UPDATE
+    </select>
+
+    <select id="findObservation" resultType="int">
+        SELECT MIN(o.obs_id) FROM identify_result r
+        JOIN identify_task t ON t.task_id = r.task_id
+        JOIN biz_sample s ON s.file_id = t.file_id AND s.deleted_flag = 0
+        JOIN biz_observation o ON o.observer_id = t.submitter_id AND o.species_id = r.species_id
+        WHERE r.result_id = #{id} AND o.deleted_flag = 0
+        <choose>
+            <when test="obsId != null">AND o.obs_id = #{obsId}</when>
+            <otherwise>
+                AND o.created_at &gt;= r.created_at
+                AND NOT EXISTS (
+                    SELECT 1 FROM identify_result r2 JOIN identify_task t2 ON t2.task_id = r2.task_id
+                    WHERE t2.file_id = t.file_id AND t2.submitter_id = t.submitter_id
+                      AND r2.species_id = r.species_id AND r2.result_id != r.result_id
+                      AND r2.created_at &lt;= o.created_at)
+            </otherwise>
+        </choose>
+          AND (o.obs_id = s.source_obs_id OR EXISTS (
+              SELECT 1 FROM biz_sample_relation l WHERE l.sample_id = s.sample_id AND l.obs_id = o.obs_id))
+        HAVING COUNT(DISTINCT o.obs_id) = 1
+    </select>
+
     <insert id="insert" parameterType="com.senzhi.entity.IdentifyResult"
             useGeneratedKeys="true" keyProperty="resultId">
         INSERT INTO identify_result (task_id, species_id, individual_id, score, rank_num, annot_json, source)

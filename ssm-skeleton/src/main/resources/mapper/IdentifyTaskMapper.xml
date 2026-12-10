@@ -38,6 +38,12 @@
         VALUES (#{submitterId}, #{mediaType}, #{subType}, #{fileId}, #{invokeMode}, #{status})
     </insert>
 
+    <update id="claimForInference">
+        UPDATE identify_task SET status = 'PROCESSING', invoke_mode = 'LOCAL', started_at = CURRENT_TIMESTAMP,
+            finished_at = NULL, error_msg = NULL
+        WHERE task_id = #{taskId} AND status IN ('PENDING', 'FAILED')
+    </update>
+
     <update id="update">
         UPDATE identify_task
         <set>

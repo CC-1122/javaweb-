@@ -51,6 +51,13 @@
         SELECT * FROM biz_observation WHERE obs_id = #{obsId} AND deleted_flag = 0
     </select>
 
+    <insert id="insertFromIdentification" useGeneratedKeys="true" keyProperty="obsId">
+        INSERT INTO biz_observation
+        (observer_id, species_id, obs_date, habitat, lng, lat, loc_source, loc_precision, description, public_scope, audit_status)
+        VALUES (#{observerId}, #{speciesId}, #{obsDate}, #{habitat}, #{lng}, #{lat}, #{locSource},
+                #{locPrecision}, #{description}, #{publicScope}, #{auditStatus})
+    </insert>
+
     <insert id="insert" parameterType="com.senzhi.entity.BizObservation"
             useGeneratedKeys="true" keyProperty="obsId">
         INSERT INTO biz_observation

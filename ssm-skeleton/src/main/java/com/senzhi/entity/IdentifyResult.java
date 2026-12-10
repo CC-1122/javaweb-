@@ -17,6 +17,9 @@ public class IdentifyResult {
     private String reviewStatus;
     private String reviewBackground;
     private LocalDateTime reviewRequestedAt;
+    private Integer observationId;
+    public Integer getObservationId() { return observationId; }
+    public void setObservationId(Integer observationId) { this.observationId = observationId; }
     private String speciesName;
     private String latinName;
 

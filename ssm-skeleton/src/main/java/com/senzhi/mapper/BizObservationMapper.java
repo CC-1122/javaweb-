@@ -15,6 +15,7 @@ public interface BizObservationMapper {
 
     BizObservation selectById(@Param("obsId") Integer obsId);
 
+    int insertFromIdentification(BizObservation entity);
     int insert(BizObservation entity);
     int update(BizObservation entity);
     int logicDelete(@Param("obsId") Integer obsId);

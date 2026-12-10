@@ -474,12 +474,17 @@ public class ExpertServiceImpl implements ExpertService {
         // 2) 待复核的识别结果：尚未被任何专家复核过的
         List<IdentifyResult> allResults = identifyResultMapper.selectList(null, null);
         for (IdentifyResult ir : allResults) {
-            int vCount = verificationMapper.count("IDENTIFY", ir.getResultId());
-            if (vCount == 0 && "PENDING".equals(ir.getReviewStatus())) {
+            if ("PENDING".equals(ir.getReviewStatus()) && verificationMapper.count("IDENTIFY", ir.getResultId()) == 0) {
+                IdentifyTask task = identifyTaskMapper.selectById(ir.getTaskId());
+                if (task == null) continue;
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("type", "IDENTIFY");
                 m.put("id", ir.getResultId());
                 m.put("taskId", ir.getTaskId());
+                m.put("fileId", task.getFileId());
+                m.put("mediaType", task.getMediaType());
+                m.put("subType", task.getSubType());
+                m.put("candidate", ir);
                 m.put("speciesId", ir.getSpeciesId());
                 m.put("score", ir.getScore());
                 m.put("background", ir.getReviewBackground());
@@ -511,8 +516,12 @@ public class ExpertServiceImpl implements ExpertService {
         if (opinion != null && opinion.length() > 1000) {
             throw new BusinessException("复核意见不能超过 1000 个字符");
         }
-        if ("IDENTIFY".equals(targetType) && identifyResultMapper.selectById(targetId) == null) {
-            throw new BusinessException("识别结果不存在");
+        if ("IDENTIFY".equals(targetType)) {
+            IdentifyResult pending = identifyResultMapper.lockResult(targetId);
+            if (pending == null || !"PENDING".equals(pending.getReviewStatus())) {
+                throw new BusinessException("该识别结果未申请复核或已处理");
+            }
+            if (opinion == null || opinion.trim().isEmpty()) throw new BusinessException("请填写复核意见");
         }
         if ("OBSERVATION".equals(targetType) && observationMapper.selectById(targetId) == null) {
             throw new BusinessException("观察记录不存在");

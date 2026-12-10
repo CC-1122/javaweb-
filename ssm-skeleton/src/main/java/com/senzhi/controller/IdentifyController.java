@@ -37,7 +37,7 @@ public class IdentifyController extends BaseController {
         SysUser user = SessionUtil.requireUser(req);
         IdentifyTask task = identifyService.createTask(user.getUserId(), mediaType, subType, fileId);
         Map<String, Object> result = identifyService.runIdentification(task.getTaskId());
-        return Result.ok("识别完成（模拟模式）", result);
+        return Result.ok("识别完成", result);
     }
 
     /** 识别结果转观察记录 */
@@ -87,8 +87,8 @@ public class IdentifyController extends BaseController {
         IdentifyTask task = identifyService.getOwnedTask(user.getUserId(), taskId);
         Map<String, Object> m = new HashMap<>();
         m.put("task", task);
-        m.put("results", identifyService.getResultsByTask(taskId));
-        java.util.List<IdentifyResult> results = identifyService.getResultsByTask(taskId);
+        List<IdentifyResult> results = identifyService.getResultsByTask(taskId);
+        m.put("results", results);
         Map<Integer, Object> reviews = new HashMap<Integer, Object>();
         for (IdentifyResult result : results) {
             reviews.put(result.getResultId(), verificationMapper.selectList("IDENTIFY", result.getResultId(), null));
@@ -97,16 +97,15 @@ public class IdentifyController extends BaseController {
         return Result.ok(m);
     }
 
-    /** 失败任务重新执行模拟服务，不产生额外上传记录。 */
+    /** 继续未完成的任务，复用原附件和任务编号。 */
     @PostMapping("/task/{taskId}/retry")
     public Result<Map<String, Object>> retry(@PathVariable Integer taskId,
                                               HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
         IdentifyTask task = identifyService.getOwnedTask(user.getUserId(), taskId);
-        if (!"FAILED".equals(task.getStatus())) {
-            return Result.badRequest("只有失败任务可以重试");
+        if (!"FAILED".equals(task.getStatus()) && !"PENDING".equals(task.getStatus())) {
+            return Result.badRequest("只有待处理或失败的任务可以继续执行");
         }
-        task.setStatus("PENDING");
         return Result.ok(identifyService.runIdentification(taskId));
     }
 

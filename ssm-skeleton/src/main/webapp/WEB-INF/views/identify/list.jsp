@@ -36,6 +36,7 @@
         <div class="app-modal-body" id="detailBody"></div>
     </div>
 </div>
+<script src="${pageContext.request.contextPath}/static/js/identify-view.js?v=media2"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var ctx = window.APP_CONTEXT || '', page = 1, pageSize = 10, selected = {}, currentTasks = [];
@@ -72,7 +73,8 @@ document.addEventListener('DOMContentLoaded', function () {
             var actions = document.createElement('td');
             var detail = actionButton('详情', 'secondary', function () { showDetail(task.taskId); }); actions.appendChild(detail);
             if (task.status === 'FAILED') actions.appendChild(actionButton('重试', 'secondary', function () { retry(task.taskId, false); }));
-            else actions.appendChild(actionButton('再次识别', 'secondary', function () { retry(task.taskId, true); }));
+            else if (task.status === 'PENDING') actions.appendChild(actionButton('继续识别', 'secondary', function () { retry(task.taskId, false); }));
+            else if (task.status === 'SUCCESS') actions.appendChild(actionButton('再次识别', 'secondary', function () { retry(task.taskId, true); }));
             actions.appendChild(actionButton('删除', 'danger', function () { removeTasks([task.taskId]); }));
             tr.appendChild(actions); body.appendChild(tr);
         });
@@ -111,17 +113,36 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('detailTitle').textContent = '任务 #' + data.task.taskId + ' · ' + (typeNames[data.task.subType] || data.task.subType);
         var body = document.getElementById('detailBody'); body.innerHTML = '';
         var meta = document.createElement('p'); meta.className = 'text-muted'; meta.textContent = (statusNames[data.task.status] || data.task.status) + ' · ' + Senzhi.dateText(data.task.createdAt) + ' · 调用模式 ' + data.task.invokeMode; body.appendChild(meta);
+        IdentifyView.appendMedia(body, data.task);
         if (data.task.errorMsg) { var error = document.createElement('div'); error.className = 'notice-box error'; error.textContent = data.task.errorMsg; body.appendChild(error); }
         (data.results || []).forEach(function (r) {
             var item = document.createElement('article'); item.className = 'candidate';
-            var h3 = document.createElement('h3'); h3.textContent = '#' + r.rankNum + ' ' + (r.speciesName || '待鉴定') + ' · ' + (Number(r.score || 0) * 100).toFixed(1) + '%';
+            var h3 = document.createElement('h3'); h3.textContent = data.task.subType === 'DRONE_COUNT' ? '目标计数 · ' + r.source : '#' + r.rankNum + ' ' + (r.speciesName || '待鉴定') + (r.score == null ? '' : ' · ' + (Number(r.score) * 100).toFixed(1) + '%') + ' · ' + r.source;
             var latin = document.createElement('p'); latin.className = 'text-muted'; latin.textContent = r.latinName || ''; item.appendChild(h3); item.appendChild(latin);
             if (r.speciesId) { var a = document.createElement('a'); a.href = ctx + '/page/species/detail?speciesId=' + r.speciesId; a.textContent = '查看关联物种档案'; item.appendChild(a); }
+            IdentifyView.appendResult(item, data.task, r);
             var reviews = (data.reviews || {})[r.resultId] || [];
-            var review = document.createElement('div'); review.className = 'notice-box ' + (reviews.length ? 'info' : ''); review.style.marginTop = '10px';
-            review.textContent = reviews.length ? '专家结论：' + reviews[reviews.length - 1].conclusion + '；意见：' + (reviews[reviews.length - 1].opinion || '无') + '；时间：' + Senzhi.dateText(reviews[reviews.length - 1].createdAt)
-                : r.reviewStatus === 'PENDING' ? '复核申请已提交，等待专家处理' : '尚未申请专家复核';
-            item.appendChild(review); body.appendChild(item);
+            if (r.observationId || r.reviewBackground) {
+                var context = document.createElement('p');
+                context.textContent = (r.observationId ? '已保存观察 #' + r.observationId + ' ' : '') +
+                    (r.reviewBackground ? '申请背景：' + r.reviewBackground : '');
+                item.appendChild(context);
+            }
+            if (!reviews.length) {
+                var status = document.createElement('p');
+                status.textContent = r.reviewStatus === 'PENDING' ? '复核已申请，等待专家处理' : '尚未申请专家复核';
+                item.appendChild(status);
+            }
+            var labels = {CONFIRM:'确认', NEED_MORE:'需要补充材料', UNCERTAIN:'暂不能确定'};
+            reviews.forEach(function (entry) {
+                var review = document.createElement('div');
+                review.className = 'notice-box info';
+                review.textContent = (entry.verifierName || '专家 #' + entry.verifierId) + ' · ' +
+                    Senzhi.dateText(entry.createdAt) + ' · ' + (labels[entry.conclusion] || entry.conclusion) +
+                    '　意见：' + (entry.opinion || '无');
+                item.appendChild(review);
+            });
+            body.appendChild(item);
         });
     }
     document.getElementById('filterButton').addEventListener('click', function () { page = 1; load(); });

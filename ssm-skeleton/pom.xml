@@ -213,6 +213,13 @@
         <version>3.4.0</version>
         <configuration>
           <failOnMissingWebXml>false</failOnMissingWebXml>
+          <webResources>
+            <resource>
+              <directory>models</directory>
+              <targetPath>WEB-INF/models</targetPath>
+              <includes><include>identify.py</include><include>requirements.txt</include></includes>
+            </resource>
+          </webResources>
         </configuration>
       </plugin>
     </plugins>

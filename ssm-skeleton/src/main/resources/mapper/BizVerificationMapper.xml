@@ -7,6 +7,7 @@
         <id     column="verify_id"   property="verifyId"/>
         <result column="target_type" property="targetType"/>
         <result column="target_id"   property="targetId"/>
+        <result column="verifier_name" property="verifierName"/>
         <result column="verifier_id" property="verifierId"/>
         <result column="conclusion"  property="conclusion"/>
         <result column="opinion"     property="opinion"/>
@@ -14,7 +15,8 @@
     </resultMap>
 
     <select id="selectList" resultMap="BaseMap">
-        SELECT * FROM biz_verification
+        SELECT v.*, u.real_name AS verifier_name FROM biz_verification v
+        LEFT JOIN sys_user u ON u.user_id = v.verifier_id
         <where>
             <if test="targetType != null and targetType != ''">AND target_type = #{targetType}</if>
             <if test="targetId != null">AND target_id = #{targetId}</if>
