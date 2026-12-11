@@ -1,9 +1,0 @@
-open-clip-torch>=4.2,<5
-transformers>=5.6,<6
-torch>=2.6
-ultralytics>=8.3,<9
-opencv-python>=4.8
-soundfile>=0.13
-scipy
-Pillow
-numpy

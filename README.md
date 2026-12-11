@@ -12,22 +12,7 @@ Java Web 课程设计项目。桌面 Web、移动 H5 和 Android 容器共用同
 - 后台管理：账号角色、超级管理员保护、样本与文件、内容审核、操作日志、带筛选的统计图表和交互地图。
 - 移动端：响应式底部导航、分类抽屉、触屏表单，以及 `mobile-android/` 原生 WebView 容器。
 
-识别结果保存实际模型名称，历史演示记录保留 `MOCK` 标记。知道问答只有命中数据库物种档案时才生成 `SPECIES` 引用，操作说明和范围提示明确标注为模板回答。
-
-## 启动识别模型
-
-在 Tomcat 所在机器为模型服务准备 Python 虚拟环境。在仓库根目录运行：
-
-```shell
-python -m pip install -r ssm-skeleton/models/requirements.txt
-python ssm-skeleton/models/identify.py
-```
-
-服务监听本机 18765 端口，启动后保持运行。仅用 WAR 部署时，解压 WAR，在解压目录用同样的命令安装并运行 `WEB-INF/models` 内的文件。首次推理需要下载 BioCLIP、CLAP 和 YOLO11n 权重。离线部署可通过 `SENZHI_BIOCLIP_DIR`、`SENZHI_CLAP_DIR` 和 `SENZHI_YOLO_WEIGHTS` 指向本机权重。修改端口时给 Tomcat 和 Python 同时设置 `SENZHI_MODEL_PORT`。
-
-图片索引位于 `static/media/reference-images.json`，读取同目录下 `reference-library/` 中按动物、植物、场景整理的图片副本。按学名与当前数据库的已审核物种关联。新增参考照时在 `species` 的 `ANIMAL` 或 `PLANT` 分组中登记到相应学名下，并重启推理服务。航拍样地照用作背景参考。每张动物参考照片有一个演示样本编号，不能据此判定不同照片中的动物一定是不同个体。原图按内容摘要匹配，其他照片通过局部特征比对。个体样例 `DEMO-PICA-01` 只指项目中登记的喜鹊示例照。可在索引的 `individuals` 中添加经确认的个体和照片，或用 `SENZHI_INDIVIDUAL_GALLERY` 指定额外目录，按“图鉴物种编号/个体编号/照片”组织。
-
-声音辨识使用 CLAP 对图鉴内动物的声音描述评分。目标计数使用 YOLO11n，默认统计鸟，可通过 `SENZHI_COUNT_LABELS` 指定权重支持的英文类别，以逗号分隔。计数结果在 `identify_result.annot_json` 中保存 `count` 和 `boxes`，每个框的 `x, y, width, height` 分别是左上角位置和宽高，按原图宽高归一化到 0–1。个体比对用 YOLO 定位单只动物，再用 SIFT 和 RANSAC 核对局部特征，只返回疑似个体。
+所有智能识别结果均明确标注为 `MOCK`。知道问答只有命中数据库物种档案时才生成 `SPECIES` 引用，操作说明和范围提示明确标注为模板回答。
 
 ## 技术栈
 

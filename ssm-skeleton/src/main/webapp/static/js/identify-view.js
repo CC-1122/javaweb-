@@ -43,7 +43,8 @@ window.IdentifyView = {
         } else if (task.subType === 'DRONE_COUNT') {
             var count = annotation.count != null ? annotation.count : result.individualId;
             var total = document.createElement('h3');
-            total.textContent = count == null ? '目标数量未知' : '检测到 ' + count + ' 个目标';
+            var label = result.source === 'MOCK' ? '模拟计数：' : '检测到 ';
+            total.textContent = count == null ? '目标数量未知' : label + count + ' 个目标';
             note.appendChild(total);
 
             var boxes = Array.isArray(annotation.boxes) ? annotation.boxes : [];
@@ -89,8 +90,6 @@ window.IdentifyView = {
                 details.appendChild(list);
                 note.appendChild(details);
             }
-        } else if (task.mediaType === 'AUDIO' && result.source === 'MOCK') {
-            note.textContent = '辨识说明：根据声音演示样例返回候选动物和模拟分值。';
         }
         if (annotation.message && !(annotation.audio && result.speciesId)) {
             var explanation = document.createElement('p');

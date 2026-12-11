@@ -79,7 +79,7 @@
     </form>
 </div>
 
-<script src="${pageContext.request.contextPath}/static/js/identify-view.js?v=media2"></script>
+<script src="${pageContext.request.contextPath}/static/js/identify-view.js?v=mock3"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var ctx = window.APP_CONTEXT || '';
@@ -97,14 +97,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function setType(type, keepPhoto) {
         if (uploading) return;
         subType = type;
-        var hints = {
-            PLANT: 'BioCLIP 结合植物参考照片和已审核图鉴学名进行识别。建议上传叶、花或果实清晰的照片。',
-            ANIMAL: 'BioCLIP 结合动物参考照片和已审核图鉴学名进行识别，包括鸟类和哺乳动物。',
-            BIRD_VOICE: 'CLAP 将录音与库内动物的声音描述比对。请优先选用目标叫声明显的片段。',
-            DRONE_COUNT: 'YOLO 默认统计照片中的鸟，返回检测数量和每个目标的位置。远距离小目标可能漏检。',
-            INDIVIDUAL: '请上传单只动物的清晰照片。系统先检查是否为参考原图，再比对局部斑纹。样本编号标识参考照片。'
-        };
-        document.getElementById('modelHint').textContent = hints[type];
+        document.getElementById('modelHint').textContent = '模拟识别（MOCK）会保存上传文件，候选、分值和标注仅用于演示。';
         document.querySelectorAll('.task-type').forEach(function (b) { b.classList.toggle('active', b.dataset.type === type); });
         fileInput.accept = isAudio() ? 'audio/wav,audio/mpeg,audio/ogg,.wav,.mp3,.ogg' : 'image/jpeg,image/png,image/gif,image/bmp';
         document.getElementById('uploadHint').textContent = isAudio() ? 'WAV、MP3、OGG，可试听，单个文件不超过 50MB' : 'JPG、PNG、GIF、BMP，单个文件不超过 50MB';
@@ -176,7 +169,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var submittedType = subType, submittedMedia = isAudio() ? 'AUDIO' : 'IMAGE';
         var button = document.getElementById('submitButton'), error = document.getElementById('uploadError');
         button.disabled = true; button.querySelector('span').textContent = '正在上传文件...'; error.textContent = '';
-        document.getElementById('resultBox').innerHTML = '<div class="loading-state"><i data-lucide="loader-circle"></i> 正在保存媒体并调用识别模型...</div>'; iconRefresh();
+        document.getElementById('resultBox').innerHTML = '<div class="loading-state"><i data-lucide="loader-circle"></i> 正在保存媒体并生成模拟结果...</div>'; iconRefresh();
         var data = new FormData(); data.append('file', selectedFile); data.append('bizType', 'IDENTIFY');
         var upload = typeof existingFileId === 'number' ? Promise.resolve({code: 0, data: existingFileId})
             : fetch(ctx + '/api/file/upload', { method: 'POST', body: data, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
@@ -198,7 +191,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var note = document.createElement('div'); note.className = 'notice-box'; note.textContent = data.note || '识别结果';
         var taskInfo = document.createElement('p'); taskInfo.className = 'text-muted'; taskInfo.textContent = '任务 #' + data.task.taskId + ' · ' + Senzhi.dateText(data.task.finishedAt || data.task.createdAt);
         var isCount = data.task.subType === 'DRONE_COUNT';
-        if (!isCount && data.task.subType !== 'INDIVIDUAL' && !isAudio()) box.appendChild(note);
+        box.appendChild(note);
         box.appendChild(taskInfo);
         (data.results || []).forEach(function (result) {
             var annotation;
@@ -230,9 +223,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 var track = document.createElement('div'); track.className = 'score-track';
                 var fill = document.createElement('span'); fill.style.width = Math.min(100, Number(result.score || 0) * 100) + '%'; track.appendChild(fill); if (result.score != null) item.appendChild(track);
             }
-            IdentifyView.appendResult(item, data.task, result);
+            if (isCount && result.source === 'MOCK') {
+                var count = document.createElement('div');
+                count.className = 'drone-count';
+                var number = document.createElement('strong');
+                number.textContent = annotation && annotation.count != null ? annotation.count : result.individualId || '0';
+                count.append(number, '模拟目标计数');
+                item.appendChild(count);
+            } else {
+                IdentifyView.appendResult(item, data.task, result);
+            }
             var status = document.createElement('span'); status.className = 'status-pill ' + (result.reviewStatus === 'PENDING' ? 'pending' : '');
-            status.textContent = result.reviewStatus === 'COMPLETED' ? '专家已复核' : result.reviewStatus === 'PENDING' ? '等待专家复核' : '机器建议 · ' + result.source;
+            status.textContent = result.reviewStatus === 'COMPLETED' ? '专家已复核' : result.reviewStatus === 'PENDING' ? '等待专家复核' : result.source === 'MOCK' ? '模拟结果 · MOCK' : '机器建议 · ' + result.source;
             item.appendChild(status);
             var actions = document.createElement('div'); actions.className = 'candidate-actions';
             if (result.speciesId) {
@@ -248,10 +250,35 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
     function openModal(id) { document.getElementById(id).classList.add('show'); }
-    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
-    function openReview(id) { document.getElementById('reviewResultId').value = id; document.getElementById('reviewError').textContent = ''; openModal('reviewModal'); }
+    var gpsRequest = 0;
+    function closeModal(id) {
+        if (id === 'observationModal') gpsRequest++;
+        document.getElementById(id).classList.remove('show');
+    }
+    function openReview(id) {
+        var field = document.getElementById('reviewResultId');
+        if (field.value !== String(id)) document.getElementById('reviewForm').reset();
+        field.value = id;
+        document.getElementById('reviewError').textContent = '';
+        openModal('reviewModal');
+    }
+    function manualLocation() {
+        gpsRequest++;
+        document.getElementById('locSource').value = 'MANUAL';
+        document.getElementById('locPrecision').value = '';
+        document.getElementById('gpsStatus').textContent = '也可手工填写位置，保存来源为手工输入。';
+    }
+    document.getElementById('obsLng').addEventListener('input', manualLocation);
+    document.getElementById('obsLat').addEventListener('input', manualLocation);
     function openObservation(id) {
-        document.getElementById('observationResultId').value = id;
+        var field = document.getElementById('observationResultId');
+        if (field.value === String(id)) {
+            openModal('observationModal');
+            return;
+        }
+        document.getElementById('observationForm').reset();
+        manualLocation();
+        field.value = id;
         var today = new Date();
         var month = ('0' + (today.getMonth() + 1)).slice(-2);
         var day = ('0' + today.getDate()).slice(-2);
@@ -284,13 +311,17 @@ document.addEventListener('DOMContentLoaded', function () {
         var status = document.getElementById('gpsStatus');
         if (!navigator.geolocation) { status.textContent = '当前环境不支持定位，请手工输入'; return; }
         status.textContent = '正在请求设备定位...';
+        var request = ++gpsRequest;
         navigator.geolocation.getCurrentPosition(function (position) {
+            if (request !== gpsRequest) return;
             document.getElementById('obsLng').value = position.coords.longitude.toFixed(6);
             document.getElementById('obsLat').value = position.coords.latitude.toFixed(6);
             document.getElementById('locPrecision').value = position.coords.accuracy || '';
             document.getElementById('locSource').value = 'GPS';
             status.textContent = 'GPS 定位成功，精度约 ' + Math.round(position.coords.accuracy || 0) + ' 米';
-        }, function (error) { status.textContent = '定位失败：' + error.message + '。可保留草稿并手工输入。'; }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+        }, function (error) {
+            if (request === gpsRequest) status.textContent = '定位失败：' + error.message + '。可保留草稿并手工输入。';
+        }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
     });
     document.getElementById('observationForm').addEventListener('submit', function (e) {
         e.preventDefault();
