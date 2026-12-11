@@ -175,10 +175,9 @@ public class FileContentController {
         if (file.getStoredPath() != null && file.getStoredPath().startsWith(CLASSPATH_PREFIX)) {
             return true;
         }
-        if (communityPostMapper.countPublishedByImage(file.getFileId()) > 0) return true;
         SysUser user = SessionUtil.getUser(request);
-        if (user == null) return false;
-        if (user.getUserId().equals(file.getUploaderId())) return true;
+        if (user != null && user.getUserId().equals(file.getUploaderId())) return true;
+        if (user == null) return publishedImage(file);
 
         List<String> roles = userRoleService.getRoleCodesByUserId(user.getUserId());
         if (roles != null && (roles.contains("ADMIN") || roles.contains("SUPER_ADMIN")
@@ -187,7 +186,19 @@ public class FileContentController {
         }
         // 已进入有效样本库的媒体允许登录用户在样本详情中预览。
         BizSample sample = sampleQueryMapper.selectByFileId(file.getFileId());
-        return sample != null && (sample.getDeletedFlag() == null || sample.getDeletedFlag() == 0);
+        return (sample != null && (sample.getDeletedFlag() == null || sample.getDeletedFlag() == 0)
+                && sampleQueryMapper.countRestrictedObservations(file.getFileId()) == 0)
+                || publishedImage(file);
+    }
+
+    private boolean publishedImage(BizFile file) {
+        try {
+            return communityPostMapper.countPublishedByImage(file.getFileId()) > 0;
+        } catch (org.springframework.jdbc.BadSqlGrammarException e) {
+            String state = e.getSQLException().getSQLState();
+            if ("42S22".equals(state) || "42122".equals(state)) return false;
+            throw e;
+        }
     }
 
     private byte[] readAll(InputStream in) throws IOException {

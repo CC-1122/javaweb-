@@ -28,6 +28,7 @@ public interface SampleQueryMapper {
     BizSample selectById(@Param("sampleId") Integer sampleId);
 
     BizSample selectByFileId(@Param("fileId") Integer fileId);
+    int countRestrictedObservations(@Param("fileId") Integer fileId);
 
     int insert(BizSample entity);
 

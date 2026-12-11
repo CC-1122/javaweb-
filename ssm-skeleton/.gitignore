@@ -84,3 +84,8 @@ node_modules/
 # ===========================
 tmp/
 temp/
+
+# Deployable identification service
+!models/identify.py
+!models/requirements.txt
+models/__pycache__/

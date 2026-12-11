@@ -4,6 +4,9 @@ import java.time.LocalDateTime;
 
 /** 专家复核实体 —— 对应 biz_verification 表 */
 public class BizVerification {
+    private String verifierName;
+    public String getVerifierName() { return verifierName; }
+    public void setVerifierName(String verifierName) { this.verifierName = verifierName; }
     private Integer verifyId;
     private String  targetType;
     private Integer targetId;

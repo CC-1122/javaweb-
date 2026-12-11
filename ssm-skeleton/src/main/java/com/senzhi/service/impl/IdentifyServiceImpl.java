@@ -1,5 +1,9 @@
 package com.senzhi.service.impl;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.github.pagehelper.PageHelper;
 import com.senzhi.common.result.BusinessException;
 import com.senzhi.entity.*;
@@ -11,20 +15,28 @@ import com.senzhi.service.SysUserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
+import org.springframework.transaction.TransactionStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** 识图/知音 Service：真实任务与文件记录 + 明确标注的模拟识别。 */
+/** 识图/知音 Service：真实媒体推理与图鉴候选关联。 */
 @Service
 public class IdentifyServiceImpl implements IdentifyService {
+    private static final Logger LOG = LoggerFactory.getLogger(IdentifyServiceImpl.class);
+    private static final ObjectMapper JSON = new ObjectMapper();
 
+    @Autowired private LocalIdentifyModel model;
     @Autowired private IdentifyTaskMapper taskMapper;
     @Autowired private IdentifyResultMapper resultMapper;
     @Autowired private BizObservationMapper obsMapper;
@@ -62,7 +74,7 @@ public class IdentifyServiceImpl implements IdentifyService {
         task.setMediaType(expectedMedia);
         task.setSubType(subType);
         task.setFileId(fileId);
-        task.setInvokeMode("MOCK");
+        task.setInvokeMode("LOCAL");
         task.setStatus("PENDING");
         task.setCreatedAt(LocalDateTime.now());
         taskMapper.insert(task);
@@ -79,80 +91,66 @@ public class IdentifyServiceImpl implements IdentifyService {
             throw new BusinessException("当前任务状态不允许重复执行");
         }
 
-        boolean succeeded = false;
+        if (taskMapper.claimForInference(taskId) != 1) {
+            throw new BusinessException("任务已被执行，请刷新识别历史");
+        }
+        task.setStartedAt(null); // 开始时间已由数据库在领取任务时写入
+        // 保留领取状态和行锁，失败时仅回滚本次推理产生的写入。
+        TransactionStatus transaction = TransactionAspectSupport.currentTransactionStatus();
+        Object checkpoint = transaction.createSavepoint();
         try {
-            task.setStatus("PROCESSING");
-            task.setStartedAt(LocalDateTime.now());
-            taskMapper.update(task);
-
-            BizSpecies primary = chooseSpecies(task.getSubType(), true);
-            if (primary == null) throw new BusinessException("物种库暂无可用于模拟识别的资料");
-
-            IdentifyResult result = new IdentifyResult();
-            result.setTaskId(taskId);
-            result.setSpeciesId(primary.getSpeciesId());
-            result.setScore(BigDecimal.valueOf(0.92));
-            result.setRankNum(1);
-            result.setSource("MOCK");
-            result.setReviewStatus("NOT_REQUESTED");
-            if ("DRONE_COUNT".equals(task.getSubType())) {
-                result.setIndividualId("12");
-                result.setScore(BigDecimal.valueOf(0.85));
-                result.setAnnotJson("{\"count\":12,\"boxes\":[{\"x\":0.18,\"y\":0.22,\"width\":0.08,\"height\":0.11},{\"x\":0.57,\"y\":0.43,\"width\":0.09,\"height\":0.12}],\"note\":\"仅展示两个示例框，总数为模拟计数\"}");
-            }
-            resultMapper.insert(result);
-
+            Map<Integer, String> names = new LinkedHashMap<>();
             if (!"DRONE_COUNT".equals(task.getSubType())) {
-                BizSpecies secondary = chooseSpecies(task.getSubType(), false);
-                IdentifyResult alternative = new IdentifyResult();
-                alternative.setTaskId(taskId);
-                alternative.setSpeciesId(secondary == null ? primary.getSpeciesId() : secondary.getSpeciesId());
-                alternative.setScore(BigDecimal.valueOf(0.45));
-                alternative.setRankNum(2);
-                alternative.setSource("MOCK");
-                alternative.setReviewStatus("NOT_REQUESTED");
-                resultMapper.insert(alternative);
+                String category = "PLANT".equals(task.getSubType()) ? "PLANT" : "ANIMAL";
+                for (BizSpecies species : speciesMapper.selectList(null, category, null, 1)) {
+                    if (species.getLatinName() != null && !species.getLatinName().trim().isEmpty()) {
+                        names.put(species.getSpeciesId(), species.getLatinName().trim());
+                    }
+                }
             }
-
+            List<IdentifyResult> rows = model.infer(task.getSubType(), fileMapper.selectById(task.getFileId()), names);
+            resultMapper.deleteByTaskId(taskId);
+            for (IdentifyResult result : rows) {
+                result.setTaskId(taskId);
+                if (result.getSpeciesId() != null) {
+                    ObjectNode annotation = annotationOf(result);
+                    annotation.putNull("observationId");
+                    result.setAnnotJson(annotation.toString());
+                }
+                resultMapper.insert(result);
+            }
             task.setStatus("SUCCESS");
             task.setFinishedAt(LocalDateTime.now());
             task.setErrorMsg(null);
             taskMapper.update(task);
-            succeeded = true;
-        } catch (Exception e) {
-            if (!succeeded) {
-                try { resultMapper.deleteByTaskId(taskId); } catch (Exception ignore) { /* 清理失败不影响状态回写 */ }
+            return buildReturn(taskId);
+        } catch (RuntimeException e) {
+            transaction.rollbackToSavepoint(checkpoint);
+            BusinessException failure;
+            if (e instanceof BusinessException) {
+                failure = (BusinessException) e;
+            } else {
+                LOG.error("识别任务执行失败，任务编号 " + taskId, e);
+                failure = new BusinessException(500, "识别执行失败，请在识别历史中重试");
             }
             task.setStatus("FAILED");
             task.setFinishedAt(LocalDateTime.now());
-            task.setErrorMsg(e.getMessage());
+            String message = failure.getMessage();
+            task.setErrorMsg(message == null ? "识别失败" : message.substring(0, Math.min(500, message.length())));
             taskMapper.update(task);
-            throw new BusinessException("识别失败，请检查文件后重试");
+            throw failure;
+        } finally {
+            transaction.releaseSavepoint(checkpoint);
         }
-        return buildReturn(taskId);
     }
 
     private Map<String, Object> buildReturn(Integer taskId) {
         Map<String, Object> data = new HashMap<String, Object>();
-        data.put("task", taskMapper.selectById(taskId));
+        IdentifyTask task = taskMapper.selectById(taskId);
+        data.put("task", task);
         data.put("results", getResultsByTask(taskId));
-        data.put("note", "模拟识别结果（MOCK），仅用于验证业务流程，不代表真实模型结论");
+        data.put("note", "MOCK".equals(task.getInvokeMode()) ? "历史模拟结果" : "本地模型结果，候选分值仅供比对");
         return data;
-    }
-
-    private BizSpecies chooseSpecies(String subType, boolean primary) {
-        String category = "PLANT".equals(subType) ? "PLANT" : "ANIMAL";
-        String preferred;
-        if ("PLANT".equals(subType)) preferred = primary ? "银杏" : "构树";
-        else if ("BIRD_VOICE".equals(subType)) preferred = primary ? "树麻雀" : "喜鹊";
-        else preferred = primary ? "喜鹊" : "树麻雀";
-        List<BizSpecies> exact = speciesMapper.selectList(null, category, preferred, 1);
-        for (BizSpecies species : exact) {
-            if (preferred.equals(species.getCnName())) return species;
-        }
-        List<BizSpecies> fallback = speciesMapper.selectList(null, category, null, 1);
-        if (fallback.isEmpty()) return null;
-        return fallback.size() > 1 && !primary ? fallback.get(1) : fallback.get(0);
     }
 
     @Override
@@ -167,7 +165,7 @@ public class IdentifyServiceImpl implements IdentifyService {
 
     @Override
     public IdentifyResult getOwnedResult(Integer userId, Integer resultId) {
-        IdentifyResult result = resultMapper.selectById(resultId);
+        IdentifyResult result = resultMapper.lockResult(resultId);
         if (result == null) throw new BusinessException(404, "识别结果不存在");
         getOwnedTask(userId, result.getTaskId());
         return result;
@@ -203,8 +201,11 @@ public class IdentifyServiceImpl implements IdentifyService {
     public void deleteOwnedTask(Integer userId, Integer taskId) {
         getOwnedTask(userId, taskId);
         List<IdentifyResult> results = resultMapper.selectList(taskId, null);
-        for (IdentifyResult result : results) {
-            if (verificationMapper.count("IDENTIFY", result.getResultId()) > 0) {
+        for (IdentifyResult candidate : results) {
+            IdentifyResult result = resultMapper.lockResult(candidate.getResultId());
+            if (result == null) continue;
+            if ("COMPLETED".equals(result.getReviewStatus())
+                    || verificationMapper.count("IDENTIFY", result.getResultId()) > 0) {
                 throw new BusinessException("已有专家复核记录的任务不能删除");
             }
             if ("PENDING".equals(result.getReviewStatus())) {
@@ -222,6 +223,9 @@ public class IdentifyServiceImpl implements IdentifyService {
                                         String habitat, String description, String locSource,
                                         BigDecimal locPrecision) {
         IdentifyResult result = getOwnedResult(userId, resultId);
+        if (result.getSpeciesId() == null) throw new BusinessException("请先取得物种候选，再转为观察记录");
+        Integer existing = observationFor(result);
+        if (existing != null) return existing;
         if (lng == null || lat == null || lng.abs().compareTo(BigDecimal.valueOf(180)) > 0
                 || lat.abs().compareTo(BigDecimal.valueOf(90)) > 0) {
             throw new BusinessException("经纬度超出有效范围");
@@ -254,13 +258,41 @@ public class IdentifyServiceImpl implements IdentifyService {
         observation.setAuditStatus(0);
         observation.setDeletedFlag(0);
         observation.setCreatedAt(LocalDateTime.now());
-        obsMapper.insert(observation);
+        observation.setPublicScope("PRIVATE");
+        obsMapper.insertFromIdentification(observation);
         IdentifyTask sourceTask = getOwnedTask(userId, result.getTaskId());
         // 只有转为观察时才建立样本；单纯上传识别不会增加样本计数。
         sampleService.save(sourceTask.getFileId(), result.getSpeciesId(), sourceTask.getMediaType(),
                 null, observation.getObsId(), obsDate + " 00:00:00", null,
                 userService.getById(userId));
+        if (!observation.getObsId().equals(resultMapper.findObservation(resultId, observation.getObsId()))) {
+            throw new BusinessException("观察与附件关联失败，请重试");
+        }
+        ObjectNode annotation = annotationOf(result);
+        annotation.put("observationId", observation.getObsId());
+        result.setAnnotJson(annotation.toString());
+        if (resultMapper.update(result) != 1) throw new BusinessException("识别结果关联失败，请重试");
         return observation.getObsId();
+    }
+
+    private ObjectNode annotationOf(IdentifyResult result) {
+        String raw = result.getAnnotJson();
+        if (raw == null || raw.trim().isEmpty()) return JSON.createObjectNode();
+        try {
+            JsonNode value = JSON.readTree(raw);
+            if (value.isObject()) return (ObjectNode) value;
+            return JSON.createObjectNode().set("legacyAnnotation", value);
+        } catch (JsonProcessingException e) {
+            return JSON.createObjectNode().put("legacyAnnotation", raw);
+        }
+    }
+
+    private Integer observationFor(IdentifyResult result) {
+        JsonNode id = annotationOf(result).get("observationId");
+        // 新结果显式记录未转换或观察编号。只有旧结果才尝试唯一关联。
+        if (id == null) return resultMapper.findObservation(result.getResultId(), null);
+        if (!id.isIntegralNumber() || !id.canConvertToInt() || id.intValue() <= 0) return null;
+        return resultMapper.findObservation(result.getResultId(), id.intValue());
     }
 
     @Override
@@ -280,6 +312,7 @@ public class IdentifyServiceImpl implements IdentifyService {
         List<IdentifyResult> results = resultMapper.selectList(taskId, null);
         for (IdentifyResult result : results) {
             if (result.getSpeciesId() == null) continue;
+            result.setObservationId(observationFor(result));
             BizSpecies species = speciesMapper.selectById(result.getSpeciesId());
             if (species != null) {
                 result.setSpeciesName(species.getCnName());

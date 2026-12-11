@@ -12,6 +12,8 @@ public interface IdentifyResultMapper {
 
     IdentifyResult selectById(@Param("resultId") Integer resultId);
 
+    IdentifyResult lockResult(@Param("id") Integer id);
+    Integer findObservation(@Param("id") Integer id, @Param("obsId") Integer obsId);
     int insert(IdentifyResult entity);
     int update(IdentifyResult entity);
     int deleteById(@Param("resultId") Integer resultId);

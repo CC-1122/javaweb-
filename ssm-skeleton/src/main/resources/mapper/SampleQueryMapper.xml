@@ -78,6 +78,18 @@
         SELECT * FROM biz_sample WHERE file_id = #{fileId}
     </select>
 
+    <select id="countRestrictedObservations" resultType="int">
+        SELECT COUNT(*)
+        FROM biz_sample s
+        JOIN biz_observation o ON o.obs_id = s.source_obs_id OR EXISTS (
+            SELECT 1 FROM biz_sample_relation r
+            WHERE r.sample_id = s.sample_id AND r.obs_id = o.obs_id
+        )
+        WHERE s.file_id = #{fileId}
+          AND (o.public_scope IS NULL OR o.public_scope != 'PUBLIC'
+               OR o.audit_status IS NULL OR o.audit_status != 1 OR o.deleted_flag != 0)
+    </select>
+
     <insert id="insert" parameterType="com.senzhi.entity.BizSample"
             useGeneratedKeys="true" keyProperty="sampleId">
         INSERT INTO biz_sample

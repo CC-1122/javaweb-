@@ -14,6 +14,7 @@ public interface IdentifyTaskMapper {
 
     IdentifyTask selectById(@Param("taskId") Integer taskId);
 
+    int claimForInference(@Param("taskId") Integer taskId);
     int insert(IdentifyTask entity);
     int update(IdentifyTask entity);
     int deleteById(@Param("taskId") Integer taskId);
