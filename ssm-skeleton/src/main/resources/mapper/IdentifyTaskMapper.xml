@@ -38,8 +38,12 @@
         VALUES (#{submitterId}, #{mediaType}, #{subType}, #{fileId}, #{invokeMode}, #{status})
     </insert>
 
+    <select id="lockById" resultMap="BaseMap">
+        SELECT * FROM identify_task WHERE task_id = #{taskId} FOR UPDATE
+    </select>
+
     <update id="claimForInference">
-        UPDATE identify_task SET status = 'PROCESSING', invoke_mode = 'LOCAL', started_at = CURRENT_TIMESTAMP,
+        UPDATE identify_task SET status = 'PROCESSING', invoke_mode = 'MOCK', started_at = CURRENT_TIMESTAMP,
             finished_at = NULL, error_msg = NULL
         WHERE task_id = #{taskId} AND status IN ('PENDING', 'FAILED')
     </update>

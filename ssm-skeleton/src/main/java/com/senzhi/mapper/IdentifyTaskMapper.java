@@ -13,6 +13,7 @@ public interface IdentifyTaskMapper {
                                   @Param("status") String status);
 
     IdentifyTask selectById(@Param("taskId") Integer taskId);
+    IdentifyTask lockById(@Param("taskId") Integer taskId);
 
     int claimForInference(@Param("taskId") Integer taskId);
     int insert(IdentifyTask entity);

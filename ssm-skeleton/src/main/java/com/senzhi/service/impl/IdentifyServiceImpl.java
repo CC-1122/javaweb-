@@ -25,18 +25,17 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** 识图/知音 Service：真实媒体推理与图鉴候选关联。 */
+/** 识图/知音 Service：模拟识别与图鉴候选关联。 */
 @Service
 public class IdentifyServiceImpl implements IdentifyService {
     private static final Logger LOG = LoggerFactory.getLogger(IdentifyServiceImpl.class);
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    @Autowired private LocalIdentifyModel model;
     @Autowired private IdentifyTaskMapper taskMapper;
     @Autowired private IdentifyResultMapper resultMapper;
     @Autowired private BizObservationMapper obsMapper;
@@ -74,7 +73,7 @@ public class IdentifyServiceImpl implements IdentifyService {
         task.setMediaType(expectedMedia);
         task.setSubType(subType);
         task.setFileId(fileId);
-        task.setInvokeMode("LOCAL");
+        task.setInvokeMode("MOCK");
         task.setStatus("PENDING");
         task.setCreatedAt(LocalDateTime.now());
         taskMapper.insert(task);
@@ -95,20 +94,11 @@ public class IdentifyServiceImpl implements IdentifyService {
             throw new BusinessException("任务已被执行，请刷新识别历史");
         }
         task.setStartedAt(null); // 开始时间已由数据库在领取任务时写入
-        // 保留领取状态和行锁，失败时仅回滚本次推理产生的写入。
+        // 保留领取状态和行锁，失败时仅回滚本次识别产生的写入。
         TransactionStatus transaction = TransactionAspectSupport.currentTransactionStatus();
         Object checkpoint = transaction.createSavepoint();
         try {
-            Map<Integer, String> names = new LinkedHashMap<>();
-            if (!"DRONE_COUNT".equals(task.getSubType())) {
-                String category = "PLANT".equals(task.getSubType()) ? "PLANT" : "ANIMAL";
-                for (BizSpecies species : speciesMapper.selectList(null, category, null, 1)) {
-                    if (species.getLatinName() != null && !species.getLatinName().trim().isEmpty()) {
-                        names.put(species.getSpeciesId(), species.getLatinName().trim());
-                    }
-                }
-            }
-            List<IdentifyResult> rows = model.infer(task.getSubType(), fileMapper.selectById(task.getFileId()), names);
+            List<IdentifyResult> rows = mockResults(task.getSubType());
             resultMapper.deleteByTaskId(taskId);
             for (IdentifyResult result : rows) {
                 result.setTaskId(taskId);
@@ -144,12 +134,54 @@ public class IdentifyServiceImpl implements IdentifyService {
         }
     }
 
+    private List<IdentifyResult> mockResults(String type) {
+        List<IdentifyResult> rows = new ArrayList<>();
+        if ("DRONE_COUNT".equals(type)) {
+            IdentifyResult count = mockResult(1);
+            count.setIndividualId("2");
+            count.setAnnotJson("{\"count\":2,\"boxes\":["
+                    + "{\"x\":0.18,\"y\":0.22,\"width\":0.08,\"height\":0.11},"
+                    + "{\"x\":0.57,\"y\":0.43,\"width\":0.09,\"height\":0.12}]}");
+            rows.add(count);
+            return rows;
+        }
+
+        boolean plant = "PLANT".equals(type);
+        List<BizSpecies> candidates = speciesMapper.selectList(null, plant ? "PLANT" : "ANIMAL", null, 1);
+        if (candidates.isEmpty()) throw new BusinessException("物种库暂无可用于模拟识别的资料");
+        List<String> preferred = plant ? Arrays.asList("银杏", "构树")
+                : "BIRD_VOICE".equals(type) ? Arrays.asList("树麻雀", "喜鹊") : Arrays.asList("喜鹊", "树麻雀");
+        List<BizSpecies> ordered = new ArrayList<>(candidates);
+        ordered.sort(java.util.Comparator.comparingInt(species -> {
+            int index = preferred.indexOf(species.getCnName());
+            return index < 0 ? preferred.size() : index;
+        }));
+        boolean individual = "INDIVIDUAL".equals(type);
+        int limit = Math.min(ordered.size(), individual ? 1 : 2);
+        for (int i = 0; i < limit; i++) {
+            IdentifyResult row = mockResult(i + 1);
+            row.setSpeciesId(ordered.get(i).getSpeciesId());
+            row.setScore(BigDecimal.valueOf(i == 0 ? 0.92 : 0.45));
+            if (individual) row.setIndividualId("MOCK-001");
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    private IdentifyResult mockResult(int rank) {
+        IdentifyResult row = new IdentifyResult();
+        row.setRankNum(rank);
+        row.setSource("MOCK");
+        row.setReviewStatus("NOT_REQUESTED");
+        return row;
+    }
+
     private Map<String, Object> buildReturn(Integer taskId) {
         Map<String, Object> data = new HashMap<String, Object>();
         IdentifyTask task = taskMapper.selectById(taskId);
         data.put("task", task);
         data.put("results", getResultsByTask(taskId));
-        data.put("note", "MOCK".equals(task.getInvokeMode()) ? "历史模拟结果" : "本地模型结果，候选分值仅供比对");
+        data.put("note", "MOCK".equals(task.getInvokeMode()) ? "模拟识别结果（MOCK），仅供流程演示" : "本地模型结果，候选分值仅供比对");
         return data;
     }
 
@@ -199,7 +231,11 @@ public class IdentifyServiceImpl implements IdentifyService {
     @Override
     @Transactional
     public void deleteOwnedTask(Integer userId, Integer taskId) {
-        getOwnedTask(userId, taskId);
+        // 和领取任务的 UPDATE 锁住同一行，等识别事务结束后再读取结果。
+        IdentifyTask task = taskMapper.lockById(taskId);
+        if (task == null) throw new BusinessException(404, "识别任务不存在");
+        if (!userId.equals(task.getSubmitterId())) throw new BusinessException(403, "只能删除本人的识别任务");
+        if ("PROCESSING".equals(task.getStatus())) throw new BusinessException("任务正在识别，请稍后再删除");
         List<IdentifyResult> results = resultMapper.selectList(taskId, null);
         for (IdentifyResult candidate : results) {
             IdentifyResult result = resultMapper.lockResult(candidate.getResultId());

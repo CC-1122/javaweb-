@@ -36,7 +36,7 @@
         <div class="app-modal-body" id="detailBody"></div>
     </div>
 </div>
-<script src="${pageContext.request.contextPath}/static/js/identify-view.js?v=media2"></script>
+<script src="${pageContext.request.contextPath}/static/js/identify-view.js?v=mock3"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var ctx = window.APP_CONTEXT || '', page = 1, pageSize = 10, selected = {}, currentTasks = [];
@@ -101,7 +101,10 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     function retry(id, resubmit) {
         Senzhi.api('/api/identify/task/' + id + (resubmit ? '/resubmit' : '/retry'), { method:'POST' }).then(function (data) {
-            Senzhi.toast(resubmit ? '新识别任务已完成' : '重试完成'); load(); showResult(data);
+            Senzhi.toast(resubmit ? '新识别任务已完成' : '重试完成');
+            load();
+            document.getElementById('detailModal').classList.add('show');
+            showResult(data);
         }).catch(function (e) { Senzhi.toast(e.message, 'error'); });
     }
     function showDetail(id) {
