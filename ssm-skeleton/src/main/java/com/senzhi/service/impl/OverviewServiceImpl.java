@@ -10,12 +10,17 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 
 /** 概览统计 —— 用 JdbcTemplate 直接跑聚合 SQL 最快最稳 */
+// 职责：OverviewService 的实现。管理员首页的卡片指标、地图点位、任务状态分布、物种 TopN 全部由这里直连数据库聚合。
+// 调用方：OverviewController；依赖：JdbcTemplate（手写聚合 SQL，不经 Mapper）。
+// 关键规则：所有统计都带 deleted_flag = 0 口径；getGeoPoints 观察点按作业区分组并 LIMIT 200，避免一次返回过多点位拖慢地图。
+// 作者：森知团队
 @Service
 public class OverviewServiceImpl implements OverviewService {
 
     @Autowired private JdbcTemplate jdbc;
 
     @Override
+    // 关键步骤：逐项执行 COUNT 聚合 SQL，把结果按前端约定的 key 塞进 Map（物种总数、动植物数、样本数、观察数、作业区数、任务数、用户数、待审问题、待审帖子等）。
     public Map<String, Object> getSummary() {
         Map<String, Object> m = new HashMap<>();
         m.put("speciesTotal",     queryInt("SELECT COUNT(*) FROM biz_species WHERE deleted_flag = 0"));
@@ -34,6 +39,8 @@ public class OverviewServiceImpl implements OverviewService {
     }
 
     @Override
+    // 关键步骤：1. 按 type 分支拼 SQL：area=作业区中心点，其它=按作业区聚合观察点并取经纬度均值（LIMIT 200）；
+    // 2. orgId/areaId 非空时追加 where 条件与占位参数；3. 用 JdbcTemplate 执行并返回 Map 列表。
     public List<Map<String, Object>> getGeoPoints(String type, Integer orgId, Integer areaId) {
         List<Object> args = new ArrayList<Object>();
         StringBuilder sql = new StringBuilder();
@@ -55,6 +62,7 @@ public class OverviewServiceImpl implements OverviewService {
     }
 
     @Override
+    // 关键步骤：遍历任务状态机里的 8 个状态，各跑一次 COUNT，拼成"状态 -> 数量"的 Map（无数据的状态返回 0）。
     public Map<String, Integer> getTaskStatusCounts() {
         Map<String, Integer> m = new HashMap<>();
         String[] statuses = {"DRAFT","TO_ACCEPT","TO_START","IN_PROGRESS","TO_ACCEPTANCE","NEED_FIX","COMPLETED","CANCELLED"};
@@ -65,6 +73,7 @@ public class OverviewServiceImpl implements OverviewService {
     }
 
     @Override
+    // 关键步骤：物种表 LEFT JOIN 样本表（样本侧带删除标记），按物种分组统计样本数，倒序取前 limit 名。
     public List<Map<String, Object>> getSampleBySpecies(int limit) {
         String sql = "SELECT sp.species_id AS id, sp.cn_name AS name, " +
                      "COUNT(sa.sample_id) AS sampleCount " +
@@ -74,6 +83,7 @@ public class OverviewServiceImpl implements OverviewService {
         return jdbc.queryForList(sql);
     }
 
+    // 执行返回单值的 COUNT SQL，结果为空时统一返回 0，避免拆箱空指针。
     private int queryInt(String sql) {
         Integer v = jdbc.queryForObject(sql, Integer.class);
         return v == null ? 0 : v;

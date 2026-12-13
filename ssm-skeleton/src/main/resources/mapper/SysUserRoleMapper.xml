@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.SysUserRoleMapper">
+    <!--
+      SysUserRoleMapper —— 用户-角色关联表 sys_user_role 的 SQL 映射。
+      主要语句：关联列表、详情、授权插入、更新授权人、删除、计数、按用户查角色 ID、统计某角色在用人数、按用户清空。
+      调用方：com.senzhi.mapper.SysUserRoleMapper 接口。
+    -->
 
+    <!-- sys_user_role 表字段与 SysUserRole 实体的映射（主键、用户、角色、授权人、授权时间） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.SysUserRole">
         <id     column="id"          property="id"/>
         <result column="user_id"     property="userId"/>
@@ -11,6 +17,7 @@
         <result column="assigned_at" property="assignedAt"/>
     </resultMap>
 
+    <!-- 关联列表：按 userId、roleId 过滤，id 倒序，返回 List<SysUserRole> -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM sys_user_role
         <where>
@@ -20,16 +27,19 @@
         ORDER BY id DESC
     </select>
 
+    <!-- 按主键 id 查询用户角色关联，返回 SysUserRole -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM sys_user_role WHERE id = #{id}
     </select>
 
+    <!-- 给用户授予角色（用户、角色、授权人），自增主键回填 id -->
     <insert id="insert" parameterType="com.senzhi.entity.SysUserRole"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO sys_user_role (user_id, role_id, assigned_by)
         VALUES (#{userId}, #{roleId}, #{assignedBy})
     </insert>
 
+    <!-- 更新授权人 assigned_by（只写非空字段），条件 id -->
     <update id="update">
         UPDATE sys_user_role
         <set>
@@ -38,10 +48,12 @@
         WHERE id = #{id}
     </update>
 
+    <!-- 按 id 物理删除单条用户角色关联 -->
     <delete id="deleteById">
         DELETE FROM sys_user_role WHERE id = #{id}
     </delete>
 
+    <!-- 按 userId、roleId 统计关联数，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM sys_user_role
         <where>
@@ -50,10 +62,12 @@
         </where>
     </select>
 
+    <!-- 查询某用户拥有的全部 role_id 列表，返回 List<Integer> -->
     <select id="selectRoleIdsByUserId" resultType="int">
         SELECT role_id FROM sys_user_role WHERE user_id = #{userId}
     </select>
 
+    <!-- 统计拥有指定角色且账号状态正常（status = 1）的用户数，联查 sys_role / sys_user，返回 int -->
     <select id="countActiveByRoleCode" resultType="int">
         SELECT COUNT(*)
         FROM sys_user u
@@ -62,6 +76,7 @@
         WHERE r.role_code = #{roleCode} AND u.status = 1
     </select>
 
+    <!-- 按 user_id 清空该用户的全部角色关联 -->
     <delete id="deleteByUserId">
         DELETE FROM sys_user_role WHERE user_id = #{userId}
     </delete>

@@ -15,22 +15,29 @@ import java.util.Set;
 import java.util.HashSet;
 
 /** 生物分类树 Service —— 支持懒加载 + 完整路径 */
+// 职责：TaxonNodeService 的实现。提供按节点懒加载子节点、整树 BFS 展开、名称搜索与"从节点回溯到根"的路径拼接。
+// 调用方：TaxonController、BizSpeciesServiceImpl；依赖：TaxonNodeMapper。
+// 关键规则：遍历都带 visited 集合防环形父子关系死循环；关键词长度限制 80，超长直接拒绝，避免模糊查询打全表。
+// 作者：森知团队
 @Service
 public class TaxonNodeServiceImpl implements TaxonNodeService {
 
     @Autowired private TaxonNodeMapper taxonMapper;
 
     @Override
+    // 简单委托：按主键查节点，查不到返回 null。
     public TaxonNode getById(Integer taxonId) {
         return taxonMapper.selectById(taxonId);
     }
 
     @Override
+    // 简单委托：只查直接子节点，前端逐层点开时调用（懒加载）。
     public List<TaxonNode> getChildren(Integer parentId, String category) {
         return taxonMapper.selectChildren(parentId, category);
     }
 
     @Override
+    // 关键步骤：1. 取根节点入队；2. BFS 逐层查子节点；3. 用 visited 去重防止环形结构死循环；4. 返回扁平化后的全部节点。
     public List<TaxonNode> getFullTree(String category) {
         // BFS 逐层拉取
         List<TaxonNode> roots = taxonMapper.selectChildren(null, category);
@@ -52,6 +59,7 @@ public class TaxonNodeServiceImpl implements TaxonNodeService {
     }
 
     @Override
+    // 关键步骤：1. 空关键字直接返回空列表；2. 去空格并限长 80（超长抛"搜索关键词过长"）；3. 按名称模糊查询。
     public List<TaxonNode> search(String keyword) {
         if (keyword == null || keyword.trim().isEmpty()) return new ArrayList<TaxonNode>();
         String clean = keyword.trim();
@@ -60,6 +68,7 @@ public class TaxonNodeServiceImpl implements TaxonNodeService {
     }
 
     @Override
+    // 关键步骤：1. 从当前节点出发逐级取 parentId；2. visited 防循环，发现回环抛异常；3. 每级名称插到字符串最前面，最终得到"界 > 门 > 纲"。
     public String buildPathToRoot(Integer taxonId) {
         StringBuilder sb = new StringBuilder();
         Integer cur = taxonId;

@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.FieldTaskAssignmentMapper">
+    <!--
+      FieldTaskAssignmentMapper —— 任务派发记录表 field_task_assignment 的 SQL 映射。
+      主要语句：新增派发、更新接单状态、详情、最近一次派发、按任务查派发历史。
+      调用方：com.senzhi.mapper.FieldTaskAssignmentMapper 接口。
+    -->
 
+    <!-- field_task_assignment 表字段与 FieldTaskAssignment 实体的映射（派发主键、任务、负责人、执行人、派发人、状态、接单时间） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.FieldTaskAssignment">
         <id     column="assign_id"    property="assignId"/>
         <result column="task_id"      property="taskId"/>
@@ -15,6 +21,7 @@
         <result column="note"         property="note"/>
     </resultMap>
 
+    <!-- 新增派发记录（任务、负责人、执行人、派发人、状态、备注），自增主键回填 assignId -->
     <insert id="insert" parameterType="com.senzhi.entity.FieldTaskAssignment"
             useGeneratedKeys="true" keyProperty="assignId">
         INSERT INTO field_task_assignment
@@ -23,6 +30,7 @@
             (#{taskId}, #{leaderId}, #{executorId}, #{assignedBy}, #{status}, #{note})
     </insert>
 
+    <!-- 更新派发状态、接单时间与备注，条件 assign_id -->
     <update id="updateStatus" parameterType="com.senzhi.entity.FieldTaskAssignment">
         UPDATE field_task_assignment
         SET status = #{status},
@@ -31,10 +39,12 @@
         WHERE assign_id = #{assignId}
     </update>
 
+    <!-- 按主键 assign_id 查询派发记录，返回 FieldTaskAssignment -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM field_task_assignment WHERE assign_id = #{assignId}
     </select>
 
+    <!-- 按 task_id 取最近一条派发记录（assign_id 倒序 LIMIT 1） -->
     <select id="selectLatestByTask" resultMap="BaseMap">
         SELECT * FROM field_task_assignment
         WHERE task_id = #{taskId}
@@ -42,6 +52,7 @@
         LIMIT 1
     </select>
 
+    <!-- 按 task_id 查询派发历史，assign_id 倒序，返回 List -->
     <select id="selectByTaskId" resultMap="BaseMap">
         SELECT * FROM field_task_assignment
         WHERE task_id = #{taskId}

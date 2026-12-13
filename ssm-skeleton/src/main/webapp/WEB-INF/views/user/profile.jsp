@@ -1,10 +1,17 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：个人中心（基本资料 + 修改密码）
+    路由：GET /page/user/profile（PageController.userProfile）
+    数据：无服务端属性；用户资料由 /api/auth/me 异步加载
+    交互：保存资料 → POST /api/auth/update-profile；改密码 → POST /api/auth/change-password
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8"/>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>个人中心</title>
+    <%-- 内联样式：顶部信息卡、Tab、表单、toast --%>
     <style>
         /* 顶部信息卡 */
         .profile-header {
@@ -84,6 +91,7 @@
 <body>
     <%@ include file="/WEB-INF/views/common/nav.jsp" %>
 
+    <%-- 页面主体：标题栏 + 顶部信息卡 + Tab 面板 --%>
     <main id="mainContent" role="main" class="app-main page-shell">
         <div class="page-heading">
             <div>
@@ -111,6 +119,7 @@
         </div>
 
         <!-- Tab -->
+        <%-- Tab 面板：基本资料 / 修改密码 --%>
         <div class="tab-panel">
             <div class="tabs">
                 <button class="active" onclick="switchTab('profile')">📋 基本资料</button>
@@ -172,6 +181,7 @@
 
     <div class="toast" id="toast"></div>
 
+<%-- 内联脚本：加载当前用户、保存资料、修改密码 --%>
 <script>
 var ctx = '${pageContext.request.contextPath}';
 

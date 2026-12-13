@@ -1,18 +1,27 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%--
+    页面：野外调查任务列表
+    路由：GET /page/task/list（PageController.taskList）
+    数据：JSTL 依据 session 角色标志位（_szOrgManager / _szAdmin）控制创建与导出入口
+    交互：/api/task/list、/api/task/my 加载任务；创建草稿、批量删除、导出任务/观察 CSV
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>野外任务 - 森知平台</title></head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：标题栏 + 筛选栏 + 任务卡片列表 + 分页 --%>
 <main id="mainContent" class="app-main page-shell">
     <div class="page-heading"><div><span class="eyebrow">FIELDWORK WORKSPACE</span><h1>野外调查任务</h1><p>任务按执行人或所属单位隔离，计划、采集和验收使用同一状态流转。</p></div><c:if test="${_szOrgManager or _szAdmin}"><button class="btn-app" id="newTaskButton" type="button"><i data-lucide="plus"></i>创建任务</button></c:if></div>
+    <%-- 顶部筛选栏：状态、只看我的任务、CSV 导出入口 --%>
     <div class="filter-bar"><select id="taskStatus" class="form-select" style="width:180px"><option value="">全部状态</option><option value="DRAFT">草稿</option><option value="TO_ACCEPT">待接收</option><option value="TO_START">待开始</option><option value="IN_PROGRESS">进行中</option><option value="TO_ACCEPTANCE">待验收</option><option value="NEED_FIX">需补正</option><option value="COMPLETED">已完成</option><option value="CANCELLED">已取消</option></select><button class="btn-app" id="filterButton" type="button"><i data-lucide="filter"></i>筛选</button><button class="btn-app secondary" id="myButton" type="button">只看我的任务</button><button class="btn-app secondary" id="exportButton" type="button" style="display:none">导出任务 CSV</button><button class="btn-app secondary" id="exportObsButton" type="button" style="display:none">导出观察 CSV</button></div>
     <div class="filter-bar" id="exportFilters" style="display:none"><select id="exportArea" class="form-select" style="width:180px"><option value="">全部作业区</option></select><select id="exportSubArea" class="form-select" style="width:180px"><option value="">全部分区</option></select><select id="exportMethod" class="form-select" style="width:150px"><option value="">全部方式</option><option value="GROUND">地面走查</option><option value="DRONE">无人机巡查</option></select><input id="exportStart" type="date" class="form-control" style="width:150px"/><input id="exportEnd" type="date" class="form-control" style="width:150px"/><input id="exportExecutor" type="number" min="1" class="form-control" style="width:150px" placeholder="执行人ID"/><select id="exportSpecies" class="form-select" style="width:180px"><option value="">全部物种</option></select></div>
     <div class="filter-bar"><strong>已选 <span id="selectedCount">0</span> 项</strong><button class="btn btn-sm btn-outline-danger" id="batchDelete" disabled type="button"><i data-lucide="trash-2"></i>批量删除</button><span class="text-muted">仅草稿或已取消任务可删除，有成果的保留归档</span></div>
     <div id="taskList"><div class="loading-state">正在读取任务...</div></div><div id="pagination"></div>
 </main>
 <c:if test="${_szOrgManager or _szAdmin}">
+<%-- 弹层：创建调查任务草稿（仅单位管理者 / 管理员可见） --%>
 <div class="app-modal-mask" id="createModal"><form class="app-modal" id="createForm"><div class="app-modal-head"><h2>创建调查任务草稿</h2><button type="button" id="closeCreate" aria-label="关闭"><i data-lucide="x"></i></button></div><div class="app-modal-body">
     <div class="row g-3"><div class="col-md-6"><div class="field"><label for="taskNo">任务编号</label><input id="taskNo" required maxlength="40" placeholder="例如 T-2026-001"/></div></div><div class="col-md-6"><div class="field"><label for="taskName">任务名称</label><input id="taskName" required maxlength="120" placeholder="例如 林地 A 秋季走查"/></div></div>
     <div class="col-md-4"><div class="field"><label for="projectId">调查项目</label><select id="projectId" required></select></div></div><div class="col-md-4"><div class="field"><label for="areaId">作业区</label><select id="areaId" required></select></div></div><div class="col-md-4"><div class="field"><label for="subAreaId">分区（可空）</label><select id="subAreaId"><option value="">不分区</option></select></div></div>
@@ -21,6 +30,7 @@
     <div class="field"><label for="surveyGoal">调查目标与材料要求</label><textarea id="surveyGoal" maxlength="2000" placeholder="调查对象、目标物种、工作内容和成果要求"></textarea></div><div class="notice-box info"><i data-lucide="info"></i><span>先创建草稿，再在任务详情中设计点位并发布。地面任务至少需要一个计划点。</span></div><div class="field-error" id="createError"></div><button class="btn-app" type="submit"><i data-lucide="save"></i>保存草稿</button>
 </div></form></div>
 </c:if>
+<%-- 内联脚本：加载任务、创建草稿、批量删除、导出 CSV --%>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
     var ctx=window.APP_CONTEXT||'',page=1,pageSize=9,onlyMine=false,selected={},tasks=[],projects=[],areas=[];

@@ -27,6 +27,14 @@ import java.io.OutputStream;
 import java.util.List;
 
 /**
+ * 文件内容读取控制器 —— 按 fileId 受控地把图片/音频/文档内容返回给浏览器，支持 HTTP Range（可拖动进度条、断点续播）。
+ * <p>调用链：页面/播放器 &lt;img src&gt; / &lt;audio src&gt; → 本类 → BizFileMapper / SampleQueryMapper / CommunityPostMapper
+ * → biz_file（另查 biz_sample、社区帖子判断能否公开）→ 读 classpath 演示素材或 upload.store.path 下的磁盘文件。</p>
+ * <p>权限：无 @RequireRole，但 canRead 逐次判断——打包的演示素材和已发布社区帖子里的图片游客可看；
+ * 本人上传的、管理员/超管/专家可看全部；其余登录用户仅能看已进入有效样本库且不涉及受限观察的文件。都不满足则返回 403。</p>
+ * <p>作者：森知团队</p>
+ */
+/**
  * 文件内容读取接口（受控访问 + Range 支持）。
  * 支持两类存储位置：
  *   1) classpath:static/media/...  —— 随工程打包的演示素材；
@@ -47,6 +55,14 @@ public class FileContentController {
     @Value("${upload.store.path:/opt/senzhi/uploads/}")
     private String uploadPath;
 
+    /**
+     * GET /api/file/{fileId}/content 输出文件二进制流（图片/音频/文档预览与播放的统一出口）。
+     * <p>流程：查 biz_file → 权限判断 → 定位存储（classpath 演示素材或磁盘文件）→ 解析 Range 头 → 返回 200 全量或 206 分段。</p>
+     * @param fileId 文件 ID（路径参数，对应 biz_file.file_id）
+     * @param request 当前请求，用于取登录用户判断权限、读取 Range 头
+     * @param response 响应对象，直接写状态码、Content-Type、Content-Range 与文件字节流
+     * @throws IOException 读文件或写响应流出错
+     */
     @GetMapping("/{fileId}/content")
     public void content(@PathVariable Integer fileId,
                         HttpServletRequest request,
@@ -170,6 +186,7 @@ public class FileContentController {
         }
     }
 
+    /** 私有辅助：判断当前访问者能否读这个文件（演示素材公开、本人可读、专家/管理员可读、有效样本库文件可读、已发布帖子图片可读）。 */
     private boolean canRead(BizFile file, HttpServletRequest request) {
         // 随应用发布的教育演示素材可公开访问，不包含用户精确位置或私密附件。
         if (file.getStoredPath() != null && file.getStoredPath().startsWith(CLASSPATH_PREFIX)) {
@@ -191,6 +208,7 @@ public class FileContentController {
                 || publishedImage(file);
     }
 
+    /** 私有辅助：该图片是否已被用于某篇已发布社区帖子（是则可匿名访问）；表结构不含该字段时按不可访问处理。 */
     private boolean publishedImage(BizFile file) {
         try {
             return communityPostMapper.countPublishedByImage(file.getFileId()) > 0;
@@ -201,6 +219,7 @@ public class FileContentController {
         }
     }
 
+    /** 私有辅助：把输入流一次性读进内存（仅用于体积小的 classpath 演示素材）。 */
     private byte[] readAll(InputStream in) throws IOException {
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         byte[] buf = new byte[BUFFER_SIZE];
@@ -211,6 +230,7 @@ public class FileContentController {
         return bos.toByteArray();
     }
 
+    /** 私有辅助：把 storedPath 解析成磁盘 File，并做目录穿越校验，越界时返回一个不存在的占位文件。 */
     /** 优先按绝对路径读取；否则拼到上传根目录 */
     private File resolve(String storedPath) {
         if (storedPath == null || storedPath.isEmpty()) {

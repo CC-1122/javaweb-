@@ -1,6 +1,22 @@
+/**
+ * identify-view.js —— 识别页（上传/识别）与历史详情页共用的“模型输出”渲染工具。
+ * 对外暴露 window.IdentifyView，两个方法都只负责往传入的父节点里追加 DOM：
+ *   - appendMedia(parent, task)：渲染任务上传的原始附件（图片或音频播放器）
+ *   - appendResult(parent, task, result)：按任务子类型渲染识别结论（个体匹配、声纹信息、无人机计数框）
+ * 依赖：Senzhi.ctx（项目上下文路径，来自 app.js），用于拼附件和参考照片的地址。
+ * 使用方：识别相关 JSP 页面的内联脚本。
+ */
 /* 识别页和历史详情共用的模型输出。 */
 window.IdentifyView = {
+    /**
+     * 渲染任务的原始附件：图片直接展示，音频用 <audio> 播放器。
+     * @param {Element} parent 结果要追加到的父节点
+     * @param {Object} task 识别任务对象，用到 fileId（附件 id）和 subType（任务子类型）
+     * @returns {void}
+     * 副作用：向 parent 追加 img/audio 节点；图片或音频加载失败时用一行文字替换掉该节点
+     */
     appendMedia: function (parent, task) {
+        // 没有附件就什么都不渲染；无人机计数任务的原图在 appendResult 的检测框里展示，这里跳过避免重复
         if (!task.fileId || task.subType === 'DRONE_COUNT') return;
         var audio = task.mediaType === 'AUDIO';
         var media = document.createElement(audio ? 'audio' : 'img');
@@ -11,9 +27,23 @@ window.IdentifyView = {
         media.onerror = function () { media.replaceWith('原始附件暂时无法读取'); };
         parent.appendChild(media);
     },
+    /**
+     * 按任务子类型渲染识别结果。
+     * INDIVIDUAL：个体识别，显示匹配结论，若有参考照片则一并展示；
+     * 带 annotation.audio：声纹识别，显示格式/时长/大小/采样率/声道；
+     * DRONE_COUNT：无人机计数，显示目标数量、在原图上叠加矩形框，并可展开坐标明细。
+     * @param {Element} parent 结果要追加到的父节点
+     * @param {Object} task 识别任务对象，用到 subType、fileId
+     * @param {Object} result 识别结果对象，用到 annotJson（结构化附加信息，JSON 串）、
+     *                        individualId、source（SHA-256/MOCK 等来源）、speciesId
+     * @returns {void}
+     * 副作用：向 parent 追加 DOM；原图或参考照片加载失败时显示提示文字；
+     *          完全没有内容时不追加任何节点
+     */
     appendResult: function (parent, task, result) {
         var note = document.createElement('div');
         var annotation = {};
+        // 附加信息都存在 annotJson 里，历史数据可能不是合法 JSON，解析失败就当作空对象继续渲染
         try { annotation = JSON.parse(result.annotJson || '{}') || {}; } catch (ignore) { /* 旧数据 */ }
         if (task.subType === 'INDIVIDUAL') {
             var heading = document.createElement('strong');
@@ -91,6 +121,7 @@ window.IdentifyView = {
                 note.appendChild(details);
             }
         }
+        // 通用说明文字；声纹结果已经识别出物种时不再重复显示，避免和上方信息打架
         if (annotation.message && !(annotation.audio && result.speciesId)) {
             var explanation = document.createElement('p');
             explanation.textContent = annotation.message;

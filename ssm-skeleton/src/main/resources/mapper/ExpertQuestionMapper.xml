@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.ExpertQuestionMapper">
+    <!--
+      ExpertQuestionMapper —— 专家咨询问题表 expert_question 的 SQL 映射。
+      主要语句：问题列表、详情、提问、更新与状态流转、删除、清空指派、计数、按专家查问题。
+      调用方：com.senzhi.mapper.ExpertQuestionMapper 接口。
+    -->
 
+    <!-- expert_question 表字段与 ExpertQuestion 实体的映射（问题主键、问题编号、提问人、专家、标题、状态、是否公开） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.ExpertQuestion">
         <id     column="q_id"          property="qId"/>
         <result column="question_no"   property="questionNo"/>
@@ -17,6 +23,7 @@
         <result column="created_at"    property="createdAt"/>
     </resultMap>
 
+    <!-- 问题列表：按 askerId、expertId、status、isPublic 及 keyword（标题/背景/编号模糊）过滤，q_id 倒序 -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM expert_question
         <where>
@@ -33,16 +40,19 @@
         ORDER BY q_id DESC
     </select>
 
+    <!-- 按主键 q_id 查询问题详情，返回 ExpertQuestion -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM expert_question WHERE q_id = #{qId}
     </select>
 
+    <!-- 提问：插入问题编号、提问人、指派专家、标题、背景、状态、是否公开与指派/关闭时间，回填 qId -->
     <insert id="insert" parameterType="com.senzhi.entity.ExpertQuestion"
             useGeneratedKeys="true" keyProperty="qId">
         INSERT INTO expert_question (question_no, asker_id, expert_id, title, background, status, is_public, assigned_at, closed_at)
         VALUES (#{questionNo}, #{askerId}, #{expertId}, #{title}, #{background}, #{status}, #{isPublic}, #{assignedAt}, #{closedAt})
     </insert>
 
+    <!-- 动态更新指派专家、标题、背景、状态、是否公开、指派/关闭时间（只写非空字段），条件 q_id -->
     <update id="update">
         UPDATE expert_question
         <set>
@@ -57,14 +67,17 @@
         WHERE q_id = #{qId}
     </update>
 
+    <!-- 按 q_id 物理删除问题 -->
     <delete id="deleteById">
         DELETE FROM expert_question WHERE q_id = #{qId}
     </delete>
 
+    <!-- 清空问题的指派专家与指派时间（退回待分配），条件 q_id -->
     <update id="clearAssignment">
         UPDATE expert_question SET expert_id = NULL, assigned_at = NULL WHERE q_id = #{qId}
     </update>
 
+    <!-- 按 expertId、status 统计问题数，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM expert_question
         <where>

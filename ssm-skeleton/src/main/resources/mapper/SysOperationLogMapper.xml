@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.SysOperationLogMapper">
+    <!--
+      SysOperationLogMapper —— 操作日志表 sys_operation_log 的 SQL 映射。
+      主要语句：写入操作日志（切面/拦截器调用）、日志列表查询。
+      调用方：com.senzhi.mapper.SysOperationLogMapper 接口；写入方为 OperationLogAspect 与 LogInterceptor。
+    -->
 
+    <!-- 插入一条操作日志（操作人、身份、操作名、目标类型/ID、明细、结果、失败原因、时间），自增回填 logId -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="logId">
         INSERT INTO sys_operation_log
             (operator_id, identity_id, operation, target_type, target_id,
@@ -12,6 +18,7 @@
              #{detail}, #{result}, #{failReason}, #{createdAt})
     </insert>
 
+    <!-- 操作日志列表：按 operatorId、operation 模糊、result 过滤，log_id 倒序，resultType 直接映射 SysOperationLog -->
     <select id="selectList" resultType="com.senzhi.entity.SysOperationLog">
         SELECT * FROM sys_operation_log
         <where>

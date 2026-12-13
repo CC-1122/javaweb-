@@ -1,4 +1,10 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：403 无权限提示页
+    路由：GET /page/error/403；AdminPageController / SamplePageController / PageController 角色校验失败时也返回本视图
+    数据：无 request / session 数据，纯静态页面（仅用 pageContext.request.contextPath 拼链接）
+    交互：无接口调用；「返回上一页」「回到首页」为纯前端跳转
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -6,6 +12,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>403 - 无权限访问 · 森知</title>
     <link rel="icon" type="image/svg+xml" href="${pageContext.request.contextPath}/static/favicon.svg"/>
+    <%-- 内联样式：错误页独立配色、入场动画与响应式（不依赖 app.css） --%>
     <style>
         :root { --forest-950:#102d24; --forest-800:#1d4d3c; --forest-700:#27624b; --forest-600:#34765b; --forest-100:#e5efe9; --ink:#1e2924; --muted:#68756e; --line:#dce3de; --gold:#c8932f; }
         * { margin:0; padding:0; box-sizing:border-box; }
@@ -35,6 +42,7 @@
     </style>
 </head>
 <body>
+    <%-- 错误卡片：图标、状态码、说明文案、操作按钮 --%>
     <div class="err-box">
         <div class="err-mark">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>

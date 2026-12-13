@@ -1,33 +1,45 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：物种图鉴列表
+    路由：GET /page/species/list（PageController.speciesList）
+    数据：无服务端属性；URL 参数 category / taxonId / keyword 决定初始筛选
+    交互：加载时调 /api/taxon/children 渲染左侧分类树、/api/species/list 渲染物种卡片；点击进入 detail
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>物种图鉴 - 森知平台</title></head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：标题栏 + 分类目录 + 物种卡片区 --%>
 <main id="mainContent" class="app-main page-shell">
     <div class="page-heading">
         <div><span class="eyebrow">BIOLOGICAL FIELD GUIDE</span><h1>物种图鉴</h1><p>按“界、门、纲、目、科、属、种”浏览，档案与媒体共用同一物种编号。</p></div>
         <div class="heading-actions"><a class="btn-app secondary" href="${pageContext.request.contextPath}/page/knowledge/graph"><i data-lucide="waypoints"></i>知识关系图谱</a></div>
     </div>
     <button class="btn-app secondary catalog-mobile-toggle" id="catalogToggle" type="button"><i data-lucide="list-tree"></i>分类目录</button>
+    <%-- 两栏布局：左侧分类树，右侧物种列表 --%>
     <div class="catalog-layout">
+        <%-- 左侧生物分类目录：植物界 / 动物界切换 + 分类节点树 --%>
         <aside class="taxon-panel" aria-label="生物分类目录">
             <div class="taxon-head"><div style="display:flex;align-items:center;justify-content:space-between"><h2>生物分类目录</h2><button class="icon-btn catalog-close" id="closeCatalog" type="button" aria-label="关闭分类目录"><i data-lucide="x"></i></button></div><div class="taxon-tabs"><button id="plantTab" class="active" type="button">植物界</button><button id="animalTab" type="button">动物界</button></div><input class="taxon-search" id="treeSearch" placeholder="搜索中文名或学名" aria-label="搜索分类节点"/></div>
             <div class="taxon-tree" id="taxonTree"><div class="loading-state">正在读取分类...</div></div>
         </aside>
         <section>
+            <%-- 顶部搜索栏：中文名 / 学名关键词 --%>
             <div class="filter-bar">
                 <input id="keyword" class="form-control" style="flex:1;min-width:180px" placeholder="搜索物种中文名或学名" aria-label="搜索物种"/>
                 <button class="btn-app" id="searchButton" type="button"><i data-lucide="search"></i>搜索</button>
                 <button class="btn-app secondary" id="resetButton" type="button">重置</button>
             </div>
             <div class="section-heading"><div><h2 id="catalogTitle">全部植物</h2><p id="taxonPath">选择左侧分类可筛选其全部下级物种</p></div></div>
+            <%-- 物种卡片网格容器（脚本渲染） --%>
             <div class="species-grid" id="speciesGrid"><div class="loading-state">正在读取物种档案...</div></div>
             <div id="pagination"></div>
         </section>
     </div>
     <div class="taxon-backdrop" id="taxonBackdrop"></div>
 </main>
+<%-- 内联脚本：分类树展开/检索、物种列表加载与分页、URL 状态同步 --%>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var ctx = window.APP_CONTEXT || '', category = 'PLANT', currentTaxon = null, page = 1, pageSize = 9;

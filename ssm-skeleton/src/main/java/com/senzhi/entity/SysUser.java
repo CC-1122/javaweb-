@@ -6,18 +6,33 @@ import java.time.LocalDateTime;
  * 用户实体 —— 对应 sys_user 表
  * 命名与数据库一致，MyBatis 驼峰映射自动生效
  */
+// 用途：登录账号与个人资料，是整个平台的身份主体。
+// 注意：roles 为展示扩展字段（由 Service 层查询用户角色后填充），其余字段均对应 sys_user 表列。
+// 作者：森知团队
 public class SysUser {
+    // 用户主键，自增
     private Integer userId;
+    // 登录名（唯一）
     private String  username;
+    // 密码散列值（BCrypt 或 MD5+盐），严禁存明文
     private String  passwordHash;
+    // 真实姓名
     private String  realName;
+    // 电子邮箱
     private String  email;
+    // 手机号（字符串，避免丢失前导 0）
     private String  phone;
+    // 头像图片地址（URL 或上传后的相对路径）
     private String  avatarUrl;
+    // 个人简介（最长 500 字）
     private String  bio;
+    // 账号状态：1 启用 / 0 禁用
     private Integer status;
+    // 最近一次登录时间，从未登录时为空
     private LocalDateTime lastLoginAt;
+    // 注册时间（LocalDateTime）
     private LocalDateTime createdAt;
+    // 资料最后更新时间（LocalDateTime）
     private LocalDateTime updatedAt;
 
     // 是否有某角色（在 Service 层填充 roles 字段）

@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.FieldTaskPlanSnapshotMapper">
+    <!--
+      FieldTaskPlanSnapshotMapper —— 任务计划快照表 field_task_plan_snapshot 的 SQL 映射。
+      主要语句：新增快照、详情、按任务+版本查询、最新版本查询（任务下发时冻结的计划副本）。
+      调用方：com.senzhi.mapper.FieldTaskPlanSnapshotMapper 接口。
+    -->
 
+    <!-- field_task_plan_snapshot 表字段与 FieldTaskPlanSnapshot 实体的映射（快照主键、任务、计划版本、边界 JSON、中心点、点位数量、发布人） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.FieldTaskPlanSnapshot">
         <id     column="snapshot_id"              property="snapshotId"/>
         <result column="task_id"                  property="taskId"/>
@@ -24,6 +30,7 @@
         <result column="published_at"             property="publishedAt"/>
     </resultMap>
 
+    <!-- 新增一次计划快照（主/子区域边界、中心点、范围、执行方式、材料要求、点位数量、发布人），自增主键回填 snapshotId -->
     <insert id="insert" parameterType="com.senzhi.entity.FieldTaskPlanSnapshot"
             useGeneratedKeys="true" keyProperty="snapshotId">
         INSERT INTO field_task_plan_snapshot
@@ -36,15 +43,18 @@
              #{execMethod}, #{surveyGoal}, #{materialReq}, #{pointCount}, #{publishedBy})
     </insert>
 
+    <!-- 按主键 snapshot_id 查询计划快照，返回 FieldTaskPlanSnapshot -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM field_task_plan_snapshot WHERE snapshot_id = #{snapshotId}
     </select>
 
+    <!-- 按 task_id + plan_version 查询指定版本的计划快照 -->
     <select id="selectByTaskVersion" resultMap="BaseMap">
         SELECT * FROM field_task_plan_snapshot
         WHERE task_id = #{taskId} AND plan_version = #{planVersion}
     </select>
 
+    <!-- 按 task_id 取最新版本快照（plan_version 倒序 LIMIT 1） -->
     <select id="selectLatestByTask" resultMap="BaseMap">
         SELECT * FROM field_task_plan_snapshot
         WHERE task_id = #{taskId}

@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.KnowledgeEntityMapper">
+    <!--
+      KnowledgeEntityMapper —— 知识实体表 knowledge_entity 的 SQL 映射。
+      主要语句：实体列表、详情、插入、更新、删除、计数。
+      调用方：com.senzhi.mapper.KnowledgeEntityMapper 接口。
+    -->
 
+    <!-- knowledge_entity 表字段与 KnowledgeEntity 实体的映射（实体主键、实体类型、名称、描述、来源） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.KnowledgeEntity">
         <id     column="entity_id"   property="entityId"/>
         <result column="entity_type" property="entityType"/>
@@ -11,6 +17,7 @@
         <result column="source"      property="source"/>
     </resultMap>
 
+    <!-- 实体列表：按 entityType、name 模糊过滤，entity_id 倒序，返回 List<KnowledgeEntity> -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM knowledge_entity
         <where>
@@ -22,16 +29,19 @@
         ORDER BY entity_id DESC
     </select>
 
+    <!-- 按主键 entity_id 查询知识实体，返回 KnowledgeEntity -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM knowledge_entity WHERE entity_id = #{entityId}
     </select>
 
+    <!-- 新增知识实体（类型、名称、描述、来源），自增主键回填 entityId -->
     <insert id="insert" parameterType="com.senzhi.entity.KnowledgeEntity"
             useGeneratedKeys="true" keyProperty="entityId">
         INSERT INTO knowledge_entity (entity_type, name, description, source)
         VALUES (#{entityType}, #{name}, #{description}, #{source})
     </insert>
 
+    <!-- 动态更新实体名称、描述、来源（只写非空字段），条件 entity_id -->
     <update id="update">
         UPDATE knowledge_entity
         <set>
@@ -42,10 +52,12 @@
         WHERE entity_id = #{entityId}
     </update>
 
+    <!-- 按 entity_id 物理删除知识实体 -->
     <delete id="deleteById">
         DELETE FROM knowledge_entity WHERE entity_id = #{entityId}
     </delete>
 
+    <!-- 按 entityType 统计实体数，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM knowledge_entity
         <where>

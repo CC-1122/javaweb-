@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.CommunityReportMapper">
+    <!--
+      CommunityReportMapper —— 社区举报表 community_report 的 SQL 映射。
+      主要语句：举报列表、详情、提交举报、处理更新、删除、计数。
+      调用方：com.senzhi.mapper.CommunityReportMapper 接口。
+    -->
 
+    <!-- community_report 表字段与 CommunityReport 实体的映射（举报主键、被举报对象类型与 ID、举报人、原因、处理状态） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.CommunityReport">
         <id     column="report_id"    property="reportId"/>
         <result column="target_type"  property="targetType"/>
@@ -16,6 +22,7 @@
         <result column="created_at"   property="createdAt"/>
     </resultMap>
 
+    <!-- 举报列表：按 targetType、targetId、reporterId、status 过滤，report_id 倒序 -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM community_report
         <where>
@@ -27,16 +34,19 @@
         ORDER BY report_id DESC
     </select>
 
+    <!-- 按主键 report_id 查询举报详情，返回 CommunityReport -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM community_report WHERE report_id = #{reportId}
     </select>
 
+    <!-- 提交举报（对象类型、对象 ID、举报人、原因），自增主键回填 reportId -->
     <insert id="insert" parameterType="com.senzhi.entity.CommunityReport"
             useGeneratedKeys="true" keyProperty="reportId">
         INSERT INTO community_report (target_type, target_id, reporter_id, reason)
         VALUES (#{targetType}, #{targetId}, #{reporterId}, #{reason})
     </insert>
 
+    <!-- 动态更新举报处理状态、处理人、处理结果、处理时间（只写非空字段），条件 report_id -->
     <update id="update">
         UPDATE community_report
         <set>
@@ -48,10 +58,12 @@
         WHERE report_id = #{reportId}
     </update>
 
+    <!-- 按 report_id 物理删除举报 -->
     <delete id="deleteById">
         DELETE FROM community_report WHERE report_id = #{reportId}
     </delete>
 
+    <!-- 按 targetType、targetId 统计举报数，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM community_report
         <where>

@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.BizVerificationMapper">
+    <!--
+      BizVerificationMapper —— 鉴定核实记录表 biz_verification 的 SQL 映射。
+      主要语句：核实列表（联查核验人姓名）、详情、插入、修改结论与意见、删除、计数。
+      调用方：com.senzhi.mapper.BizVerificationMapper 接口。
+    -->
 
+    <!-- biz_verification 表字段与 BizVerification 实体的映射（核实主键、目标类型/目标 ID、核验人、结论、意见） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.BizVerification">
         <id     column="verify_id"   property="verifyId"/>
         <result column="target_type" property="targetType"/>
@@ -14,6 +20,7 @@
         <result column="created_at"  property="createdAt"/>
     </resultMap>
 
+    <!-- 核实列表：按 targetType、targetId、verifierId 过滤，LEFT JOIN sys_user 取核验人姓名，verify_id 倒序 -->
     <select id="selectList" resultMap="BaseMap">
         SELECT v.*, u.real_name AS verifier_name FROM biz_verification v
         LEFT JOIN sys_user u ON u.user_id = v.verifier_id
@@ -25,16 +32,19 @@
         ORDER BY verify_id DESC
     </select>
 
+    <!-- 按主键 verify_id 查询核实记录，返回 BizVerification -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM biz_verification WHERE verify_id = #{verifyId}
     </select>
 
+    <!-- 新增核实记录（目标类型与 ID、核验人、结论、意见），自增主键回填 verifyId -->
     <insert id="insert" parameterType="com.senzhi.entity.BizVerification"
             useGeneratedKeys="true" keyProperty="verifyId">
         INSERT INTO biz_verification (target_type, target_id, verifier_id, conclusion, opinion)
         VALUES (#{targetType}, #{targetId}, #{verifierId}, #{conclusion}, #{opinion})
     </insert>
 
+    <!-- 更新核实结论 conclusion 与意见 opinion（只写非空字段），条件 verify_id -->
     <update id="update">
         UPDATE biz_verification
         <set>
@@ -44,10 +54,12 @@
         WHERE verify_id = #{verifyId}
     </update>
 
+    <!-- 按 verify_id 物理删除核实记录 -->
     <delete id="deleteById">
         DELETE FROM biz_verification WHERE verify_id = #{verifyId}
     </delete>
 
+    <!-- 按 targetType、targetId 统计核实记录数，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM biz_verification
         <where>

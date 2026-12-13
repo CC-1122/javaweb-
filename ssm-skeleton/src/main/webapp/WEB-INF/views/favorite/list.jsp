@@ -1,4 +1,10 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：我的收藏
+    路由：GET /page/favorite/list（PageController.favoriteList）
+    数据：无服务端属性，收藏列表由 /api/favorite/my 异步加载
+    交互：全选/批量取消收藏、单条取消收藏（DELETE /api/favorite/{favoriteId}）、进入物种详情
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -69,6 +75,7 @@
 <body>
     <%@ include file="/WEB-INF/views/common/nav.jsp" %>
 
+    <%-- 页面主体：标题栏 + 批量操作条 + 物种卡片网格 --%>
     <main id="mainContent" role="main" class="app-main page-shell">
         <div class="page-heading">
             <div>
@@ -81,17 +88,20 @@
             </div>
         </div>
 
+        <%-- 批量操作条：全选、已选数量、批量取消收藏 --%>
         <div class="fav-bar">
             <label><input type="checkbox" id="checkAll"/> 全选本页</label>
             <span style="color:var(--muted);">已选 <span id="selectedCount">0</span> 项</span>
             <button id="btnBatchDel" type="button" disabled onclick="batchUnfavorite()">批量取消收藏</button>
         </div>
 
+        <%-- 收藏卡片网格容器（脚本渲染） --%>
         <div class="species-grid" id="grid"><div class="empty">加载中...</div></div>
     </main>
 
     <div class="toast" id="toast"></div>
 
+<%-- 内联脚本：加载收藏、渲染卡片、批量/单条取消收藏 --%>
 <script>
 var ctx = '${pageContext.request.contextPath}';
 

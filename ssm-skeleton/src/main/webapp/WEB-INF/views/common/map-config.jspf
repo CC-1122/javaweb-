@@ -3,6 +3,12 @@
   1. 把 applicationScope 中的 map.properties 配置传给 map-utils.js；
   2. 再加载坐标转换和瓦片创建工具。
 --%>
+<%--
+    片段：地图配置注入（common/map-config.jspf）
+    被哪些页面 include：area/list.jsp、task/detail.jsp、overview/report.jsp（在 head 或底部）
+    提供内容：window.SENZHI_MAP_CONFIG（瓦片地址、坐标系等）与 static/js/map-utils.js
+    说明：配置值来自 applicationScope 中的 map.properties，与上方注释块互补
+--%>
 <script>
 window.SENZHI_MAP_CONFIG = {
     tileUrl: '${applicationScope.MAP_TILE_URL}',

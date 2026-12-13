@@ -1,7 +1,14 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：找回 / 重置密码页
+    路由：GET /page/forgot（PageController.forgot）
+    数据：无服务端数据
+    交互：提交 #forgotForm → POST /api/auth/forgot-password（账号 + 注册邮箱核验）
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>找回密码 - 森知平台</title>
+<%-- 内联样式：密码明文切换按钮 --%>
 <style>
     .pw-field { position: relative; display: block; }
     .pw-field input { padding-right: 44px; }
@@ -14,12 +21,14 @@
 </style>
 </head>
 <body>
+<%-- 重置密码页主体：左侧说明 + 右侧表单 --%>
 <main class="auth-page" id="mainContent">
     <section class="auth-visual" aria-label="平台介绍">
         <a class="auth-brand" href="${pageContext.request.contextPath}/index.jsp"><span class="brand-mark"><i data-lucide="sprout"></i></span>森知平台</a>
         <div class="auth-message"><h1>验证身份，<br/>恢复你的观察档案。</h1><p>输入账号及注册邮箱。连续失败会受到频率限制，新密码仍以不可逆摘要保存。</p></div>
     </section>
     <section class="auth-form-side">
+        <%-- 重置表单：账号、邮箱、新密码、确认新密码 --%>
         <form class="auth-form" id="forgotForm">
             <a class="auth-back" href="${pageContext.request.contextPath}/page/login"><i data-lucide="arrow-left"></i>返回登录</a>
             <h2>重置密码</h2><p class="auth-intro">通过账号和注册邮箱核验身份</p>
@@ -34,6 +43,7 @@
     </section>
 </main>
 <div id="appToast" class="app-toast" role="status" aria-live="polite"></div>
+<%-- 内联脚本：前端校验 + 调用 /api/auth/forgot-password --%>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var toggles = document.querySelectorAll('.pw-toggle');

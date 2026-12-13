@@ -25,6 +25,13 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * 文件上传控制器 —— 供识图、知音（听声识鸟）、样本上传等场景共用，统一落盘并登记到 biz_file 表。
+ * <p>调用链：前端上传组件（FormData）→ 本类 → BizFileMapper.insert → biz_file 表；文件本体写到 upload.store.path 配置的本地目录
+ * （默认 D:/senzhi/uploads/ 下的 image、audio、doc 子目录）。</p>
+ * <p>权限：未加 @RequireRole，但方法内用 SessionUtil.requireUser(req) 要求必须登录，游客上传会被拒绝。</p>
+ * <p>作者：森知团队</p>
+ */
 /** 文件上传 Controller —— 识图/知音/样本上传共用 */
 @RestController
 @RequestMapping("/api/file")
@@ -45,6 +52,15 @@ public class FileController extends BaseController {
     @Value("${upload.store.path:D:/senzhi/uploads/}")
     private String uploadPath;
 
+    /**
+     * POST /api/file/upload 上传一个文件（图片/音频/文档），校验通过后保存到磁盘并登记数据库记录。
+     * <p>校验顺序：非空 → 文件名合法且不超过 200 字符 → 大小不超过 50MB → 扩展名在白名单内 → 文件头特征与扩展名一致（防改扩展名伪装）。</p>
+     * @param file 上传的文件（表单字段名 file，MultipartFile）
+     * @param bizType 业务类型标记，可选（例如 sample、identify），当前仅作为入参保留，未写入数据库
+     * @param req 当前请求，用于从 Session 取登录用户作为 uploaderId
+     * @return Result.data 为新建的 fileId（Integer），前端拿到后用该 ID 关联样本/任务；校验失败时返回 400 及原因文案
+     * @throws BusinessException 500 上传目录创建失败或磁盘写入失败
+     */
     @PostMapping("/upload")
     public Result<Integer> upload(@RequestParam("file") MultipartFile file,
                                   @RequestParam(required = false) String bizType,
@@ -110,6 +126,7 @@ public class FileController extends BaseController {
         return Result.ok("上传成功", f.getFileId());
     }
 
+    /** 私有辅助：读文件前 16 字节，按扩展名比对 JPEG/PNG/GIF/BMP/WAV/OGG/MP3/PDF/DOC/DOCX 的文件头，防止伪造扩展名。 */
     private boolean matchesSignature(String ext, MultipartFile file) {
         byte[] header = new byte[16];
         int length;
@@ -133,6 +150,7 @@ public class FileController extends BaseController {
         return false;
     }
 
+    /** 私有辅助：从指定偏移比较字节序列。 */
     private boolean at(byte[] data, int offset, int... expected) {
         if (data.length < offset + expected.length) return false;
         for (int i = 0; i < expected.length; i++) {
@@ -141,12 +159,14 @@ public class FileController extends BaseController {
         return true;
     }
 
+    /** 私有辅助：从指定偏移比较 ASCII 字符串。 */
     private boolean text(byte[] data, int offset, String value) {
         byte[] expected = value.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
         for (int i = 0; i < expected.length; i++) if (data[offset + i] != expected[i]) return false;
         return true;
     }
 
+    /** 私有辅助：按扩展名给出对应的 MIME 类型，写入 biz_file.mime_type。 */
     private String mimeForExtension(String ext) {
         if (".jpg".equals(ext) || ".jpeg".equals(ext)) return "image/jpeg";
         if (".png".equals(ext)) return "image/png";

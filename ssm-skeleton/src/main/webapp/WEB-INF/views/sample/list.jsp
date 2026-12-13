@@ -1,5 +1,12 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%--
+    页面：物种样本列表（服务端渲染 + 分页）
+    路由：GET /page/sample/list（SamplePageController.sampleList）
+    数据：request 属性 page（PageInfo<SampleView>）、speciesId、unidentified、mediaType、keyword、queryString；
+          session 的 LOGIN_USER（姓名与 creatorId）用于按钮权限；application 的 PLATFORM_NAME
+    交互：筛选表单 GET 回填；删除/批量删除、批量关联物种走 /api/sample/**；物种下拉来自 /api/species/list
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -26,6 +33,7 @@
 <c:set var="isManager"
        value="${sessionScope.LOGIN_ROLE eq 'ADMIN' or sessionScope.LOGIN_ROLE eq 'SUPER_ADMIN'
                 or sessionScope.LOGIN_ROLE eq 'EXPERT'}"/>
+<%-- 页面主体：标题栏 + 面板（筛选、表格、分页、批量条） --%>
 <main id="mainContent" role="main" class="app-main page-shell">
 
     <div class="page-heading">
@@ -43,6 +51,7 @@
         </div>
     </div>
 
+    <%-- 数据面板：筛选表单 + 样本表格 + 分页 + 批量操作条 --%>
     <div class="panel">
         <!-- 筛选：GET 提交，参数进入 URL，便于返回保留 -->
         <form class="toolbar" id="filterForm" method="get"
@@ -73,6 +82,7 @@
                href="${pageContext.request.contextPath}/page/sample/list">重置</a>
         </form>
 
+        <%-- 样本表格：预览、物种、介质、采集时间、创建人、操作 --%>
         <table class="table table-hover align-middle">
             <thead class="table-light">
             <tr>
@@ -147,6 +157,7 @@
             </tbody>
         </table>
 
+        <%-- 分页区：链接带 queryString 以保留筛选条件 --%>
         <!-- 分页：保留筛选条件；切页前提示已选将被清空 -->
         <div class="pager text-center">
             共 ${page.total} 条，第 ${page.pageNum}/${page.pages} 页
@@ -168,6 +179,7 @@
             </c:if>
         </div>
 
+        <%-- 批量操作条：批量删除，管理员/专家还可批量关联物种 --%>
         <!-- 批量操作条 -->
         <div class="batchbar">
             <span style="font-size:13px;">已选 <b id="selCount">0</b> 项</span>
@@ -190,6 +202,7 @@
     </div>
 </main>
 
+<%-- 内联脚本：全选、物种下拉填充、删除、批量删除与批量关联 --%>
 <script>
     var ctx = '${pageContext.request.contextPath}';
     var PAGE_NUM = ${page.pageNum};

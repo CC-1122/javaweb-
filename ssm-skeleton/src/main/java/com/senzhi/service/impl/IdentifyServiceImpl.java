@@ -31,6 +31,10 @@ import java.util.Map;
 import java.util.Set;
 
 /** 识图/知音 Service：模拟识别与图鉴候选关联。 */
+// 职责：IdentifyService 的实现。建识别任务 → 领取并执行（当前全为 MOCK 模拟结果）→ 写结果 → 可请专家复核 → 可转成观察记录。
+// 调用方：IdentifyController；依赖：IdentifyTaskMapper、IdentifyResultMapper、BizObservationMapper、BizSpeciesMapper、BizFileMapper、ExpertProfileMapper、BizVerificationMapper、NotificationService、SampleService、SysUserService。
+// 关键规则：只能使用本人上传的文件；执行识别用 claimForInference 做"乐观领取"，并用保存点（savepoint）保证失败时只回滚识别写入、任务能落 FAILED；转观察与建样本在同一事务内，任何一步失败整体回滚。
+// 作者：森知团队
 @Service
 public class IdentifyServiceImpl implements IdentifyService {
     private static final Logger LOG = LoggerFactory.getLogger(IdentifyServiceImpl.class);
@@ -52,6 +56,8 @@ public class IdentifyServiceImpl implements IdentifyService {
 
     @Override
     @Transactional
+    // 关键步骤：1. 校验附件存在且是本人上传；2. 校验 subType 属于支持的识别类型（图像类或鸟鸣类）；
+    // 3. 校验 mediaType 与附件真实 fileType 一致；4. 置 MOCK/PENDING 后插入任务。
     public IdentifyTask createTask(Integer submitterId, String mediaType, String subType, Integer fileId) {
         if (fileId == null) throw new BusinessException("请先上传识别文件");
         BizFile file = fileMapper.selectById(fileId);
@@ -82,6 +88,8 @@ public class IdentifyServiceImpl implements IdentifyService {
 
     @Override
     @Transactional(noRollbackFor = BusinessException.class)
+    // 关键步骤：1. 查任务：已成功直接回读结果，非 PENDING/FAILED 拒绝重复执行；2. claimForInference 抢占任务（返回 1 才算抢到，防并发重复执行）；
+    // 3. 建保存点，写入 mock 结果并把任务置 SUCCESS；4. 出错则回滚到保存点、任务置 FAILED 并记录错误信息后抛出；5. 释放保存点。
     public Map<String, Object> runIdentification(Integer taskId) {
         IdentifyTask task = taskMapper.selectById(taskId);
         if (task == null) throw new BusinessException(404, "任务不存在");
@@ -134,6 +142,7 @@ public class IdentifyServiceImpl implements IdentifyService {
         }
     }
 
+    // 生成模拟识别结果：无人机计数直接返回带框的计数结果；其它类型从物种库按"偏好名称"排序后取前 1~2 条，并给递减的置信分。
     private List<IdentifyResult> mockResults(String type) {
         List<IdentifyResult> rows = new ArrayList<>();
         if ("DRONE_COUNT".equals(type)) {
@@ -168,6 +177,7 @@ public class IdentifyServiceImpl implements IdentifyService {
         return rows;
     }
 
+    // 构造一条空的模拟结果骨架：只设名次、来源 MOCK、复核状态未申请，具体物种由调用方补。
     private IdentifyResult mockResult(int rank) {
         IdentifyResult row = new IdentifyResult();
         row.setRankNum(rank);
@@ -176,6 +186,7 @@ public class IdentifyServiceImpl implements IdentifyService {
         return row;
     }
 
+    // 组装识别接口的返回体：任务本体 + 结果列表 + 一句"这是模拟结果"的提示，供前端统一渲染。
     private Map<String, Object> buildReturn(Integer taskId) {
         Map<String, Object> data = new HashMap<String, Object>();
         IdentifyTask task = taskMapper.selectById(taskId);
@@ -186,6 +197,7 @@ public class IdentifyServiceImpl implements IdentifyService {
     }
 
     @Override
+    // 关键步骤：1. 查任务（404 兜底）；2. 比对 submitterId，非本人抛 403；3. 返回任务。
     public IdentifyTask getOwnedTask(Integer userId, Integer taskId) {
         IdentifyTask task = taskMapper.selectById(taskId);
         if (task == null) throw new BusinessException(404, "识别任务不存在");
@@ -196,6 +208,7 @@ public class IdentifyServiceImpl implements IdentifyService {
     }
 
     @Override
+    // 关键步骤：1. 用 lockResult 加行锁取结果；2. 复用 getOwnedTask 校验该结果所属任务归不归当前用户。
     public IdentifyResult getOwnedResult(Integer userId, Integer resultId) {
         IdentifyResult result = resultMapper.lockResult(resultId);
         if (result == null) throw new BusinessException(404, "识别结果不存在");
@@ -205,6 +218,8 @@ public class IdentifyServiceImpl implements IdentifyService {
 
     @Override
     @Transactional
+    // 关键步骤：1. 校验结果归属；2. 已复核完成或已有复核记录则拒绝，复核申请中则拒绝重复提交；3. 校验背景说明长度；
+    // 4. 结果置 reviewStatus=PENDING 并记录背景与申请时间；5. 给全部在册专家发站内通知。
     public void requestVerification(Integer userId, Integer resultId, String background) {
         IdentifyResult result = getOwnedResult(userId, resultId);
         if (verificationMapper.count("IDENTIFY", resultId) > 0
@@ -230,6 +245,8 @@ public class IdentifyServiceImpl implements IdentifyService {
 
     @Override
     @Transactional
+    // 关键步骤：1. 用 lockById 锁任务行（与执行识别的 UPDATE 抢同一行）；2. 校验归属、不能在 PROCESSING 中删除；
+    // 3. 逐条锁定结果，已有复核记录或复核中则拒绝，否则删除结果；4. 最后删除任务本身。
     public void deleteOwnedTask(Integer userId, Integer taskId) {
         // 和领取任务的 UPDATE 锁住同一行，等识别事务结束后再读取结果。
         IdentifyTask task = taskMapper.lockById(taskId);
@@ -254,6 +271,8 @@ public class IdentifyServiceImpl implements IdentifyService {
 
     @Override
     @Transactional
+    // 关键步骤：1. 校验结果归属、必须有物种候选；2. 已转过观察则直接返回原 obsId（幂等）；3. 校验经纬度范围、说明长度、定位来源与精度；
+    // 4. 组装并插入观察记录（PRIVATE、待审核）；5. 用任务附件建样本并回填观察 id；6. 把 obsId 写回结果的 annotJson 完成双向关联。
     public Integer convertToObservation(Integer userId, Integer resultId, String obsDate,
                                         BigDecimal lng, BigDecimal lat,
                                         String habitat, String description, String locSource,
@@ -311,6 +330,7 @@ public class IdentifyServiceImpl implements IdentifyService {
         return observation.getObsId();
     }
 
+    // 安全解析 annotJson：为空返回空对象；是对象直接返回；是数组等非对象或非法 JSON 时包成 legacyAnnotation 字段保留原值。
     private ObjectNode annotationOf(IdentifyResult result) {
         String raw = result.getAnnotJson();
         if (raw == null || raw.trim().isEmpty()) return JSON.createObjectNode();
@@ -323,6 +343,7 @@ public class IdentifyServiceImpl implements IdentifyService {
         }
     }
 
+    // 判断该结果是否已转过观察：注解里没有 observationId 说明是新结果（未转换，返回 null）；有合法正整数则回查该观察是否仍存在。
     private Integer observationFor(IdentifyResult result) {
         JsonNode id = annotationOf(result).get("observationId");
         // 新结果显式记录未转换或观察编号。只有旧结果才尝试唯一关联。
@@ -332,11 +353,13 @@ public class IdentifyServiceImpl implements IdentifyService {
     }
 
     @Override
+    // 简单委托：按主键查识别任务，查不到返回 null。
     public IdentifyTask getTask(Integer taskId) {
         return taskMapper.selectById(taskId);
     }
 
     @Override
+    // 关键步骤：1. 纠正每页条数；2. PageHelper 分页；3. 按用户 + 媒体类型 + 状态查识别任务。
     public List<IdentifyTask> listByUser(Integer userId, String mediaType, String status, int pageNum, int pageSize) {
         if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
@@ -344,6 +367,7 @@ public class IdentifyServiceImpl implements IdentifyService {
     }
 
     @Override
+    // 关键步骤：查任务下全部结果，为有物种的结果补齐"已转观察的 obsId"与物种中文名/拉丁名，方便前端直接展示。
     public List<IdentifyResult> getResultsByTask(Integer taskId) {
         List<IdentifyResult> results = resultMapper.selectList(taskId, null);
         for (IdentifyResult result : results) {

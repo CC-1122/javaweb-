@@ -1,7 +1,14 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：注册页
+    路由：GET /page/register（PageController.register）
+    数据：无服务端数据，纯表单页
+    交互：提交 #registerForm → POST /api/auth/register，成功后自动登录并跳首页
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>注册 - 森知平台</title>
+<%-- 内联样式：密码明文切换按钮 --%>
 <style>
     .pw-field { position: relative; display: block; }
     .pw-field input { padding-right: 44px; }
@@ -14,6 +21,7 @@
 </style>
 </head>
 <body>
+<%-- 注册页主体：左侧品牌介绍 + 右侧注册表单 --%>
 <main class="auth-page" id="mainContent">
     <section class="auth-visual" aria-label="平台介绍">
         <a class="auth-brand" href="${pageContext.request.contextPath}/index.jsp"><span class="brand-mark"><i data-lucide="sprout"></i></span>森知平台</a>
@@ -21,6 +29,7 @@
         <div class="auth-points"><div class="auth-point"><i data-lucide="notebook-pen"></i><strong>个人观察</strong><small>数据独立归属</small></div><div class="auth-point"><i data-lucide="bookmark"></i><strong>物种收藏</strong><small>随时继续查阅</small></div><div class="auth-point"><i data-lucide="users"></i><strong>交流求证</strong><small>社区与专家协作</small></div></div>
     </section>
     <section class="auth-form-side">
+        <%-- 注册表单：账号、姓名、邮箱、密码、确认密码 --%>
         <form class="auth-form" id="registerForm">
             <a class="auth-back" href="${pageContext.request.contextPath}/page/login"><i data-lucide="arrow-left"></i>返回登录</a>
             <h2>创建账号</h2><p class="auth-intro">公开注册仅获得普通用户权限</p>
@@ -36,6 +45,7 @@
     </section>
 </main>
 <div id="appToast" class="app-toast" role="status" aria-live="polite"></div>
+<%-- 内联脚本：前端校验 + 调用 /api/auth/register --%>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var toggles = document.querySelectorAll('.pw-toggle');

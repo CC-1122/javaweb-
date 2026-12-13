@@ -3,15 +3,27 @@ package com.senzhi.entity;
 import java.time.LocalDateTime;
 
 /** 知识关系三元组实体 —— 对应 knowledge_relation 表 */
+// 用途：知识图谱三元组（主语 - 关系 - 宾语），如“大熊猫 - 栖息于 - 竹林”。
+// 注意：无展示扩展字段，所有字段均对应 knowledge_relation 表列。
+// 作者：森知团队
 public class KnowledgeRelation {
+    // 关系主键，自增
     private Integer relationId;
+    // 主语对象 ID（物种 ID 或知识实体 ID）
     private Integer subjectId;
+    // 主语类型：SPECIES（物种）/ ENTITY（知识实体）
     private String  subjectType;
+    // 关系谓词：HABITAT_IN（栖息于）/ EATS（以…为食）/ OBSERVED_IN（观测于）等
     private String  relationType;
+    // 宾语对象 ID（物种 ID 或知识实体 ID）
     private Integer objectId;
+    // 宾语类型，取值同 subjectType
     private String  objectType;
+    // 关系来源（文献/数据库名称）
     private String  source;
+    // 审核状态：0 待审核 / 1 已通过 / 2 已驳回
     private Integer auditStatus;
+    // 创建时间（LocalDateTime）
     private LocalDateTime createdAt;
 
     public KnowledgeRelation() {}

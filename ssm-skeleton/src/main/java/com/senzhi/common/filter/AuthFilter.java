@@ -36,6 +36,21 @@ import java.util.Set;
  * 说明：
  *   1) /api/** 一律返回 JSON，避免前端 fetch 拿到登录页 HTML 导致解析失败；
  *   2) /uploads/** 不再按“静态资源”放行，文件访问需登录（受控访问）。
+ *
+ * <p>解决的问题：把所有入口（页面、AJAX、文件下载）的“是否已登录”判断前置到
+ * 过滤器层，避免任何一个 Controller 忘写校验就形成未授权访问；同时兼顾
+ * 浏览器请求（重定向到登录页）与接口请求（返回 JSON 401）两种响应形态。</p>
+ *
+ * <p>链路位置：WebSecurityFilter（响应头 + 跨站写防护）→ <b>AuthFilter</b>
+ * → DispatcherServlet → AuthInterceptor（@RequireRole 角色校验）→ Controller。
+ * 因为工作在 DispatcherServlet 之前，此时还没有 Handler 信息，只能按 URL 做粗粒度判断。</p>
+ *
+ * <p>配置来源：web.xml 中 filter 的初始化参数 excludeUrls（逗号分隔的路径前缀），
+ * 以及通过 ServletContext 取到的 Spring 根容器 Bean（用户、角色、文件、社区 Mapper）。</p>
+ *
+ * 注意：本类未加 @Component，必须在 web.xml 中显式声明 &lt;filter&gt; 才会生效。
+ *
+ * @author 森知团队
  */
 public class AuthFilter implements Filter {
 
@@ -45,6 +60,17 @@ public class AuthFilter implements Filter {
     private BizFileMapper fileMapper;
     private CommunityPostMapper communityPostMapper;
 
+    /**
+     * 过滤器初始化（容器启动时调用一次）。
+     *
+     * <p>做两件事：① 读取 web.xml 的 excludeUrls 初始化参数并切成前缀集合；
+     * ② 从 ServletContext 拿到 Spring 根容器，取出后续鉴权需要的 Bean。
+     * 注意这里必须用 getRequiredWebApplicationContext——Filter 由容器创建，
+     * 不受 Spring 管理，无法用 @Autowired 注入。</p>
+     *
+     * @param filterConfig 容器传入的过滤器配置，用于读取 init-param 与 ServletContext
+     * @throws ServletException Spring 容器尚未就绪时抛出（配置错误应尽早暴露）
+     */
     @Override
     public void init(FilterConfig filterConfig) throws ServletException {
         String conf = filterConfig.getInitParameter("excludeUrls");
@@ -60,6 +86,26 @@ public class AuthFilter implements Filter {
         this.communityPostMapper = context.getBean(CommunityPostMapper.class);
     }
 
+    /**
+     * 过滤主流程：静态资源直放 → 刷新登录态 → 白名单直放 → 未登录则拦截。
+     *
+     * <p>处理顺序（顺序即优先级，不可随意调整）：</p>
+     * <ol>
+     *   <li>静态资源（/static/、/media/、css/js/图片/字体/音频）直接放行；</li>
+     *   <li>若 Session 里有用户，每次请求都回查数据库：账号被禁用或已删除则立即注销会话，
+     *       否则刷新角色列表写回 Session —— 保证“禁用/降权”实时生效，不必等 Session 过期；</li>
+     *   <li>excludeUrls 白名单与公开只读接口放行；</li>
+     *   <li>仍未登录时：/api/** 或异步请求返回 JSON 401；普通页面请求 302 跳登录页。</li>
+     * </ol>
+     *
+     * <p>拦截时直接 return、不再调用 chain.doFilter，请求链到此终止，不会进入 DispatcherServlet。</p>
+     *
+     * @param req   容器传入的请求（此处强转为 HttpServletRequest）
+     * @param resp  容器传入的响应（此处强转为 HttpServletResponse）
+     * @param chain 过滤器链，放行时调用其 doFilter 继续向下传递
+     * @throws IOException     写 JSON 或重定向时的 IO 异常
+     * @throws ServletException 下游处理抛出的 Servlet 异常
+     */
     @Override
     public void doFilter(ServletRequest req, ServletResponse resp, FilterChain chain)
             throws IOException, ServletException {
@@ -110,6 +156,18 @@ public class AuthFilter implements Filter {
         chain.doFilter(req, resp);
     }
 
+    /**
+     * 判断是否为“匿名可访问的公开只读请求”。
+     *
+     * <p>先要求方法是 GET/HEAD（写操作一律不放行），再按三类白名单匹配：
+     * 首页与公开页面、公开只读 API 前缀、以及“内置素材文件内容”接口。
+     * 用户上传的文件不在公开范围，必须登录并通过归属校验（见 isClasspathFile /
+     * isPublishedCommunityImage）。</p>
+     *
+     * @param request 当前请求，用于判断 HTTP method
+     * @param path    去掉 contextPath 后的请求路径
+     * @return true 表示无需登录即可访问
+     */
     private boolean isPublicRequest(HttpServletRequest request, String path) {
         if (!"GET".equalsIgnoreCase(request.getMethod()) && !"HEAD".equalsIgnoreCase(request.getMethod())) {
             return false;
@@ -137,6 +195,14 @@ public class AuthFilter implements Filter {
                 && (isClasspathFile(path) || isPublishedCommunityImage(path));
     }
 
+    /**
+     * 判断该文件是否已被某条已发布的社区帖子引用为配图。
+     *
+     * <p>用于放行“公示性”图片：社区帖子本身是公开内容，其配图也应无需登录可看。</p>
+     *
+     * @param path 形如 /api/file/{id}/content 的请求路径
+     * @return true 表示有已发布帖子引用该图片
+     */
     private boolean isPublishedCommunityImage(String path) {
         try {
             Integer fileId = Integer.valueOf(path.split("/")[3]);
@@ -146,6 +212,14 @@ public class AuthFilter implements Filter {
         }
     }
 
+    /**
+     * 判断文件是否属于随应用打包的内置素材（stored_path 以 classpath: 开头）。
+     *
+     * <p>内置素材是产品自带的演示资源，公开可看；用户上传的文件走磁盘存储，不在此列。</p>
+     *
+     * @param path 形如 /api/file/{id}/content 的请求路径
+     * @return true 表示是 classpath 内置素材
+     */
     private boolean isClasspathFile(String path) {
         try {
             Integer fileId = Integer.valueOf(path.split("/")[3]);
@@ -156,6 +230,12 @@ public class AuthFilter implements Filter {
         }
     }
 
+    /**
+     * 前缀匹配 web.xml 配置的 excludeUrls（如登录、注册、验证码、静态资源映射）。
+     *
+     * @param path 去掉 contextPath 后的请求路径
+     * @return true 表示命中白名单前缀，直接放行
+     */
     private boolean isExcluded(String path) {
         for (String ex : excludeUrls) {
             String key = ex.trim();
@@ -164,6 +244,15 @@ public class AuthFilter implements Filter {
         return false;
     }
 
+    /**
+     * 判断是否为前端静态资源（可匿名加载）。
+     *
+     * <p>注意 /api/ 开头一律不算静态资源，防止绕过鉴权；
+     * 用户上传目录也不再作为静态资源放行。</p>
+     *
+     * @param path 去掉 contextPath 后的请求路径
+     * @return true 表示静态资源，无需登录
+     */
     private boolean isStatic(String path) {
         if (path.startsWith("/api/")) return false;
         return path.startsWith("/static/") || path.startsWith("/media/")
@@ -175,6 +264,16 @@ public class AuthFilter implements Filter {
     }
 
     /** /api/** 或显式声明的异步请求，一律返回 JSON */
+    /**
+     * 判断调用方期望的响应体类型（用于决定未登录时返回 JSON 还是跳登录页）。
+     *
+     * <p>判定依据依次为：路径以 /api/ 开头、X-Requested-With: XMLHttpRequest、
+     * Accept 头包含 application/json。任一命中即视为接口请求。</p>
+     *
+     * @param req  当前请求，用于读取请求头
+     * @param path 去掉 contextPath 后的请求路径
+     * @return true 表示应返回 JSON
+     */
     private boolean isJsonRequest(HttpServletRequest req, String path) {
         if (path.startsWith("/api/")) return true;
         String xhr = req.getHeader("X-Requested-With");
@@ -183,6 +282,17 @@ public class AuthFilter implements Filter {
         return accept != null && accept.contains("application/json");
     }
 
+    /**
+     * 直接写出统一格式的 JSON 响应体（code/msg/data）。
+     *
+     * <p>HTTP 状态码固定 200，业务错误码放在响应体的 code 字段，
+     * 与 Result 的约定保持一致，便于前端统一拦截处理。</p>
+     *
+     * @param response 响应对象
+     * @param code     业务码（401 未登录等）
+     * @param msg      提示文案，会直接拼进 JSON，禁止包含未转义的双引号
+     * @throws IOException 输出流写入失败
+     */
     private void writeJson(HttpServletResponse response, int code, String msg) throws IOException {
         response.setStatus(HttpServletResponse.SC_OK);
         response.setContentType("application/json;charset=UTF-8");
@@ -191,6 +301,11 @@ public class AuthFilter implements Filter {
                 "{\"code\":" + code + ",\"msg\":\"" + msg + "\",\"data\":null}");
     }
 
+    /**
+     * 过滤器销毁回调。本过滤器未持有需要释放的资源，留空实现即可。
+     *
+     * <p>容器关闭或应用重新部署时调用。</p>
+     */
     @Override
     public void destroy() { }
 }

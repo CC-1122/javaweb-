@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.CommunityLikeMapper">
+    <!--
+      CommunityLikeMapper —— 社区点赞表 community_like 的 SQL 映射。
+      主要语句：点赞记录列表、详情、点赞、更新、取消点赞、计数（帖子点赞数来源）。
+      调用方：com.senzhi.mapper.CommunityLikeMapper 接口。
+    -->
 
+    <!-- community_like 表字段与 CommunityLike 实体的映射（点赞主键、帖子、用户、点赞时间） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.CommunityLike">
         <id     column="id"         property="id"/>
         <result column="post_id"    property="postId"/>
@@ -10,6 +16,7 @@
         <result column="created_at" property="createdAt"/>
     </resultMap>
 
+    <!-- 点赞列表：按 postId、userId 过滤，id 倒序，返回 List<CommunityLike> -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM community_like
         <where>
@@ -19,16 +26,19 @@
         ORDER BY id DESC
     </select>
 
+    <!-- 按主键 id 查询点赞记录，返回 CommunityLike -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM community_like WHERE id = #{id}
     </select>
 
+    <!-- 点赞：插入帖子与用户，自增主键回填 id（唯一索引冲突由上层捕获） -->
     <insert id="insert" parameterType="com.senzhi.entity.CommunityLike"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO community_like (post_id, user_id)
         VALUES (#{postId}, #{userId})
     </insert>
 
+    <!-- 按 id 更新点赞记录（当前无可写字段，仅保留语句位置） -->
     <update id="update">
         UPDATE community_like
         <set>
@@ -36,10 +46,12 @@
         WHERE id = #{id}
     </update>
 
+    <!-- 按主键 id 取消点赞（物理删除） -->
     <delete id="deleteById">
         DELETE FROM community_like WHERE id = #{id}
     </delete>
 
+    <!-- 按 postId、userId 统计点赞数，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM community_like
         <where>

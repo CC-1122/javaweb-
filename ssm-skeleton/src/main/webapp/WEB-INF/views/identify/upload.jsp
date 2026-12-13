@@ -1,15 +1,24 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：识图知音（多模态识别上传页）
+    路由：GET /page/identify/upload、GET /page/identify/voice（均返回本视图，PageController）
+    数据：无服务端属性；URL 参数 type 指定默认识别类型
+    交互：选/拖文件 → POST /api/file/upload → POST /api/identify/submit；可申请专家复核、转为观察记录
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>识图知音 - 森知平台</title></head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：左上传区 + 右识别结果区 --%>
 <main id="mainContent" class="app-main page-shell">
     <div class="page-heading">
         <div><span class="eyebrow">MULTIMODAL IDENTIFICATION</span><h1>识图知音</h1><p>上传真实文件并保存任务，识别、观察和专家结论分别留痕。</p></div>
         <div class="heading-actions"><a class="btn-app secondary" href="${pageContext.request.contextPath}/page/identify/list"><i data-lucide="history"></i>识别历史</a></div>
     </div>
+    <%-- 两栏布局：识别表单 / 识别结果 --%>
     <div class="identify-layout">
+        <%-- 左栏：选择任务类型、上传媒体、开始识别 --%>
         <section class="identify-form">
             <h2>1. 选择任务与媒体</h2>
             <div class="task-types" role="tablist" aria-label="识别任务类型">
@@ -36,6 +45,7 @@
             <div class="field-error" id="uploadError" role="alert"></div>
             <div class="notice-box"><i data-lucide="info"></i><span id="modelHint"></span></div>
         </section>
+        <%-- 右栏：识别结果（脚本渲染候选、分值、操作按钮） --%>
         <section class="identify-results" aria-live="polite">
             <h2>识别结果</h2>
             <div id="resultBox"><div class="result-placeholder"><div><i data-lucide="scan-line"></i><p>完成上传后，候选物种和分值将在这里显示</p></div></div></div>
@@ -43,6 +53,7 @@
     </div>
 </main>
 
+<%-- 弹层：申请专家复核（填写观察背景） --%>
 <div class="app-modal-mask" id="reviewModal">
     <form class="app-modal" id="reviewForm">
         <div class="app-modal-head"><h2>申请专家复核</h2><button type="button" data-close="reviewModal" aria-label="关闭"><i data-lucide="x"></i></button></div>
@@ -56,6 +67,7 @@
     </form>
 </div>
 
+<%-- 弹层：把识别结果保存为观察记录（日期、坐标、生境） --%>
 <div class="app-modal-mask" id="observationModal">
     <form class="app-modal" id="observationForm">
         <div class="app-modal-head"><h2>保存为观察记录</h2><button type="button" data-close="observationModal" aria-label="关闭"><i data-lucide="x"></i></button></div>
@@ -79,7 +91,9 @@
     </form>
 </div>
 
+<%-- 公共识别结果渲染脚本（被本页与 identify/list.jsp、expert/workbench.jsp 复用） --%>
 <script src="${pageContext.request.contextPath}/static/js/identify-view.js?v=mock3"></script>
+<%-- 内联脚本：文件选择/校验/预览、上传识别、复核与转观察 --%>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var ctx = window.APP_CONTEXT || '';

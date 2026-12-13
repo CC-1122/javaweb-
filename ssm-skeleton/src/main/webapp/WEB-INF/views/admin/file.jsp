@@ -1,5 +1,11 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%--
+    页面：文件管理（上传文件与引用关系）
+    路由：GET /page/admin/file（AdminPageController.fileList，服务端校验 ADMIN/SUPER_ADMIN）
+    数据：session 的 LOGIN_USER 用于右上角显示；文件由 /api/admin/file/list 异步加载
+    交互：按文件名/类型筛选；引用检查（.../refs）、删除、批量删除（DELETE /api/admin/file/{id}）
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -17,6 +23,7 @@
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：标题栏 + 筛选栏 + 文件表格 + 分页 --%>
 <main id="mainContent" role="main" class="app-main page-shell">
     <div class="page-heading">
         <div>
@@ -32,6 +39,7 @@
         </div>
     </div>
 
+    <%-- 筛选栏：文件名关键字、类型、批量删除 --%>
     <div class="filter-bar">
         <input id="keyword" class="form-control" style="width:240px;" placeholder="文件名关键字"/>
         <select id="fileType" class="form-select" style="width:140px;">
@@ -46,6 +54,7 @@
         <button class="btn btn-outline-danger" id="btnBatchDel" type="button" disabled onclick="batchDel()">批量删除</button>
     </div>
 
+    <%-- 文件表格容器 --%>
     <section class="data-panel">
         <table class="table table-hover align-middle">
             <thead class="table-light">
@@ -66,6 +75,7 @@
     <div class="pager text-center" id="pager"></div>
 </main>
 
+<%-- 内联脚本：加载文件、格式化大小、引用检查、删除 --%>
 <script>
     var ctx = '${pageContext.request.contextPath}';
     var PAGE = 1, PAGESIZE = 15;

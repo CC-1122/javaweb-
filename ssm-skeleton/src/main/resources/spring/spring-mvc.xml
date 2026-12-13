@@ -13,6 +13,7 @@
          http://www.springframework.org/schema/mvc       http://www.springframework.org/schema/mvc/spring-mvc.xsd">
 
   <!-- ============ 1. 属性文件 ============ -->
+  <!-- 读取 db.properties，为下面 ${...} 占位符（如 upload.max.size）提供取值 -->
   <context:property-placeholder location="classpath:db.properties" ignore-unresolvable="true"/>
 
   <!-- ============ 2. 只扫 Controller ============ -->
@@ -22,6 +23,7 @@
   </context:component-scan>
 
   <!-- ============ 2. 开启 MVC 注解驱动 ============ -->
+  <!-- 开启 MVC 注解驱动：注册 RequestMapping 处理器映射/适配器、JSON 消息转换器与参数校验 -->
   <mvc:annotation-driven/>
 
   <!-- ============ 3. 静态资源放行 ============ -->
@@ -37,6 +39,7 @@
   <mvc:default-servlet-handler/>
 
   <!-- ============ 4. JSP 视图解析器 ============ -->
+  <!-- JSP 视图解析器：逻辑视图名 name -> /WEB-INF/views/name.jsp，输出 text/html;charset=UTF-8 -->
   <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
     <property name="prefix" value="/WEB-INF/views/"/>
     <property name="suffix" value=".jsp"/>
@@ -44,6 +47,7 @@
   </bean>
 
   <!-- ============ 5. 文件上传 ============ -->
+  <!-- 文件上传解析器：处理 multipart/form-data，上限取 upload.max.size，默认编码 UTF-8 -->
   <bean id="multipartResolver" class="org.springframework.web.multipart.commons.CommonsMultipartResolver">
     <property name="maxUploadSize" value="${upload.max.size}"/>
     <property name="defaultEncoding" value="UTF-8"/>

@@ -1,10 +1,17 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：社区帖子详情
+    路由：GET /page/community/detail（PageController.communityDetail）
+    数据：scriptlet 取 session 的 LOGIN_USER，把登录态输出给脚本（IS_LOGIN）
+    交互：/api/community/post/{id} 取帖子；点赞 POST/DELETE .../like；评论 .../comments、.../comment
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8"/>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>帖子详情</title>
+    <%-- 内联样式：帖子卡片、点赞、评论区 --%>
     <style>
         .post-card {
             background:var(--paper); border:1px solid var(--line); border-radius:10px; box-shadow:0 2px 12px rgba(18,45,36,.06); padding:28px; margin-bottom:20px;
@@ -74,6 +81,7 @@
     <%@ include file="/WEB-INF/views/common/nav.jsp" %>
     <% Object u = session.getAttribute("LOGIN_USER"); %>
 
+    <%-- 页面主体：标题栏 + 帖子容器 + 评论面板 --%>
     <main id="mainContent" role="main" class="app-main page-shell">
         <div class="page-heading">
             <div>
@@ -86,8 +94,10 @@
             </div>
         </div>
 
+        <%-- 帖子主体容器（脚本渲染标题、作者、正文、点赞数） --%>
         <div id="postArea"><div class="loading"><i data-lucide="loader"></i> 加载中...</div></div>
 
+        <%-- 评论面板：登录才显示输入框，否则提示登录 --%>
         <div class="comments-panel" id="commentsPanel">
             <h3><i data-lucide="message-circle"></i> 评论 <span id="cmtCount" style="color:var(--muted);font-size:13px;font-weight:normal"></span></h3>
 
@@ -113,6 +123,7 @@
         </div>
     </main>
 
+<%-- 内联脚本：加载帖子与评论、点赞、发表评论、按状态控制入口 --%>
 <script>
 var ctx = '${pageContext.request.contextPath}';
 var POST_ID = null;

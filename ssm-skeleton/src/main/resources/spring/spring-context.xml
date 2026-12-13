@@ -26,6 +26,7 @@
   <context:property-placeholder location="classpath:db.properties" ignore-unresolvable="true"/>
 
   <!-- ============ 2. Druid 数据源 ============ -->
+  <!-- Druid 数据源：连接信息与连接池参数全部取自 db.properties，init 时建连、close 时释放 -->
   <bean id="dataSource" class="com.alibaba.druid.pool.DruidDataSource" init-method="init" destroy-method="close">
     <property name="driverClassName" value="${jdbc.driver}"/>
     <property name="url" value="${jdbc.url}"/>
@@ -42,9 +43,11 @@
   </bean>
 
   <!-- ============ 3. 事务管理器（声明式事务） ============ -->
+  <!-- 事务管理器：基于 dataSource 的 DataSourceTransactionManager，负责 Service 层 @Transactional 的提交与回滚 -->
   <bean id="transactionManager" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">
     <property name="dataSource" ref="dataSource"/>
   </bean>
+  <!-- 开启 @Transactional 注解驱动，事务切面统一使用上面的 transactionManager -->
   <tx:annotation-driven transaction-manager="transactionManager"/>
 
   <!-- JdbcTemplate（概览统计用） -->
@@ -53,8 +56,10 @@
   </bean>
 
   <!-- ============ 4. MyBatis 配置 ============ -->
+  <!-- Mapper 接口扫描：把 com.senzhi.mapper 下的接口注册为 Spring Bean（无需写实现类） -->
   <mybatis:scan base-package="com.senzhi.mapper"/>
 
+  <!-- SqlSessionFactory：绑定 dataSource、mybatis-config.xml、mapper/*.xml、实体别名包，并挂载 PageHelper 插件 -->
   <bean id="sqlSessionFactory" class="org.mybatis.spring.SqlSessionFactoryBean">
     <property name="dataSource" ref="dataSource"/>
     <property name="configLocation" value="classpath:mybatis-config.xml"/>
@@ -63,6 +68,7 @@
     <!-- PageHelper 插件 -->
     <property name="plugins">
       <array>
+        <!-- PageHelper 分页插件：MySQL 方言，reasonable 修正越界页码，可自动生成 count 语句 -->
         <bean class="com.github.pagehelper.PageInterceptor">
           <property name="properties">
             <props>

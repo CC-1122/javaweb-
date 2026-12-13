@@ -6,31 +6,59 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 /** 观察记录列表 VO（含物种/任务/记录人名称） */
+// 用途：观察记录列表页/接口用的视图对象（VO），把 biz_observation 与物种名、任务名、记录人名拼在一起展示。
+// 注意：本类不落表；observerName、taskName、speciesName 为联表查询得到的展示扩展字段。
+// 作者：森知团队
 public class ObservationView {
+    // 观察记录 ID，对应 biz_observation.obs_id
     private Integer obsId;
+    // 记录人 ID，对应 sys_user.user_id
     private Integer observerId;
+    // 数据归属单位 ID，对应 org_organization.org_id
     private Integer orgId;
+    // 展示扩展字段：记录人姓名，联表 sys_user 得到
     private String  observerName;
+    // 所属任务 ID，对应 field_task.task_id
     private Integer taskId;
+    // 展示扩展字段：任务名称，联表 field_task 得到
     private String  taskName;
+    // 物种 ID，对应 biz_species.species_id；可为空（待鉴定）
     private Integer speciesId;
+    // 展示扩展字段：物种中文名，联表 biz_species 得到
     private String  speciesName;
+    // 暂定名：鉴定前填写的临时中文名
     private String  tentativeName;
+    // 观察日期（LocalDate，格式 yyyy-MM-dd）
     private LocalDate obsDate;
+    // 个体数量，单位：只/株
     private Integer quantity;
+    // 生境描述
     private String  habitat;
+    // 行为描述
     private String  behavior;
+    // 实测经度（WGS84 十进制度）
     private BigDecimal lng;
+    // 实测纬度（WGS84 十进制度）
     private BigDecimal lat;
+    // 定位原始经度（手工补位前设备返回的坐标）
     private BigDecimal rawLng;
+    // 定位原始纬度（手工补位前设备返回的坐标）
     private BigDecimal rawLat;
+    // 定位来源：GPS / MAP / MANUAL / MOCK
     private String  locSource;
+    // 定位精度，单位：米
     private BigDecimal locPrecision;
+    // 手工补位原因（补位时必填）
     private String  manualReason;
+    // 补位审批状态：0 无补位 / 1 待审批 / 2 已通过 / 3 已驳回
     private Integer fixStatus;
+    // 提交时的任务计划版本号，用于核对是否基于最新计划采集
     private Integer taskVersion;
+    // 审核状态：0 待核实 / 1 已核实 / 2 已驳回
     private Integer auditStatus;
+    // 备注/补充描述
     private String  description;
+    // 创建时间（LocalDateTime）；页面展示用 getCreatedAtText()
     private LocalDateTime createdAt;
 
     public Integer getObsId() { return obsId; }

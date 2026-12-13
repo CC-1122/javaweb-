@@ -2,6 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.ExportMapper">
+    <!--
+      ExportMapper —— 数据导出专用只读查询 Mapper，跨表联查后直接返回 Map（不写库）。
+      主要语句：点位导出、样本导出、观察定位导出、任务验收导出；均带 admin / orgManager / 普通用户三级数据权限过滤。
+      调用方：com.senzhi.mapper.ExportMapper 接口。
+    -->
 
     <!-- ============================================================ -->
     <!-- 1. 计划/采集点位 field_survey_site                            -->

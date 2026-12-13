@@ -1,15 +1,24 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%--
+    页面：作业区管理（含边界绘制与分区）
+    路由：GET /page/area/list（PageController.areaList）
+    数据：JSTL 用 session 角色标志位 _szOrgManager / _szAdmin 控制新建与批量停用
+    交互：/api/area/list 加载作业区；地图绘制多边形/圆形边界保存；分区管理与批量停用
+    说明：head 额外 include common/map-config.jspf 与 Leaflet
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><link rel="stylesheet" href="${pageContext.request.contextPath}/static/vendor/leaflet/leaflet.css"/><script src="${pageContext.request.contextPath}/static/vendor/leaflet/leaflet.js"></script><%@ include file="/WEB-INF/views/common/map-config.jspf" %><title>作业区 - 森知平台</title></head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：标题栏 + 筛选栏 + 作业区表格 + 分页 --%>
 <main id="mainContent" class="app-main page-shell">
     <div class="page-heading"><div><span class="eyebrow">SPATIAL MANAGEMENT</span><h1>作业区</h1><p>边界与版本由数据库保存；仅显示当前账号所属单位或全域管理范围。</p></div><c:if test="${_szOrgManager or _szAdmin}"><button class="btn-app" id="newArea" type="button"><i data-lucide="map-pin-plus"></i>新建作业区</button></c:if></div>
     <div class="filter-bar"><input id="keyword" class="form-control" style="width:240px" placeholder="作业区名称"/><button class="btn-app" id="searchButton" type="button"><i data-lucide="search"></i>查询</button><c:if test="${_szOrgManager or _szAdmin}"><button class="btn btn-outline-danger" id="batchDeactivate" type="button" disabled><i data-lucide="archive"></i>批量停用</button><span>已选 <span id="selectedCount">0</span> 项</span></c:if></div>
     <section class="data-panel"><div class="table-responsive"><table class="table align-middle"><thead><tr><c:if test="${_szOrgManager or _szAdmin}"><th>选择</th></c:if><th>名称</th><th>单位</th><th>生境</th><th>中心坐标（WGS84）</th><th>边界 / 版本</th><th>操作</th></tr></thead><tbody id="areaBody"><tr><td colspan="7" class="loading-state">正在读取作业区...</td></tr></tbody></table></div></section><div id="pagination"></div>
 </main>
+<%-- 弹窗：新建 / 编辑作业区及边界（地图交互，仅管理者可见） --%>
 <c:if test="${_szOrgManager or _szAdmin}">
 <div class="app-modal-mask" id="areaModal"><form class="app-modal" id="areaForm" style="width:min(900px,100%)"><div class="app-modal-head"><h2 id="areaFormTitle">新建作业区</h2><button type="button" id="closeArea" aria-label="关闭"><i data-lucide="x"></i></button></div><div class="app-modal-body">
     <input type="hidden" id="editAreaId"/><div class="row g-3"><div class="col-md-6"><div class="field"><label>作业区名称</label><input id="areaName" required maxlength="120"/></div></div><div class="col-md-6"><div class="field"><label>所属单位</label><select id="areaOrg" required></select></div></div><div class="col-md-6"><div class="field"><label>生境</label><input id="areaHabitat" maxlength="120" placeholder="例如 山地针阔混交林"/></div></div><div class="col-md-6"><div class="field"><label>行政区划</label><input id="areaAdmin" maxlength="200" placeholder="省 / 市 / 区县，公开页面只展示模糊范围"/></div></div><div class="col-md-6"><div class="field"><label>中心经度</label><input id="centerLng" required type="number" min="-180" max="180" step="0.000001"/></div></div><div class="col-md-6"><div class="field"><label>中心纬度</label><input id="centerLat" required type="number" min="-90" max="90" step="0.000001"/></div></div><div class="col-md-6"><div class="field"><label>边界类型</label><select id="boundaryType"><option value="POLYGON">多边形</option><option value="RECT">闭合矩形</option><option value="CIRCLE">圆形</option></select></div></div><div class="col-md-6"><div class="field" id="radiusField" hidden><label>半径（米）</label><input id="radiusM" type="number" min="1" max="1000000" value="500"/></div></div></div>
@@ -18,6 +27,7 @@
     <div class="notice-box info" style="margin-top:10px"><i data-lucide="info"></i><span>服务端会校验坐标、闭合、有效面积和自交。保存边界会生成新版本，不覆盖历史任务计划。</span></div><div class="field-error" id="areaError"></div><button class="btn-app" type="submit"><i data-lucide="save"></i>保存作业区与边界</button>
 </div></form></div>
 </c:if>
+<%-- 弹窗：作业区分区管理（列表 + 边界 JSON 编辑） --%>
 <div class="app-modal-mask" id="subAreaModal">
     <form class="app-modal" id="subAreaForm" style="width:min(760px,100%)">
         <div class="app-modal-head">
@@ -41,6 +51,7 @@
         </div>
     </form>
 </div>
+<%-- 内联脚本：加载作业区、Leaflet 边界绘制、分区增改停用 --%>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
     var ctx=window.APP_CONTEXT||'',page=1,pageSize=10,selected={},map=null,centerMarker=null,polygon=null,vertices=[],polyline=null,editing=false,currentSubAreaAreaId=null;
