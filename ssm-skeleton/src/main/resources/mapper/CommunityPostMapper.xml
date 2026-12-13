@@ -33,7 +33,6 @@
     <select id="selectList" resultMap="BaseMap">
         SELECT cp.*,
                COALESCE(NULLIF(u.real_name, ''), u.username) AS author_name,
-               0 AS view_count,
                (SELECT COUNT(*) FROM community_like l WHERE l.post_id = cp.post_id) AS like_count,
                (SELECT COUNT(*) FROM community_comment c WHERE c.post_id = cp.post_id AND c.status = 1) AS comment_count
         FROM community_post cp
@@ -53,7 +52,6 @@
     <select id="selectById" resultMap="BaseMap">
         SELECT cp.*,
                COALESCE(NULLIF(u.real_name, ''), u.username) AS author_name,
-               0 AS view_count,
                (SELECT COUNT(*) FROM community_like l WHERE l.post_id = cp.post_id) AS like_count,
                (SELECT COUNT(*) FROM community_comment c WHERE c.post_id = cp.post_id AND c.status = 1) AS comment_count
         FROM community_post cp
@@ -114,7 +112,6 @@
     <select id="selectPublished" resultMap="BaseMap">
         SELECT cp.*,
                COALESCE(NULLIF(u.real_name, ''), u.username) AS author_name,
-               0 AS view_count,
                (SELECT COUNT(*) FROM community_like l WHERE l.post_id = cp.post_id) AS like_count,
                (SELECT COUNT(*) FROM community_comment c WHERE c.post_id = cp.post_id AND c.status = 1) AS comment_count
         FROM community_post cp
