@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.OrgMemberMapper">
+    <!--
+      OrgMemberMapper —— 单位成员表 org_member 的 SQL 映射。
+      主要语句：成员列表（联查用户姓名）、详情、加入单位、更新职务/状态、移除、计数。
+      调用方：com.senzhi.mapper.OrgMemberMapper 接口。
+    -->
 
+    <!-- org_member 表字段与 OrgMember 实体的映射（成员主键、单位、用户、职务、状态、加入时间，扩展姓名/账号） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.OrgMember">
         <id     column="id"       property="id"/>
         <result column="org_id"   property="orgId"/>
@@ -14,6 +20,7 @@
         <result column="username" property="username"/>
     </resultMap>
 
+    <!-- 成员列表：LEFT JOIN sys_user 取真实姓名与账号，可按 orgId、userId、status 过滤，id 倒序 -->
     <select id="selectList" resultMap="BaseMap">
         SELECT m.*, u.real_name, u.username
         FROM org_member m
@@ -26,16 +33,19 @@
         ORDER BY m.id DESC
     </select>
 
+    <!-- 按主键 id 查询单位成员，返回 OrgMember -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM org_member WHERE id = #{id}
     </select>
 
+    <!-- 把用户加入单位（单位、用户、职务、状态），自增主键回填 id -->
     <insert id="insert" parameterType="com.senzhi.entity.OrgMember"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO org_member (org_id, user_id, duty, status)
         VALUES (#{orgId}, #{userId}, #{duty}, #{status})
     </insert>
 
+    <!-- 更新成员职务与状态（只写非空字段），条件 id -->
     <update id="update">
         UPDATE org_member
         <set>
@@ -45,10 +55,12 @@
         WHERE id = #{id}
     </update>
 
+    <!-- 按 id 物理删除单位成员（移出单位） -->
     <delete id="deleteById">
         DELETE FROM org_member WHERE id = #{id}
     </delete>
 
+    <!-- 按 orgId、userId 统计成员数（也用于判断是否已在单位内），返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM org_member
         <where>

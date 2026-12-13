@@ -1,4 +1,10 @@
 <%@ page pageEncoding="UTF-8" %>
+<%--
+    片段：公共 <head> 资源（common/head.jspf）
+    被哪些页面 include：几乎所有页面在 <head> 内 include
+    提供内容：viewport、favicon、Bootstrap CSS、app.css、app.js、lucide 图标，并注入 window.APP_CONTEXT
+    注意：不包含 <title>，由各页面自行声明
+--%>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="color-scheme" content="light"/>
 <link rel="icon" type="image/svg+xml" href="${pageContext.request.contextPath}/static/favicon.svg"/>

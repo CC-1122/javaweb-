@@ -13,6 +13,10 @@ import java.util.List;
 import java.util.Map;
 
 /** 概览统计实现：参数化动态 SQL，统计与明细共用同一套筛选口径 */
+// 职责：OverviewStatsService 的实现。按日期/单位/作业区/物种大类动态拼 where 条件，用 JdbcTemplate 跑聚合 SQL 出各项指标。
+// 调用方：OverviewStatsController、OverviewService（复用统计口径）；依赖：JdbcTemplate。
+// 关键规则：全部用 ? 占位符参数化（防 SQL 注入）；样本侧筛选统一由 sampleWhere 生成，保证卡片与图表数字对得上。
+// 作者：森知团队
 @Service
 public class OverviewStatsServiceImpl implements OverviewStatsService {
 
@@ -21,6 +25,7 @@ public class OverviewStatsServiceImpl implements OverviewStatsService {
     // ==================== 统计卡片 ====================
 
     @Override
+    // 关键步骤：按"物种 → 样本（总数/待鉴定/图片/音频）→ 观察记录 → 作业区/项目/任务 → 用户与待办"逐块拼 SQL 并执行 COUNT，结果按顺序放进 LinkedHashMap。
     public Map<String, Object> summary(String startDate, String endDate,
                                        Integer orgId, Integer areaId, String category) {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
@@ -97,6 +102,7 @@ public class OverviewStatsServiceImpl implements OverviewStatsService {
     // ==================== 任务状态分布 ====================
 
     @Override
+    // 关键步骤：遍历任务状态机的 8 个状态，每个状态渲染一次带筛选条件的 COUNT，拼成有序的"状态 -> 数量"。
     public Map<String, Integer> taskStatus(Integer orgId, Integer areaId,
                                            String startDate, String endDate) {
         Map<String, Integer> m = new LinkedHashMap<String, Integer>();
@@ -118,6 +124,7 @@ public class OverviewStatsServiceImpl implements OverviewStatsService {
     // ==================== 地图 ====================
 
     @Override
+    // 关键步骤：type=area 时返回作业区中心点；否则按作业区聚合观察点（经纬度取均值，最多 500 个），再按 orgId/areaId/大类/日期过滤。
     public List<Map<String, Object>> geo(String type, Integer orgId, Integer areaId,
                                          String category, String startDate, String endDate) {
         List<Object> args = new ArrayList<Object>();
@@ -151,6 +158,7 @@ public class OverviewStatsServiceImpl implements OverviewStatsService {
     // ==================== 图表 ====================
 
     @Override
+    // 关键步骤：复用 sampleWhere 生成筛选条件，按物种分组统计图片数/音频数/总数，按总数倒序取 limit 条（limit 非正数时按 10）。
     public List<Map<String, Object>> sampleBySpecies(String category, Integer orgId, Integer areaId,
                                                      String startDate, String endDate, int limit) {
         List<Object> args = new ArrayList<Object>();
@@ -168,6 +176,7 @@ public class OverviewStatsServiceImpl implements OverviewStatsService {
     }
 
     @Override
+    // 关键步骤：复用 sampleWhere 生成筛选条件，按 media_type 分组统计样本数，供媒体构成饼图使用。
     public List<Map<String, Object>> sampleByMedia(String category, Integer orgId, Integer areaId,
                                                    String startDate, String endDate) {
         List<Object> args = new ArrayList<Object>();
@@ -179,6 +188,8 @@ public class OverviewStatsServiceImpl implements OverviewStatsService {
     }
 
     @Override
+    // 关键步骤：以物种表为主表 LEFT JOIN 样本表，把样本侧筛选写进 ON 条件，从而保证"0 样本"的物种也能出现在结果里；
+    // 再按物种分组统计图片数与音频数，按图片数倒序返回。
     public List<Map<String, Object>> speciesMedia(String category, Integer orgId, Integer areaId,
                                                   String startDate, String endDate) {
         List<Object> args = new ArrayList<Object>();
@@ -206,6 +217,7 @@ public class OverviewStatsServiceImpl implements OverviewStatsService {
 
     // ==================== 工具 ====================
 
+    // 统一的样本筛选条件构造器：拼接 where 子句，同时把对应参数按顺序塞进 args（两者必须一一对应）。
     private String sampleWhere(List<Object> args, String startDate, String endDate,
                                Integer orgId, Integer areaId, String category) {
         StringBuilder w = new StringBuilder(" WHERE s.deleted_flag = 0 ");
@@ -217,11 +229,13 @@ public class OverviewStatsServiceImpl implements OverviewStatsService {
         return w.toString();
     }
 
+    // 执行单值 COUNT SQL 并转成 int，结果为 null 时返回 0。
     private int one(String sql, List<Object> args) {
         Integer v = jdbc.queryForObject(sql, Integer.class, args.toArray());
         return v == null ? 0 : v.intValue();
     }
 
+    // 判断字符串"有内容"（非 null 且去空格后非空），用于决定是否追加该筛选条件。
     private boolean notEmpty(String s) {
         return s != null && !s.trim().isEmpty();
     }

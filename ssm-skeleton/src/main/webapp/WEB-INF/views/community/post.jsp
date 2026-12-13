@@ -1,12 +1,20 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：发布 / 编辑社区分享
+    路由：GET /page/community/post（PageController.communityPost）
+    数据：无服务端属性；URL 参数 postId 存在时为编辑模式（仅草稿/退回内容可编辑）
+    交互：上传照片 → POST /api/file/upload；保存 → POST/PUT /api/community/post，再调 .../submit 提交审核
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>分享观察 - 森知社区</title></head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：返回链接 + 标题 + 表单 --%>
 <main id="mainContent" class="app-main page-shell narrow">
     <a class="btn-app secondary" href="${pageContext.request.contextPath}/page/community/list" style="margin-bottom:18px"><i data-lucide="arrow-left"></i>返回社区</a>
     <div class="page-heading"><div><span class="eyebrow">COMMUNITY EDITOR</span><h1>分享自然观察</h1><p>内容先保存为草稿，再提交审核；审核通过后才会公开显示。</p></div></div>
+    <%-- 分享表单：分类、标题、正文、照片、提交按钮 --%>
     <form class="identify-form" id="postForm">
         <div class="field"><label for="category">分享分类</label><select id="category" required><option value="NOTE">观察笔记</option><option value="SCIENCE">科普分享</option><option value="IDENTIFY_REQUEST">求鉴定</option></select></div>
         <div class="field"><label for="title">标题</label><input id="title" required maxlength="100" placeholder="例如：校园银杏观察记录"/><span class="field-hint"><span id="titleCount">0</span>/100</span></div>
@@ -17,6 +25,7 @@
         <div class="heading-actions"><button class="btn-app" id="publishButton" type="submit"><i data-lucide="send"></i>保存并提交审核</button><a class="btn-app secondary" href="${pageContext.request.contextPath}/page/community/list">取消</a></div>
     </form>
 </main>
+<%-- 内联脚本：编辑态回填、图片预览与上传、保存并提交审核 --%>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var title = document.getElementById('title');

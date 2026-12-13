@@ -1,17 +1,30 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：专家工作台
+    路由：GET /page/expert/workbench（PageController.expertWorkbench，服务端校验 EXPERT/SUPER_ADMIN，否则 error/403）
+    数据：无服务端属性；分派问题与待复核记录由接口异步加载
+    交互：接收问题、答复、要求补充材料；对识别结果/观察记录提交复核结论
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>专家工作台 - 森知平台</title></head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：标题栏 + 问题面板 + 待复核面板 --%>
 <main id="mainContent" class="app-main page-shell">
     <div class="page-heading"><div><span class="eyebrow">EXPERT WORKBENCH</span><h1>专家工作台</h1><p>只显示分派给当前专家的问题；识别与观察复核单独保存结论、处理人和时间。</p></div><div class="heading-actions"><button class="btn-app" id="questionTab" type="button"><i data-lucide="messages-square"></i>专家问题 <span id="questionCount">0</span></button><button class="btn-app secondary" id="verificationTab" type="button"><i data-lucide="badge-check"></i>待复核 <span id="verificationCount">0</span></button></div></div>
+    <%-- 面板一：分派给我的专家问题（表格，脚本渲染行） --%>
     <section id="questionsPanel" class="data-panel"><div class="filter-bar" style="padding:10px 12px 0"><input id="questionKeyword" class="form-control" style="width:220px" placeholder="标题 / 背景 / 编号" aria-label="问题关键词"/><button class="btn-app secondary" id="questionSearch" type="button">查询</button></div><div class="table-responsive"><table class="table align-middle mobile-cards"><thead><tr><th>问题编号</th><th>标题</th><th>状态</th><th>提问时间</th><th>操作</th></tr></thead><tbody id="questionBody"><tr><td colspan="5" class="loading-state">正在读取分派问题...</td></tr></tbody></table></div></section>
+    <%-- 面板二：待复核的识别结果 / 观察记录（默认隐藏） --%>
     <section id="verificationPanel" class="data-panel" hidden><div class="table-responsive"><table class="table align-middle mobile-cards"><thead><tr><th>对象</th><th>物种</th><th>机器分值 / 观察说明</th><th>申请时间</th><th>操作</th></tr></thead><tbody id="verificationBody"><tr><td colspan="5" class="loading-state">正在读取复核申请...</td></tr></tbody></table></div></section>
 </main>
+<%-- 弹窗：答复问题 / 要求补充材料 --%>
 <div class="modal fade" id="replyModal" tabindex="-1"><div class="modal-dialog modal-lg"><form class="modal-content" id="replyForm"><div class="modal-header"><h2 class="modal-title fs-5" id="replyTitle">答复问题</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="关闭"></button></div><div class="modal-body"><div class="notice-box info" style="white-space:pre-wrap;max-height:260px;overflow:auto" id="replyBackground"></div><div class="field" style="margin-top:16px"><label for="replyContent">答复或补充材料要求</label><textarea id="replyContent" required maxlength="5000" placeholder="提交答复时填写判断依据；要求补充时明确列出所需材料"></textarea></div><div class="field-error" id="replyError"></div></div><div class="modal-footer"><button class="btn btn-outline-warning" id="needSupplyButton" type="button">要求补充材料</button><button class="btn btn-primary" type="submit">提交专业答复</button></div></form></div></div>
+<%-- 弹窗：提交复核结论（确认 / 需补充 / 不能确定） --%>
 <div class="modal fade" id="verificationModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" id="verificationForm"><div class="modal-header"><h2 class="modal-title fs-5">提交复核结论</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="关闭"></button></div><div class="modal-body"><div id="verificationContext"></div><input type="hidden" id="verifyType"/><input type="hidden" id="verifyId"/><div class="field"><label for="verifyConclusion">结论</label><select id="verifyConclusion" class="form-select"><option value="CONFIRM">确认机器候选 / 观察通过</option><option value="NEED_MORE">需要补充材料</option><option value="UNCERTAIN">暂不能确定</option></select></div><div class="field"><label for="verifyOpinion">判断依据与意见</label><textarea id="verifyOpinion" required maxlength="1000" placeholder="说明依据、需补充的材料或不能确定的原因"></textarea></div><div class="field-error" id="verifyError"></div></div><div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">取消</button><button class="btn btn-primary" type="submit">保存复核结论</button></div></form></div></div>
+<%-- 公共识别结果渲染脚本（复核弹窗里展示识别媒体与候选） --%>
 <script src="${pageContext.request.contextPath}/static/js/identify-view.js?v=mock3"></script>
+<%-- 内联脚本：加载分派问题与待复核列表、答复与复核提交 --%>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
     var questions=[],pending=[],replyId=null,replyModal=null,verifyModal=null;

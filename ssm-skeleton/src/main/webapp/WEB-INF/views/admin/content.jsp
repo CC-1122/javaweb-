@@ -1,13 +1,21 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：社区内容审核（待审核 / 已发布 / 举报处理）
+    路由：GET /page/admin/content（AdminPageController.contentAdmin，服务端校验 ADMIN/SUPER_ADMIN）
+    数据：无服务端属性；列表由 /api/community/post/list、/api/community/post/report/list 异步加载
+    交互：审核通过/退回、下架内容、处理举报（可同时下架）
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>内容审核 - 森知平台</title></head>
 <body><%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：标题 + 视图切换按钮 + 审核表格 + 分页（区块在一行内，细节见下方脚本） --%>
 <main id="mainContent" class="app-main page-shell"><div class="page-heading"><div><span class="eyebrow">CONTENT MODERATION</span><h1>社区内容审核</h1><p>审核退回必须填写原因；举报处理可关联下架，操作人、时间与意见均保存。</p></div></div>
 <div class="filter-bar"><button class="btn btn-success" data-view="pending" type="button">待审核分享</button><button class="btn btn-outline-success" data-view="published" type="button">已发布内容</button><button class="btn btn-outline-success" data-view="reports" type="button">举报处理</button></div>
 <section class="data-panel"><div class="table-responsive"><table class="table align-middle"><thead id="contentHead"></thead><tbody id="contentBody"><tr><td class="loading-state">正在加载...</td></tr></tbody></table></div></section><div id="pagination"></div></main>
 <div class="modal fade" id="auditModal" tabindex="-1"><form class="modal-dialog" id="auditForm"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5" id="auditTitle">审核分享</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="关闭"></button></div><div class="modal-body"><div class="field"><label for="auditComment">审核意见</label><textarea id="auditComment" maxlength="500" placeholder="通过时可填写说明；退回时必须说明修改要求"></textarea></div><div class="field-error" id="auditError"></div></div><div class="modal-footer"><button class="btn btn-outline-danger" id="rejectButton" type="button">退回修改</button><button class="btn btn-success" id="approveButton" type="submit">审核通过</button></div></div></form></div>
 <div class="modal fade" id="reportModal" tabindex="-1"><form class="modal-dialog" id="reportForm"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5">处理举报</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="关闭"></button></div><div class="modal-body"><div class="field"><label for="reportResult">处理意见</label><textarea id="reportResult" required maxlength="500" placeholder="说明核查结论和处理依据"></textarea></div><div class="form-check"><input class="form-check-input" id="reportOffline" type="checkbox"/><label class="form-check-label" for="reportOffline">同时下架被举报帖子</label></div><div class="field-error" id="reportError"></div></div><div class="modal-footer"><button class="btn btn-outline-secondary" id="dismissReport" type="button">举报不成立</button><button class="btn btn-success" type="submit">保存处理结果</button></div></div></form></div>
+<%-- 内联脚本：切换三种视图、渲染表格、审核与举报处理 --%>
 <script>
 document.addEventListener('DOMContentLoaded',function(){var ctx=window.APP_CONTEXT||'',view='pending',page=1,pageSize=10,currentPost=null,currentReport=null;var auditModal=new bootstrap.Modal('#auditModal'),reportModal=new bootstrap.Modal('#reportModal');var labels={DRAFT:'草稿',PENDING:'待审核',PUBLISHED:'已发布',REJECTED:'退回修改',OFFLINE:'已下架'};
 function switchView(next){view=next;page=1;document.querySelectorAll('[data-view]').forEach(function(b){b.className=b.dataset.view===next?'btn btn-success':'btn btn-outline-success';});load();}

@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.FieldSurveySiteMapper">
+    <!--
+      FieldSurveySiteMapper —— 调查样点表 field_survey_site 的 SQL 映射。
+      主要语句：样点列表、详情、插入、更新、删除、按任务计数。
+      调用方：com.senzhi.mapper.FieldSurveySiteMapper 接口。
+    -->
 
+    <!-- field_survey_site 表字段与 FieldSurveySite 实体的映射（样点主键、任务、父样点、名称、类型、坐标、半径、最少照片数） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.FieldSurveySite">
         <id     column="site_id"      property="siteId"/>
         <result column="task_id"      property="taskId"/>
@@ -18,6 +24,7 @@
         <result column="note"         property="note"/>
     </resultMap>
 
+    <!-- 样点列表：按 taskId、parentId、siteType 过滤，按 survey_order、site_id 升序（保持调查顺序） -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM field_survey_site
         <where>
@@ -28,16 +35,19 @@
         ORDER BY survey_order ASC, site_id ASC
     </select>
 
+    <!-- 按主键 site_id 查询单个样点，返回 FieldSurveySite -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM field_survey_site WHERE site_id = #{siteId}
     </select>
 
+    <!-- 新增样点（任务、父节点、名称、类型、坐标、半径、最少照片数、是否必访、顺序），自增主键回填 siteId -->
     <insert id="insert" parameterType="com.senzhi.entity.FieldSurveySite"
             useGeneratedKeys="true" keyProperty="siteId">
         INSERT INTO field_survey_site (task_id, parent_id, name, site_type, lng, lat, radius_m, min_photo, required, survey_order, note)
         VALUES (#{taskId}, #{parentId}, #{name}, #{siteType}, #{lng}, #{lat}, #{radiusM}, #{minPhoto}, #{required}, #{surveyOrder}, #{note})
     </insert>
 
+    <!-- 动态更新样点名称、类型、坐标、半径、最少照片数、必访、顺序、备注（只写非空字段），条件 site_id -->
     <update id="update">
         UPDATE field_survey_site
         <set>
@@ -54,10 +64,12 @@
         WHERE site_id = #{siteId}
     </update>
 
+    <!-- 按 site_id 物理删除样点 -->
     <delete id="deleteById">
         DELETE FROM field_survey_site WHERE site_id = #{siteId}
     </delete>
 
+    <!-- 按 taskId 统计样点数量，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM field_survey_site
         <where>

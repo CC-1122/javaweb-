@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.ChatMessageMapper">
+    <!--
+      ChatMessageMapper —— 问答消息表 chat_message 的 SQL 映射。
+      主要语句：消息列表、详情、新增消息、修改内容、删除、按会话计数。
+      调用方：com.senzhi.mapper.ChatMessageMapper 接口。
+    -->
 
+    <!-- chat_message 表字段与 ChatMessage 实体的映射（消息主键、会话、消息类型、内容、回答模式、时间） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.ChatMessage">
         <id     column="msg_id"     property="msgId"/>
         <result column="session_id" property="sessionId"/>
@@ -12,6 +18,7 @@
         <result column="created_at" property="createdAt"/>
     </resultMap>
 
+    <!-- 消息列表：按 sessionId、msgType 过滤，msg_id 升序（按对话顺序），返回 List<ChatMessage> -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM chat_message
         <where>
@@ -21,16 +28,19 @@
         ORDER BY msg_id ASC
     </select>
 
+    <!-- 按主键 msg_id 查询消息，返回 ChatMessage -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM chat_message WHERE msg_id = #{msgId}
     </select>
 
+    <!-- 追加一条消息（会话、消息类型、内容、回答模式），自增主键回填 msgId -->
     <insert id="insert" parameterType="com.senzhi.entity.ChatMessage"
             useGeneratedKeys="true" keyProperty="msgId">
         INSERT INTO chat_message (session_id, msg_type, content, answer_mode)
         VALUES (#{sessionId}, #{msgType}, #{content}, #{answerMode})
     </insert>
 
+    <!-- 更新消息内容（只写非空字段，用于流式/改写回答），条件 msg_id -->
     <update id="update">
         UPDATE chat_message
         <set>
@@ -39,10 +49,12 @@
         WHERE msg_id = #{msgId}
     </update>
 
+    <!-- 按 msg_id 物理删除消息 -->
     <delete id="deleteById">
         DELETE FROM chat_message WHERE msg_id = #{msgId}
     </delete>
 
+    <!-- 按 sessionId 统计会话内消息数，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM chat_message
         <where>

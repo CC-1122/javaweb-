@@ -26,6 +26,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * 数据导出控制器 —— 提供 4 类 CSV 下载：计划点位、物种样本、观察定位、任务验收结果，文件用 UTF-8 BOM 保证 Excel 不乱码。
+ * <p>调用链：报表/列表页的“导出”按钮 → 本类 → ExportService（按用户数据权限拼 SQL）→ JdbcTemplate → field_task、field_work_area、
+ * biz_sample、biz_observation、field_acceptance 等表 → CsvExportUtil 写出 CSV 流。</p>
+ * <p>权限：本类不使用 @RequireRole，登录即可导出，但数据范围由 ExportService 下推到 SQL 控制：
+ * SUPER_ADMIN/ADMIN 全量、ORG_MGR 仅本单位、普通用户仅本人；未登录会被 SessionUtil.requireUser 拒绝。</p>
+ * <p>作者：森知团队</p>
+ */
+/**
  * 数据导出 Controller —— 4 类 CSV 导出（UTF-8 BOM，按登录用户数据权限过滤）。
  * 不使用 @RequireRole：登录即可访问，数据范围由 ExportService 下推到 SQL 控制
  * （SUPER_ADMIN/ADMIN 全量；ORG_MGR 仅本单位；普通用户仅本人）。
@@ -41,6 +49,14 @@ public class ExportController {
 
     // ==================== 1. 计划/采集点位 ====================
 
+    /**
+     * GET /api/export/points 导出“计划/采集点位”CSV，列含任务名、作业区、点位序号、经纬度、坐标来源、采集状态、备注。
+     * @param taskId 任务 ID，可选，只导出某个任务的点位
+     * @param workAreaId 作业区 ID，可选，只导出某个作业区的点位
+     * @param req 当前请求，用于从 Session 取登录用户（决定数据范围）
+     * @param resp 响应对象，直接写出 CSV 文件流（attachment 下载）
+     * @throws IOException 写响应流出错
+     */
     @GetMapping("/points")
     public void exportPoints(@RequestParam(required = false) Integer taskId,
                              @RequestParam(required = false) Integer workAreaId,
@@ -70,6 +86,13 @@ public class ExportController {
 
     // ==================== 2. 样本 ====================
 
+    /**
+     * GET /api/export/samples 导出“物种样本”CSV，列含样本 ID、物种名（未鉴定会写成“未鉴定”）、媒体类型、文件名、大小、上传者、审核状态等。
+     * @param workAreaId 作业区 ID，可选，只导出某个作业区的样本
+     * @param req 当前请求，用于从 Session 取登录用户（决定数据范围）
+     * @param resp 响应对象，直接写出 CSV 文件流
+     * @throws IOException 写响应流出错
+     */
     @GetMapping("/samples")
     public void exportSamples(@RequestParam(required = false) Integer workAreaId,
                               HttpServletRequest req,
@@ -99,6 +122,14 @@ public class ExportController {
 
     // ==================== 3. 观察定位 ====================
 
+    /**
+     * GET /api/export/gps 导出“观察定位”CSV，列含观察 ID、物种名、观察人、经纬度、坐标来源、观察时间、任务、作业区。
+     * @param taskId 任务 ID，可选
+     * @param workAreaId 作业区 ID，可选
+     * @param req 当前请求，用于从 Session 取登录用户（决定数据范围）
+     * @param resp 响应对象，直接写出 CSV 文件流
+     * @throws IOException 写响应流出错
+     */
     @GetMapping("/gps")
     public void exportGps(@RequestParam(required = false) Integer taskId,
                           @RequestParam(required = false) Integer workAreaId,
@@ -129,6 +160,12 @@ public class ExportController {
 
     // ==================== 4. 任务验收结果 ====================
 
+    /**
+     * GET /api/export/acceptance 导出“任务验收结果”CSV，列含任务 ID、任务名、负责人、单位、状态、验收结论、验收人、验收时间、验收意见。
+     * @param req 当前请求，用于从 Session 取登录用户（决定数据范围）
+     * @param resp 响应对象，直接写出 CSV 文件流
+     * @throws IOException 写响应流出错
+     */
     @GetMapping("/acceptance")
     public void exportAcceptance(HttpServletRequest req,
                                  HttpServletResponse resp) throws IOException {
@@ -158,6 +195,7 @@ public class ExportController {
 
     // ==================== 通用：写出 CSV ====================
 
+    /** 私有辅助：统一写出 CSV——生成“名称_日期.csv”的下载头，内容交给 CsvExportUtil。 */
     private void writeCsv(HttpServletResponse resp, String name,
                           List<String> header, List<List<String>> rows) throws IOException {
         String filename = URLEncoder.encode(name + "_" + LocalDate.now().format(DATE_FMT) + ".csv",
@@ -171,6 +209,7 @@ public class ExportController {
 
     // ==================== 字段格式化 ====================
 
+    /** 私有辅助：把各种类型的值统一转成 CSV 单元格字符串（日期格式化、BigDecimal 不用科学计数法、null 转空串）。 */
     private static String fmt(Object o) {
         if (o == null) {
             return "";
@@ -190,6 +229,7 @@ public class ExportController {
         return o.toString();
     }
 
+    /** 私有辅助：采集状态码转中文（1 已采集 / 其他未采集）。 */
     private static String collectedText(Object o) {
         if (o == null) {
             return "未采集";
@@ -200,6 +240,7 @@ public class ExportController {
         return "1".equals(o.toString()) ? "已采集" : "未采集";
     }
 
+    /** 私有辅助：媒体类型码转中文（IMAGE 图像 / AUDIO 音频）。 */
     private static String mediaText(Object o) {
         String s = fmt(o);
         if ("IMAGE".equalsIgnoreCase(s)) {
@@ -211,6 +252,7 @@ public class ExportController {
         return s;
     }
 
+    /** 私有辅助：审核状态码转中文（1 已核实 / 2 已驳回 / 其他待核实）。 */
     private static String auditText(Object o) {
         if (o == null) {
             return "待核实";
@@ -234,6 +276,7 @@ public class ExportController {
         return "待核实";
     }
 
+    /** 私有辅助：定位来源码转中文（GPS 定位/手工录入/地图选点/模拟数据）。 */
     private static String locSourceText(Object o) {
         String s = fmt(o);
         if (s.isEmpty()) {
@@ -254,6 +297,7 @@ public class ExportController {
         return s;
     }
 
+    /** 私有辅助：任务状态码转中文，未识别的码原样输出。 */
     private static String statusText(String status) {
         if (status == null || status.isEmpty()) {
             return "";
@@ -264,6 +308,7 @@ public class ExportController {
         return name != null ? name : status;
     }
 
+    /** 私有辅助：任务状态码到中文名的字典。 */
     private static Map<String, String> statusMap() {
         Map<String, String> m = new java.util.HashMap<String, String>();
         m.put("DRAFT", "草稿");
@@ -277,6 +322,7 @@ public class ExportController {
         return m;
     }
 
+    /** 私有辅助：从验收操作码判断验收结论（acceptResult 通过 / rejectResult 驳回）。 */
     private static String accConclusion(String op) {
         if (op == null || op.isEmpty()) {
             return "";
@@ -290,6 +336,7 @@ public class ExportController {
         return "";
     }
 
+    /** 私有辅助：字节数转成 B / KB / MB 的可读文本。 */
     private static String fileSizeText(Object o) {
         if (o == null) {
             return "";

@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.ExpertReplyMapper">
+    <!--
+      ExpertReplyMapper —— 专家回复表 expert_reply 的 SQL 映射。
+      主要语句：回复列表、详情、新增回复、修改内容、删除、按问题计数。
+      调用方：com.senzhi.mapper.ExpertReplyMapper 接口。
+    -->
 
+    <!-- expert_reply 表字段与 ExpertReply 实体的映射（回复主键、所属问题、作者、内容、时间） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.ExpertReply">
         <id     column="reply_id"   property="replyId"/>
         <result column="q_id"       property="qId"/>
@@ -11,6 +17,7 @@
         <result column="created_at" property="createdAt"/>
     </resultMap>
 
+    <!-- 回复列表：按 qId、authorId 过滤，reply_id 升序（按时间正序），返回 List<ExpertReply> -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM expert_reply
         <where>
@@ -20,16 +27,19 @@
         ORDER BY reply_id ASC
     </select>
 
+    <!-- 按主键 reply_id 查询回复，返回 ExpertReply -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM expert_reply WHERE reply_id = #{replyId}
     </select>
 
+    <!-- 新增回复（问题 ID、作者、内容），自增主键回填 replyId -->
     <insert id="insert" parameterType="com.senzhi.entity.ExpertReply"
             useGeneratedKeys="true" keyProperty="replyId">
         INSERT INTO expert_reply (q_id, author_id, content)
         VALUES (#{qId}, #{authorId}, #{content})
     </insert>
 
+    <!-- 更新回复内容（只写非空字段），条件 reply_id -->
     <update id="update">
         UPDATE expert_reply
         <set>
@@ -38,10 +48,12 @@
         WHERE reply_id = #{replyId}
     </update>
 
+    <!-- 按 reply_id 物理删除回复 -->
     <delete id="deleteById">
         DELETE FROM expert_reply WHERE reply_id = #{replyId}
     </delete>
 
+    <!-- 按 qId 统计该问题的回复数，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM expert_reply
         <where>

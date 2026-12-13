@@ -1,5 +1,11 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%--
+    页面：我的观察
+    路由：GET /page/observation/list（PageController.observationList）
+    数据：JSTL 依据 sessionScope.LOGIN_USER.roles 计算 canAudit（专家/管理员可核实）
+    交互：/api/observation/list 加载并分页；详情、核实/驳回、删除、批量删除、手工补位审批提示
+--%>
 <c:set var="canAudit" value="false"/>
 <c:forEach var="r" items="${sessionScope.LOGIN_USER.roles}">
     <c:if test="${r.roleCode == 'EXPERT' || r.roleCode == 'ADMIN' || r.roleCode == 'SUPER_ADMIN'}">
@@ -25,6 +31,7 @@
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：标题栏 + 筛选栏 + 观察表格 + 分页 --%>
 <main id="mainContent" role="main" class="app-main page-shell">
     <div class="page-heading">
         <div>
@@ -38,6 +45,7 @@
         </div>
     </div>
 
+    <%-- 顶部筛选栏：关键词、核实状态、批量删除、去采集 --%>
     <div class="filter-bar">
         <input id="keyword" class="form-control" style="width:220px;" placeholder="物种 / 暂定名 / 描述"/>
         <select id="auditStatus" class="form-select" style="width:150px;">
@@ -53,6 +61,7 @@
            href="${pageContext.request.contextPath}/page/task/list">去采集</a>
     </div>
 
+    <%-- 观察记录表格容器 --%>
     <div class="data-panel">
         <div class="table-responsive">
         <table class="table table-hover align-middle">
@@ -72,10 +81,12 @@
             <tbody id="tbody"><tr><td colspan="9" class="text-muted text-center py-4">加载中…</td></tr></tbody>
         </table>
         </div>
+        <%-- 分页容器（脚本渲染） --%>
         <div class="pager text-center" id="pager" style="font-size:13px;"></div>
     </div>
 </main>
 
+<%-- 观察详情弹层（脚本填充内容） --%>
 <div id="detailMask">
     <div id="detailBox">
         <h5 style="color:var(--forest-950);">观察详情</h5>
@@ -86,6 +97,7 @@
     </div>
 </div>
 
+<%-- 内联脚本：加载列表、勾选批量删除、详情、核实/驳回 --%>
 <script>
     var ctx = '${pageContext.request.contextPath}';
     var CAN_AUDIT = ${canAudit};

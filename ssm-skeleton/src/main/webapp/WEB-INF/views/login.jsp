@@ -1,10 +1,17 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：登录页
+    路由：GET /page/login（PageController.login，兼容 /page/login.jsp）
+    数据：无服务端数据；只读 URL 参数 returnUrl 用于登录后回跳
+    交互：提交 #loginForm → POST /api/auth/login → 管理员跳 /page/overview/report，其余跳 returnUrl 或 /index.jsp
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8"/>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>登录 - 森知平台</title>
+    <%-- 内联样式：密码明文切换按钮 --%>
     <style>
         .pw-field { position: relative; display: block; }
         .pw-field input { padding-right: 44px; }
@@ -17,6 +24,7 @@
     </style>
 </head>
 <body>
+<%-- 登录页主体：左侧品牌介绍 + 右侧表单 --%>
 <main class="auth-page" id="mainContent">
     <section class="auth-visual" aria-label="平台介绍">
         <a class="auth-brand" href="${pageContext.request.contextPath}/index.jsp"><span class="brand-mark"><i data-lucide="sprout"></i></span>森知平台</a>
@@ -28,6 +36,7 @@
         </div>
     </section>
     <section class="auth-form-side">
+        <%-- 登录表单：账号、密码（可切换明文）、错误提示、演示账号 --%>
         <form class="auth-form" id="loginForm">
             <a class="auth-back" href="${pageContext.request.contextPath}/index.jsp"><i data-lucide="arrow-left"></i>返回首页</a>
             <h2>登录森知</h2><p class="auth-intro">使用你的平台账号继续</p>
@@ -41,6 +50,7 @@
     </section>
 </main>
 <div id="appToast" class="app-toast" role="status" aria-live="polite"></div>
+<%-- 内联脚本：密码显示切换 + 调用 /api/auth/login 完成登录 --%>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var toggles = document.querySelectorAll('.pw-toggle');

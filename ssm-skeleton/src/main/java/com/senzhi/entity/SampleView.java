@@ -9,27 +9,50 @@ import java.time.format.DateTimeFormatter;
  * 样本列表视图对象（样本 + 物种 + 文件 + 创建人 + 关联观察数）
  * 由 SampleQueryMapper 联表查询返回，不落表。
  */
+// 用途：样本列表页/接口用的视图对象（VO），把 biz_sample 与物种、文件、创建人、关联观察数拼在一起展示。
+// 注意：本类不落表（由 SampleQueryMapper 联表查询返回）；speciesName、latinName、workAreaName、creatorName、originalName、storedPath、fileUrl、obsCount 均为展示扩展字段。
+// 作者：森知团队
 public class SampleView {
 
+    // 样本 ID，对应 biz_sample.sample_id
     private Integer sampleId;
+    // 媒体文件 ID，对应 biz_file.file_id
     private Integer fileId;
+    // 物种 ID，对应 biz_species.species_id；可为空（未鉴定）
     private Integer speciesId;
+    // 展示扩展字段：物种中文名，联表 biz_species 得到
     private String  speciesName;
+    // 展示扩展字段：物种拉丁学名，联表 biz_species 得到
     private String  latinName;
+    // 媒体类型：IMAGE（照片）/ AUDIO（录音）
     private String  mediaType;
+    // 来源观察记录 ID，对应 biz_observation.obs_id
     private Integer sourceObsId;
+    // 作业区 ID，对应 field_work_area.area_id
     private Integer workAreaId;
+    // 展示扩展字段：作业区名称，联表 field_work_area 得到
     private String  workAreaName;
+    // 采集时间（LocalDateTime；接口输出用 getCollectedAtText() 字符串）
     private LocalDateTime collectedAt;
+    // 数据归属单位 ID，对应 org_organization.org_id
     private Integer orgId;
+    // 创建（上传）人 ID，对应 sys_user.user_id
     private Integer creatorId;
+    // 展示扩展字段：创建人姓名，联表 sys_user 得到
     private String  creatorName;
+    // 展示扩展字段：原始文件名，联表 biz_file 得到
     private String  originalName;
+    // 展示扩展字段：服务器存储路径，联表 biz_file 得到
     private String  storedPath;
+    // 展示扩展字段：可访问的文件 URL，由 Service 拼接得到
     private String  fileUrl;
+    // 审核状态：0 待审核 / 1 已通过 / 2 已驳回
     private Integer auditStatus;
+    // 逻辑删除标记：0 正常 / 1 已删除
     private Integer deletedFlag;
+    // 展示扩展字段：关联的观察记录数量，子查询统计得到，单位：条
     private Integer obsCount;
+    // 创建时间（LocalDateTime；接口输出用 getCreatedAtText() 字符串）
     private LocalDateTime createdAt;
 
     public Integer getSampleId() { return sampleId; }

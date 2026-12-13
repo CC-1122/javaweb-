@@ -31,6 +31,10 @@ import java.util.List;
 import java.util.Map;
 
 /** 物种样本服务实现：查询、幂等保存、归属校验、批量操作、聚合统计 */
+// 职责：SampleService 的实现。样本的列表/详情/保存/修改/删除/批量操作/关联观察/统计，以及"文件地址转受控 URL"。
+// 调用方：SampleController、TaskService（观察上传附件时建样本）、IdentifyServiceImpl（识别结果转观察时建样本）；依赖：SampleQueryMapper、BizFileMapper、BizSpeciesMapper、BizObservationMapper、SysUserRoleService。
+// 关键规则：同一 fileId 只保留一条样本（幂等复用）；所有写操作先 checkManage 校验"本人或管理员/专家"；删除是逻辑删除并清掉样本-观察关联；对外只暴露 /api/file/{id}/content 这类受控地址。
+// 作者：森知团队
 @Service
 public class SampleServiceImpl implements SampleService {
 
@@ -53,6 +57,7 @@ public class SampleServiceImpl implements SampleService {
     // ==================== 查询 ====================
 
     @Override
+    // 关键步骤：1. 纠正分页参数；2. PageHelper 分页查样本视图；3. 逐条把存储路径换成受控访问 URL 后返回。
     public PageInfo<SampleView> list(Integer speciesId, Boolean unidentified, String mediaType,
                                      String keyword, Integer orgId, Integer creatorId,
                                      String startDate, String endDate,
@@ -70,6 +75,7 @@ public class SampleServiceImpl implements SampleService {
     }
 
     @Override
+    // 关键步骤：1. 校验 sampleId 非空；2. 查视图对象（404 兜底）；3. 补受控访问 URL。
     public SampleView detail(Integer sampleId) {
         if (sampleId == null) throw new BusinessException(400, "样本ID不能为空");
         SampleView v = sampleMapper.selectViewById(sampleId);
@@ -79,6 +85,7 @@ public class SampleServiceImpl implements SampleService {
     }
 
     @Override
+    // 关键步骤：1. 校验 speciesId；2. 查该物种全部样本；3. 剔除"附件挂在受限观察上"的样本（保护隐私观察的图片）；4. 补受控访问 URL。
     public List<SampleView> listBySpecies(Integer speciesId) {
         if (speciesId == null) throw new BusinessException(400, "物种ID不能为空");
         List<SampleView> list = sampleMapper.selectViewList(
@@ -96,6 +103,8 @@ public class SampleServiceImpl implements SampleService {
 
     @Override
     @Transactional
+    // 关键步骤：1. 校验登录、附件存在、有权管理该附件；2. 校验物种与来源观察存在；3. 推断媒体类型、解析采集时间；
+    // 4. 同一 fileId 已有样本则复用（必要时复活/补物种）并建立观察关联，直接返回原 sampleId；5. 否则新建样本（审核通过、未删除）并建立关联。
     public Integer save(Integer fileId, Integer speciesId, String mediaType,
                         Integer workAreaId, Integer sourceObsId, String collectedAt,
                         Integer orgId, SysUser user) {
@@ -148,6 +157,8 @@ public class SampleServiceImpl implements SampleService {
 
     @Override
     @Transactional
+    // 关键步骤：1. 查样本（不存在或已删除抛 404）；2. 校验管理权限；3. 校验新物种与媒体类型合法；
+    // 4. 只有 speciesProvided / areaProvided 为 true 时才覆盖对应字段（用于区分"没传"与"显式清空"）；5. 更新采集时间后整行更新。
     public void update(Integer sampleId, Integer speciesId, boolean speciesProvided,
                        String mediaType, Integer workAreaId, boolean areaProvided,
                        String collectedAt, SysUser user) {
@@ -180,6 +191,7 @@ public class SampleServiceImpl implements SampleService {
 
     @Override
     @Transactional
+    // 关键步骤：1. 查样本并校验管理权限；2. 先删样本-观察关联；3. 再逻辑删除样本（同一事务，避免留下孤儿关联）。
     public void delete(Integer sampleId, SysUser user) {
         BizSample sample = sampleMapper.selectById(sampleId);
         if (sample == null || (sample.getDeletedFlag() != null && sample.getDeletedFlag() == 1)) {
@@ -192,6 +204,7 @@ public class SampleServiceImpl implements SampleService {
 
     @Override
     @Transactional
+    // 关键步骤：第一阶段逐条校验存在性与归属，失败项写入 BatchResult；第二阶段对通过校验的 id 批量删关联 + 批量逻辑删除。
     public BatchResult batchDelete(List<Integer> ids, SysUser user) {
         if (ids == null || ids.isEmpty()) throw new BusinessException(400, "请选择要删除的样本");
         BatchResult result = new BatchResult();
@@ -223,6 +236,7 @@ public class SampleServiceImpl implements SampleService {
 
     @Override
     @Transactional
+    // 关键步骤：1. 校验样本集合与物种非空；2. 要求操作者是专家或管理员；3. 校验物种存在；4. 批量把物种写回样本，返回受影响行数。
     public int batchAssign(List<Integer> ids, Integer speciesId, SysUser user) {
         if (ids == null || ids.isEmpty()) throw new BusinessException(400, "请选择样本");
         if (speciesId == null) throw new BusinessException(400, "请选择物种");
@@ -233,6 +247,7 @@ public class SampleServiceImpl implements SampleService {
 
     @Override
     @Transactional
+    // 关键步骤：1. 校验样本与观察 id 非空；2. 校验样本存在且有权管理；3. 校验观察记录存在且有权管理；4. 写入样本-观察关联。
     public void linkObservation(Integer sampleId, Integer obsId, SysUser user) {
         if (sampleId == null || obsId == null) {
             throw new BusinessException(400, "样本与观察记录不能为空");
@@ -251,6 +266,7 @@ public class SampleServiceImpl implements SampleService {
     // ==================== 统计 ====================
 
     @Override
+    // 关键步骤：把"按媒体类型分组统计"的若干行结果，折叠成 image / audio / total 三个固定 key，方便前端直接取用。
     public Map<String, Object> mediaStats() {
         List<Map<String, Object>> rows = sampleMapper.countByMedia();
         int image = 0;
@@ -270,18 +286,21 @@ public class SampleServiceImpl implements SampleService {
     }
 
     @Override
+    // 简单委托：直接返回"物种 × 媒体类型"的交叉统计结果。
     public List<Map<String, Object>> speciesStats() {
         return sampleMapper.countBySpeciesMedia();
     }
 
     // ==================== 内部工具 ====================
 
+    // 校验物种存在，不存在抛 400。
     private void checkSpecies(Integer speciesId) {
         BizSpecies species = speciesMapper.selectById(speciesId);
         if (species == null) throw new BusinessException(400, "物种不存在：" + speciesId);
     }
 
     /** 校验观察记录存在且未删除 */
+    // 实现要点：obs 为空或 deletedFlag=1 都视为不存在，抛 400 并带上 obsId 便于排查。
     private void checkObservation(Integer obsId) {
         BizObservation obs = observationMapper.selectById(obsId);
         if (obs == null || (obs.getDeletedFlag() != null && obs.getDeletedFlag() == 1)) {
@@ -290,6 +309,7 @@ public class SampleServiceImpl implements SampleService {
     }
 
     /** 关联写入容错：关系表未初始化时不阻断样本保存，仅记录告警 */
+    // 实现要点：id 为空直接跳过；insertRelation 抛任何异常都只 warn，不影响主流程（样本仍然保存成功）。
     private void insertRelationSafe(Integer sampleId, Integer obsId) {
         if (sampleId == null || obsId == null) return;
         try {
@@ -299,6 +319,7 @@ public class SampleServiceImpl implements SampleService {
         }
     }
 
+    // 归属校验：未登录抛 401；本人记录直接放行；ADMIN/SUPER_ADMIN/EXPERT 也放行；其余抛 403。
     private void checkManage(SysUser user, Integer creatorId) {
         if (user == null) throw new BusinessException(401, "未登录");
         if (creatorId != null && creatorId.equals(user.getUserId())) return;
@@ -310,6 +331,7 @@ public class SampleServiceImpl implements SampleService {
         throw new BusinessException(403, "无权操作他人的样本");
     }
 
+    // 批量鉴定权限校验：只有 EXPERT / ADMIN / SUPER_ADMIN 可以批量关联物种。
     private void checkExpertOrAdmin(SysUser user) {
         if (user == null) throw new BusinessException(401, "未登录");
         List<String> roles = userRoleService.getRoleCodesByUserId(user.getUserId());
@@ -319,10 +341,12 @@ public class SampleServiceImpl implements SampleService {
         }
     }
 
+    // 判断媒体类型是否合法（只有 IMAGE / AUDIO 两种）。
     private boolean isMedia(String mediaType) {
         return MEDIA_IMAGE.equals(mediaType) || MEDIA_AUDIO.equals(mediaType);
     }
 
+    // 推断媒体类型：前端传了就以传入值为准（并校验与附件实际类型一致），没传则用附件类型，兜底 IMAGE。
     private String normalizeMedia(String mediaType, BizFile file) {
         if (mediaType != null && !mediaType.trim().isEmpty()) {
             String m = mediaType.trim().toUpperCase();
@@ -337,6 +361,7 @@ public class SampleServiceImpl implements SampleService {
         return MEDIA_IMAGE;
     }
 
+    // 解析"yyyy-MM-dd HH:mm:ss"：兼容前端 ISO 的 T 分隔符，以及缺秒（16 位）的写法，格式不对抛 400。
     private LocalDateTime parseDateTime(String text) {
         if (text == null || text.trim().isEmpty()) return null;
         String v = text.trim().replace('T', ' ');
@@ -349,6 +374,7 @@ public class SampleServiceImpl implements SampleService {
     }
 
     /** 受控访问 URL：优先走文件内容接口，避免直接暴露 uploads 目录 */
+    // 实现要点：有 fileId 一律返回 /api/file/{id}/content；否则把存储路径规整成 http 外链或 /uploads/xxx 相对地址。
     private String toWebUrl(Integer fileId, String storedPath) {
         if (fileId != null) {
             return "/api/file/" + fileId + "/content";

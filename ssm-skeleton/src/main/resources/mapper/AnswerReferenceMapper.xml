@@ -2,6 +2,12 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.AnswerReferenceMapper">
+    <!--
+      AnswerReferenceMapper —— 回答引用表 answer_reference 的 SQL 映射。
+      主要语句：按消息查引用、插入引用、按消息删除引用（记录 AI 回答引用了哪些物种/知识条目）。
+      调用方：com.senzhi.mapper.AnswerReferenceMapper 接口。
+    -->
+    <!-- answer_reference 表字段与 AnswerReference 实体的映射（引用主键、消息 ID、引用类型、被引用 ID、备注） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.AnswerReference">
         <id column="ref_id" property="refId"/>
         <result column="msg_id" property="msgId"/>
@@ -9,14 +15,17 @@
         <result column="ref_id_value" property="refIdValue"/>
         <result column="note" property="note"/>
     </resultMap>
+    <!-- 按 msg_id 查询该回答的全部引用，ref_id 升序，返回 List<AnswerReference> -->
     <select id="selectByMsgId" resultMap="BaseMap">
         SELECT * FROM answer_reference WHERE msg_id = #{msgId} ORDER BY ref_id
     </select>
+    <!-- 新增一条回答引用（消息、引用类型、被引用 ID、备注），自增主键回填 refId -->
     <insert id="insert" parameterType="com.senzhi.entity.AnswerReference"
             useGeneratedKeys="true" keyProperty="refId">
         INSERT INTO answer_reference (msg_id, ref_type, ref_id_value, note)
         VALUES (#{msgId}, #{refType}, #{refIdValue}, #{note})
     </insert>
+    <!-- 按 msg_id 删除该回答的全部引用 -->
     <delete id="deleteByMsgId">
         DELETE FROM answer_reference WHERE msg_id = #{msgId}
     </delete>

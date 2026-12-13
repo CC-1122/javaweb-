@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.BizSampleMapper">
+    <!--
+      BizSampleMapper —— 样本基础表 biz_sample 的 SQL 映射（联表视图查询见 SampleQueryMapper）。
+      主要语句：样本列表、详情、插入、更新物种与审核状态、逻辑删除、计数。
+      调用方：com.senzhi.mapper.BizSampleMapper 接口。
+    -->
 
+    <!-- biz_sample 表字段与 BizSample 实体的映射（样本主键、文件、物种、媒体类型、来源观察、作业区、审核状态、删除标记） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.BizSample">
         <id     column="sample_id"     property="sampleId"/>
         <result column="file_id"       property="fileId"/>
@@ -18,6 +24,7 @@
         <result column="created_at"    property="createdAt"/>
     </resultMap>
 
+    <!-- 样本列表：仅 deleted_flag = 0，可按 speciesId、mediaType、creatorId、auditStatus 过滤，sample_id 倒序 -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM biz_sample
         <where>
@@ -30,16 +37,19 @@
         ORDER BY sample_id DESC
     </select>
 
+    <!-- 按 sample_id 查询未删除样本，返回 BizSample -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM biz_sample WHERE sample_id = #{sampleId} AND deleted_flag = 0
     </select>
 
+    <!-- 插入样本（文件、物种、媒体类型、来源观察、作业区、采集时间、单位、创建人、审核状态），自增回填 sampleId -->
     <insert id="insert" parameterType="com.senzhi.entity.BizSample"
             useGeneratedKeys="true" keyProperty="sampleId">
         INSERT INTO biz_sample (file_id, species_id, media_type, source_obs_id, work_area_id, collected_at, org_id, creator_id, audit_status)
         VALUES (#{fileId}, #{speciesId}, #{mediaType}, #{sourceObsId}, #{workAreaId}, #{collectedAt}, #{orgId}, #{creatorId}, #{auditStatus})
     </insert>
 
+    <!-- 更新样本物种与审核状态（只写非空字段），条件 sample_id -->
     <update id="update">
         UPDATE biz_sample
         <set>
@@ -49,10 +59,12 @@
         WHERE sample_id = #{sampleId}
     </update>
 
+    <!-- 逻辑删除样本：deleted_flag 置 1，条件 sample_id -->
     <update id="logicDelete">
         UPDATE biz_sample SET deleted_flag = 1 WHERE sample_id = #{sampleId}
     </update>
 
+    <!-- 统计未删除样本数，可按 speciesId、creatorId 过滤，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM biz_sample
         <where>

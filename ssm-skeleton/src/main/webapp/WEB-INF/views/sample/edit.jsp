@@ -1,5 +1,11 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%--
+    页面：新增 / 编辑物种样本
+    路由：GET /page/sample/edit（SamplePageController.sampleEdit）
+    数据：request 属性 sample（SampleView，仅编辑且传 sampleId 时有）
+    交互：先上传附件拿 fileId（/api/file/upload），再保存样本（POST /api/sample 或 PUT /api/sample/{id}）
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -12,6 +18,7 @@
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：标题栏 + 编辑面板 --%>
 <main id="mainContent" role="main" class="app-main page-shell narrow">
     <div class="page-heading">
         <div>
@@ -25,6 +32,7 @@
         </div>
     </div>
 
+    <%-- 编辑面板：附件上传、物种、介质、采集时间、作业区 --%>
     <div class="panel">
 
         <div class="mb-3">
@@ -73,6 +81,7 @@
     </div>
 </main>
 
+<%-- 内联脚本：物种下拉、编辑回填、上传与保存、删除 --%>
 <script>
     var ctx = '${pageContext.request.contextPath}';
     var sampleId = '${sample.sampleId}';

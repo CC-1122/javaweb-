@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.CommunityCommentMapper">
+    <!--
+      CommunityCommentMapper —— 社区评论表 community_comment 的 SQL 映射。
+      主要语句：评论列表（联查评论人姓名）、详情、插入、更新（内容/状态）、删除、计数。
+      调用方：com.senzhi.mapper.CommunityCommentMapper 接口。
+    -->
 
+    <!-- community_comment 表字段与 CommunityComment 实体的映射（评论主键、帖子、评论人、内容、状态、扩展字段 author_name） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.CommunityComment">
         <id     column="comment_id" property="commentId"/>
         <result column="post_id"    property="postId"/>
@@ -13,6 +19,7 @@
         <result column="author_name" property="authorName"/>
     </resultMap>
 
+    <!-- 评论列表：LEFT JOIN sys_user 取评论人姓名，可按 postId、userId、status 过滤，comment_id 升序（按时间正序展示） -->
     <select id="selectList" resultMap="BaseMap">
         SELECT c.*, COALESCE(NULLIF(u.real_name, ''), u.username) AS author_name
         FROM community_comment c
@@ -25,16 +32,19 @@
         ORDER BY c.comment_id ASC
     </select>
 
+    <!-- 按主键 comment_id 查询单条评论，返回 CommunityComment -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM community_comment WHERE comment_id = #{commentId}
     </select>
 
+    <!-- 新增评论（帖子、评论人、内容、状态），自增主键回填 commentId -->
     <insert id="insert" parameterType="com.senzhi.entity.CommunityComment"
             useGeneratedKeys="true" keyProperty="commentId">
         INSERT INTO community_comment (post_id, user_id, content, status)
         VALUES (#{postId}, #{userId}, #{content}, #{status})
     </insert>
 
+    <!-- 动态更新评论内容与状态（只写非空字段），条件 comment_id -->
     <update id="update">
         UPDATE community_comment
         <set>
@@ -44,10 +54,12 @@
         WHERE comment_id = #{commentId}
     </update>
 
+    <!-- 按 comment_id 物理删除评论 -->
     <delete id="deleteById">
         DELETE FROM community_comment WHERE comment_id = #{commentId}
     </delete>
 
+    <!-- 按 postId 统计评论数，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM community_comment
         <where>

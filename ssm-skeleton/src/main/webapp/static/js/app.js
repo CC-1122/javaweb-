@@ -1,3 +1,13 @@
+/**
+ * app.js —— 全站公共脚本，统一挂在 window.Senzhi 上供各 JSP 页面内联脚本调用。
+ * 提供：api() 统一请求封装（自动补 X-Requested-With、表单序列化、401 跳登录）、
+ *       toast() 轻提示、esc() HTML 转义、form() 表单序列化、dateText() 日期格式化、
+ *       pagination() 分页条渲染、logout() 退出登录、skeleton()/clearSkeleton() 骨架屏、
+ *       countUp() 数字滚动动画。
+ * 另外负责一批“无需页面调用”的页面增强（回到顶部、滚动进度条、滚动淡入、卡片光斑、
+ * 列表入场动画、弹窗关闭动画、命令面板等），统一在文件末尾的 init() 里初始化。
+ * 注意：整段代码包在 IIFE 中，内部变量不会污染全局，对外只暴露 window.Senzhi。
+ */
 (function () {
     'use strict';
     var context = window.APP_CONTEXT || '';
@@ -5,15 +15,29 @@
     var pendingControl = null;
     var pendingControlTimer;
 
+    /**
+     * 判断用户系统是否开启了“减少动效”偏好（无障碍设置）。
+     * 所有动画类初始化都会先问一下这个函数，为 true 时不播放动画或直接跳到终态。
+     * @returns {boolean} true 表示应当减少动画
+     */
     function reducedMotion() {
         return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     }
 
+    /**
+     * 给按钮等控件切换“加载中”状态。
+     * busy=true 时记下原来的 disabled 状态并禁用按钮；busy=false 时还原，避免把原本就禁用的按钮误启用。
+     * @param {Element|null} control 目标控件（通常是 button），为空则什么都不做
+     * @param {boolean} busy true=进入加载中，false=退出加载中
+     * @returns {void}
+     * 副作用：增删 class="is-loading"、data-sz-busy、aria-busy，并切换 button.disabled
+     */
     function setBusy(control, busy) {
         if (!control) return;
         if (busy) {
             if (control.getAttribute('data-sz-busy') === 'true') return;
             control.setAttribute('data-sz-busy', 'true');
+            // 记住原来的 disabled 状态，恢复时据此决定是否要重新启用
             control.setAttribute('data-sz-was-disabled', control.disabled ? 'true' : 'false');
             control.classList.add('is-loading');
             control.setAttribute('aria-busy', 'true');
@@ -28,6 +52,13 @@
         control.removeAttribute('data-sz-was-disabled');
     }
 
+    /**
+     * 记住用户刚刚点击/提交的控件，供紧接着发生的请求领取并显示 loading。
+     * 用 setTimeout(0) 在一轮事件循环后自动清空，避免后续无关请求错认按钮。
+     * @param {Element|null} control 被点击或提交的控件
+     * @returns {void}
+     * 副作用：写入模块内变量 pendingControl / pendingControlTimer
+     */
     function rememberControl(control) {
         if (!control || control.disabled) return;
         pendingControl = control;
@@ -35,6 +66,10 @@
         pendingControlTimer = setTimeout(function () { pendingControl = null; }, 0);
     }
 
+    /**
+     * 取走并清空 rememberControl 记下的控件（一次性消费，防止被重复使用）。
+     * @returns {Element|null} 取到的控件；控件已从文档中移除时返回 null
+     */
     function claimPendingControl() {
         var control = pendingControl;
         pendingControl = null;
@@ -42,12 +77,25 @@
         return control && document.contains(control) ? control : null;
     }
 
+    /**
+     * 把任意值转成可安全插入 innerHTML 的字符串（HTML 转义）。
+     * 拼接用户输入/接口数据到 HTML 前必须调用，防止 XSS。
+     * @param {*} value 原始值，null/undefined 视为空串
+     * @returns {string} 转义后的字符串
+     */
     function esc(value) {
         return String(value == null ? '' : value)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    /**
+     * 弹出轻提示（toast）。页面里没有提示容器时会自动创建一个 #appToast。
+     * @param {string} message 提示文案，空则显示“操作完成”
+     * @param {string} [type] 样式类型：success（默认）/ error / info
+     * @returns {void}
+     * 副作用：写入 DOM、3.2 秒后自动隐藏；重复调用会重置计时器
+     */
     function toast(message, type) {
         var box = document.getElementById('appToast');
         if (!box) {
@@ -62,6 +110,12 @@
         toastTimer = setTimeout(function () { box.className = 'app-toast'; }, 3200);
     }
 
+    /**
+     * 把普通对象序列化成 application/x-www-form-urlencoded 字符串，作为请求体使用。
+     * 值为 undefined / null 的字段会被丢弃（后端因此能区分“没传”和“传了空串”）。
+     * @param {Object} data 待序列化的键值对
+     * @returns {string} 形如 a=1&b=2 的字符串
+     */
     function form(data) {
         var params = new URLSearchParams();
         Object.keys(data || {}).forEach(function (key) {
@@ -70,12 +124,22 @@
         return params.toString();
     }
 
+    /**
+     * 全站统一的后端接口请求封装（基于 fetch）。
+     * 约定后端返回 { code, msg, data }：code === 0 表示成功，其它值表示业务失败。
+     * @param {string} url 接口路径，会自动拼接 window.APP_CONTEXT 前缀
+     * @param {Object} [options] fetch 原生配置项，另外支持 data（对象，会被 form() 序列化后作为 body）
+     * @returns {Promise<*>} 成功时 resolve 后端 result.data；失败时 reject Error
+     * 副作用：显示/还原触发按钮的 loading；401 时弹 toast 并跳转登录页（带 returnUrl）；
+     *         业务失败时只 reject，不自动弹提示，由调用方决定是否提示
+     */
     function api(url, options) {
         var opts = options || {};
         var control = claimPendingControl();
         setBusy(control, true);
         opts.headers = opts.headers || {};
         opts.headers['X-Requested-With'] = 'XMLHttpRequest';
+        // 传了 data 就用表单编码作为请求体（后端 @RequestParam 能直接接），不是 JSON
         if (opts.data) {
             opts.body = form(opts.data);
             opts.headers['Content-Type'] = 'application/x-www-form-urlencoded;charset=UTF-8';
@@ -86,6 +150,7 @@
                 throw new Error('服务器返回了无法识别的内容');
             });
         }).then(function (result) {
+            // 401：登录态已失效，先提示，再带着当前页面地址跳到登录页，登录后可回原页
             if (result.code === 401) {
                 toast('登录已过期，请重新登录', 'error');
                 setTimeout(function () {
@@ -93,6 +158,7 @@
                 }, 700);
                 throw new Error(result.msg || '请先登录');
             }
+            // 非 0 一律视为业务失败，抛出后端给的 msg 供调用方 catch
             if (result.code !== 0) throw new Error(result.msg || '操作失败');
             return result.data;
         }).then(function (data) {
@@ -104,6 +170,12 @@
         });
     }
 
+    /**
+     * 把后端返回的日期显示成“YYYY-MM-DD HH:mm”。
+     * 兼容两种格式：Jackson 默认的数组 [年,月,日,时,分,秒] 和 ISO 字符串（带 T）。
+     * @param {Array|string|Date} value 后端日期值
+     * @returns {string} 格式化后的文本；空值返回 '-'
+     */
     function dateText(value) {
         if (!value) return '-';
         if (Array.isArray(value)) {
@@ -115,6 +187,15 @@
         return String(value).replace('T', ' ').replace(/\.\d+$/, '').slice(0, 16);
     }
 
+    /**
+     * 在指定容器里渲染一套分页条（总条数文案 + 上一页 + 页码 + 下一页 + 每页条数下拉框）。
+     * @param {string|Element} container 容器选择器或 DOM 节点
+     * @param {Object} data 后端分页对象，使用 total / pageNum / pages / pageSize 四个字段
+     * @param {function(number): void} onPage 点击页码时回调，参数为目标页码（从 1 开始）
+     * @param {function(number): void} [onSize] 切换每页条数时回调，参数为 10/20/50；不传则不显示下拉框
+     * @returns {void}
+     * 副作用：清空容器原有内容并替换为分页控件
+     */
     function pagination(container, data, onPage, onSize) {
         var el = typeof container === 'string' ? document.querySelector(container) : container;
         if (!el) return;
@@ -136,6 +217,7 @@
             el.appendChild(b);
         }
         button('上一页', current - 1, current <= 1, false, '上一页');
+        // 页码窗口：以当前页为中心最多显示 5 个页码，并保证窗口不越界
         var start = Math.max(1, current - 2), end = Math.min(pages, start + 4);
         start = Math.max(1, end - 4);
         for (var i = start; i <= end; i++) button(String(i), i, false, i === current);
@@ -155,6 +237,12 @@
         }
     }
 
+    /**
+     * 退出登录：调用登出接口后整页跳到登录页。
+     * @returns {void}
+     * 副作用：POST /api/auth/logout；无论成功或失败都会 location.replace 到 /page/login
+     *          （用 replace 是为了让浏览器后退键回不到已登出的页面）
+     */
     function logout() {
         var control = claimPendingControl();
         setBusy(control, true);
@@ -163,6 +251,12 @@
             .catch(function () { location.replace(context + '/page/login'); });
     }
 
+    /**
+     * 注入右下角“回到顶部”浮动按钮（页面已有 .back-to-top 时跳过）。
+     * @returns {void}
+     * 副作用：向 body 插入按钮、监听 scroll（用 requestAnimationFrame 节流）、
+     *          滚动超过 600px 才显示；点击后平滑滚回顶部（用户开启减少动效时直接跳转）
+     */
     function initBackToTop() {
         if (document.querySelector('.back-to-top')) return;
         var button = document.createElement('button');
@@ -191,6 +285,12 @@
         sync();
     }
 
+    /**
+     * 滚动淡入：元素第一次进入视口时加上 .sz-in 播放淡入动画，之后不再观察。
+     * 不支持 IntersectionObserver 或用户要求减少动效时直接跳过（元素保持默认可见）。
+     * @returns {void}
+     * 副作用：给命中的元素加 .sz-reveal、设置 transition-delay、创建 IntersectionObserver
+     */
     function initScrollReveal() {
         if (!window.IntersectionObserver) return;
         if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -214,6 +314,11 @@
         });
     }
 
+    /**
+     * 顶栏滚动状态：页面往下滚超过 6px 时给 .app-header 加 .scrolled（用于收缩/加阴影）。
+     * @returns {void}
+     * 副作用：监听 scroll（rAF 节流）并切换 class
+     */
     function initHeaderScroll() {
         var header = document.querySelector('.app-header');
         if (!header) return;
@@ -231,6 +336,12 @@
         sync();
     }
 
+    /**
+     * 移动端底部导航高亮：根据当前 pathname 给对应链接加 .active 与 aria-current。
+     * 首页做了特殊处理：/index.jsp 与 / 视为同一页。
+     * @returns {void}
+     * 副作用：修改链接的 class 与 aria-current
+     */
     function initMobileNavActive() {
         var links = document.querySelectorAll('.mobile-bottom-nav a');
         if (!links.length) return;
@@ -250,6 +361,11 @@
         });
     }
 
+    /**
+     * 页面顶部滚动进度条：把已滚动比例写进 transform: scaleX()，纯 CSS 绘制，不改布局。
+     * @returns {void}
+     * 副作用：向 body 插入 .scroll-progress 节点，监听 scroll 与 resize
+     */
     function initScrollProgress() {
         var bar = document.createElement('div');
         bar.className = 'scroll-progress';
@@ -273,6 +389,13 @@
         sync();
     }
 
+    /**
+     * 卡片光斑效果：鼠标在卡片上移动时，把指针相对位置写进 CSS 变量 --spot-x/--spot-y。
+     * 仅在支持 hover 的精确指针设备（鼠标/触控笔）上启用，触屏设备直接跳过。
+     * @returns {void}
+     * 副作用：监听 pointermove（passive）、给卡片设置内联 CSS 变量；
+     *          用 rAF 合并高频移动事件，避免卡顿
+     */
     function initCardSpotlight() {
         if (!window.matchMedia) return;
         if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
@@ -294,6 +417,12 @@
         }, { passive: true });
     }
 
+    /**
+     * 图片淡入：给尚未加载完的 img 加 .img-fade，加载完成（或失败）后换成 .img-loaded。
+     * 用 MutationObserver 监听后插入的图片（如接口渲染出来的列表），无需页面手动调用。
+     * @returns {void}
+     * 副作用：给 img 增删 class、绑定 load/error 监听、观察 body 子树变化
+     */
     function initImageFade() {
         if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
@@ -328,6 +457,13 @@
         observer.observe(document.body, { childList: true, subtree: true });
     }
 
+    /**
+     * 全局操作反馈：让任意按钮/链接/表单提交都能自动出现 loading 状态。
+     * 手段：捕获阶段记录被点击的控件 -> 包装 window.fetch，请求期间对该控件 setBusy。
+     * @returns {void}
+     * 副作用：重写 window.fetch（打上 _szBusy 标记防止重复包装）、绑定 click/submit 监听、
+     *          pageshow 时清理残留的 loading 状态（防止浏览器前进/后退缓存留下禁用按钮）
+     */
     function initActionFeedback() {
         document.addEventListener('click', function (event) {
             var target = event.target;
@@ -346,6 +482,8 @@
             var submitter = event.submitter || form.querySelector('button[type="submit"], button:not([type])');
             setTimeout(function () { setBusy(submitter, true); }, 0);
         });
+        // 包装原生 fetch：请求期间给刚才点击的控件加 loading，完成/失败后还原
+        // _szBusy 标记用于防止脚本重复加载时把 fetch 反复包装
         if (window.fetch && !window.fetch._szBusy) {
             var nativeFetch = window.fetch;
             var trackedFetch = function () {
@@ -367,6 +505,12 @@
         });
     }
 
+    /**
+     * 站内跳转时的顶部进度条：点击同源普通链接后显示 .route-progress，新页面加载后自动消失。
+     * @returns {void}
+     * 副作用：向 body 插入 .route-progress 节点；点击时给 html 加 .sz-navigating；
+     *          pageshow 时复位（含浏览器后退缓存的场景）
+     */
     function initPageTransitions() {
         var progress = document.createElement('div');
         progress.className = 'route-progress';
@@ -380,6 +524,7 @@
         }
 
         document.addEventListener('click', function (event) {
+            // 下列情况都不算普通跳转，不显示进度条：已阻止默认行为、按了功能键、非左键
             if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             if (event.button !== undefined && event.button !== 0) return;
             var target = event.target;
@@ -399,6 +544,11 @@
         window.addEventListener('pageshow', reset);
     }
 
+    /**
+     * 导航栏当前页标记：给与当前 pathname 匹配的导航链接补上 aria-current="page"，方便读屏软件。
+     * @returns {void}
+     * 副作用：修改导航链接的 class 与 aria-current
+     */
     function initNavigationState() {
         var path = window.location.pathname;
         document.querySelectorAll('.app-links > a.active').forEach(function (link) {
@@ -411,6 +561,13 @@
         });
     }
 
+    /**
+     * 导航里 details.nav-work 折叠菜单的动效与可访问性。
+     * 关闭时先播 150ms 的 .closing 动画再真正收起；开启减少动效时直接收起。
+     * @returns {void}
+     * 副作用：绑定 click / toggle / keydown（Esc 收起）监听，设置 aria-label、aria-expanded，
+     *          点击菜单外部自动收起
+     */
     function initDisclosureMotion() {
         var disclosures = [].slice.call(document.querySelectorAll('details.nav-work'));
         if (!disclosures.length) return;
@@ -468,6 +625,13 @@
         });
     }
 
+    /**
+     * 分段控件（.task-types / .taxon-tabs）的滑动指示块与键盘操作。
+     * 会插入 .segmented-indicator，随选中按钮的位置/尺寸移动；支持左右键、Home、End 切换。
+     * @returns {void}
+     * 副作用：修改容器与按钮的 DOM/属性（role、aria-selected/aria-pressed、tabIndex），
+     *           监听 keydown、resize，并用 MutationObserver/ResizeObserver 跟随布局变化
+     */
     function initSegmentedControls() {
         var groups = [].slice.call(document.querySelectorAll('.task-types, .taxon-tabs'));
         if (!groups.length) return;
@@ -547,6 +711,12 @@
         }, { passive: true });
     }
 
+    /**
+     * 列表入场动画：给表格行/卡片/列表项加上依次淡入的 class 与 animation-delay。
+     * 同样用 MutationObserver 处理接口动态渲染出来的节点；已处理过的元素打 data-sz-motion 标记避免重复。
+     * @returns {void}
+     * 副作用：给元素加 class、写入内联 animationDelay、观察 body 子树变化
+     */
     function initListMotion() {
         var selector = '.data-panel tbody tr, .table tbody tr, .activity-list li, .species-card, .home-species, .candidate, .sample-item, .message, .prompt-examples button';
 
@@ -583,6 +753,12 @@
         observer.observe(document.body, { childList: true, subtree: true });
     }
 
+    /**
+     * 弹窗开关动效与页面滚动锁定：监听 .app-modal-mask 的 class 变化，
+     * 关闭时补 180ms 的 .is-closing 动画；任一模态框可见时给 body 加 .sz-modal-open 锁滚动。
+     * @returns {void}
+     * 副作用：修改 mask/body 的 class，创建 MutationObserver
+     */
     function initModalMotion() {
         var masks = [].slice.call(document.querySelectorAll('.app-modal-mask'));
         if (!masks.length) return;
@@ -617,6 +793,14 @@
         syncBody();
     }
 
+    /**
+     * 数字滚动动画：从 0 递增到元素文本里原有的数字，保留原有的前缀、后缀、小数位和千分位。
+     * @param {Element} el 目标元素，其 textContent 里必须含数字（如“共 1,234 条”）
+     * @param {number} [duration=900] 动画时长（毫秒），传 0 表示不播放、直接显示结果
+     * @returns {void}
+     * 副作用：反复修改 el.textContent；用 requestAnimationFrame 驱动（三次缓出曲线）；
+     *          开启减少动效时直接跳到终值
+     */
     function countUp(el, duration) {
         duration = duration || 900;
         var text = el.textContent || '';
@@ -648,6 +832,11 @@
         window.requestAnimationFrame(step);
     }
 
+    /**
+     * 初始化所有 [data-countup] 数字：进入视口 40% 时才播放一次滚动动画。
+     * @returns {void}
+     * 副作用：创建 IntersectionObserver；不支持观察器或要求减少动效时直接渲染终值
+     */
     function initCountUp() {
         var nodes = [].slice.call(document.querySelectorAll('[data-countup]'));
         if (!nodes.length || reducedMotion()) {
@@ -669,12 +858,23 @@
         nodes.forEach(function (n) { io.observe(n); });
     }
 
+    // 哪些容器算“列表区域”：骨架屏与空状态只会作用在这些容器内部，避免误伤页面其它地方
     var LIST_CONTEXT = '.data-panel, .species-grid, .card-grid, .post-list, .notice-list, .session-list, .activity-list, .comment-list, .app-list, #taskList, #questionList, #postList, #postArea, #cmtList, #speciesGrid, #grid, #list, #detailContent, #taskDetail, #questionDetail, #taxonTree';
 
+    /**
+     * 判断节点是否位于列表区域内（骨架屏/空状态只在列表区域生效）。
+     * @param {Element} node 待判断的节点
+     * @returns {boolean} 在列表区域内返回 true
+     */
     function inListContext(node) {
         return !!(node && node.closest && node.closest(LIST_CONTEXT));
     }
 
+    /**
+     * 根据节点所在容器推断骨架屏样式：卡片网格 / 表格 / 列表 / 纯文本条。
+     * @param {Element} node 任意节点
+     * @returns {string} 'card-grid' | 'table' | 'list' | 'bars'
+     */
     function presetFor(node) {
         if (node.closest('.species-grid, .card-grid')) return 'card-grid';
         if (node.closest('tbody')) return 'table';
@@ -682,10 +882,21 @@
         return 'bars';
     }
 
+    /**
+     * 各骨架样式默认的占位条数（避免骨架屏过高或过矮，造成页面跳动）。
+     * @param {string} preset 骨架样式，见 presetFor()
+     * @returns {number} 占位条/行/卡片数量
+     */
     function countFor(preset) {
         return preset === 'card-grid' ? 8 : preset === 'table' ? 6 : preset === 'list' ? 5 : 4;
     }
 
+    /**
+     * 生成骨架屏的 HTML 字符串（纯静态占位，不含真实数据）。
+     * @param {string} preset 骨架样式：'card-grid' | 'table' | 'list' | 'bars'
+     * @param {number} [count] 占位数量，默认取 countFor(preset)
+     * @returns {string} 可直接赋给 innerHTML 的 HTML
+     */
     function skeletonHTML(preset, count) {
         count = count || countFor(preset);
         var i, html = [];
@@ -705,6 +916,14 @@
         return '<div class="sz-skel-list">' + html.join('') + '</div>';
     }
 
+    /**
+     * 在指定容器里显示骨架屏（会覆盖容器原有内容）。页面加载数据前调用，数据回来后再 clearSkeleton。
+     * @param {string|Element} host 容器选择器或 DOM 节点
+     * @param {string} [preset] 骨架样式，不传则按容器结构自动推断
+     * @param {number} [count] 占位数量
+     * @returns {void}
+     * 副作用：清空容器内容、加 .sz-skeleton-host class
+     */
     function skeleton(host, preset, count) {
         var el = typeof host === 'string' ? document.querySelector(host) : host;
         if (!el) return;
@@ -712,6 +931,12 @@
         el.innerHTML = skeletonHTML(preset || presetFor(el), count);
     }
 
+    /**
+     * 移除容器里的骨架屏节点并去掉 .sz-skeleton-host（真实数据已渲染时调用）。
+     * @param {string|Element} host 容器选择器或 DOM 节点
+     * @returns {void}
+     * 副作用：删除容器内 .sz-skel-* 节点、移除 class
+     */
     function clearSkeleton(host) {
         var el = typeof host === 'string' ? document.querySelector(host) : host;
         if (!el) return;
@@ -719,6 +944,13 @@
         el.classList.remove('sz-skeleton-host');
     }
 
+    /**
+     * 自动骨架屏：把老页面里手写的“加载中”占位（.loading-state / .loading / 单行“加载中”表格）
+     * 自动替换成统一风格的骨架屏，并监听后续插入的节点。
+     * 真实数据插入后，自动移除骨架屏（见内部 MutationObserver 的 host 判断）。
+     * @returns {void}
+     * 副作用：改写命中的占位节点内容与 class、创建 MutationObserver
+     */
     function initAutoSkeleton() {
         function process(node) {
             if (!node || node.nodeType !== 1) return;
@@ -761,6 +993,11 @@
         ob.observe(document.body, { childList: true, subtree: true });
     }
 
+    /**
+     * 自动空状态：.data-panel 里的表格没有任何数据行时，补一行“暂无数据”提示。
+     * @returns {void}
+     * 副作用：向 tbody 追加 .sz-empty-row、调用 lucide 重新渲染图标、创建 MutationObserver
+     */
     function initAutoEmpty() {
         function ensure() {
             document.querySelectorAll('.data-panel tbody').forEach(function (tb) {
@@ -784,6 +1021,11 @@
         });
     }
 
+    /**
+     * 插入背景氛围层 .app-ambient（纯装饰，aria-hidden，不接收鼠标事件）。
+     * @returns {void}
+     * 副作用：向 body 最前面插入一个 div；已存在则跳过
+     */
     function initAmbient() {
         if (document.querySelector('.app-ambient')) return;
         var layer = document.createElement('div');
@@ -792,6 +1034,14 @@
         document.body.insertBefore(layer, document.body.firstChild);
     }
 
+    /**
+     * 命令面板（Ctrl/⌘+K 或 / 唤起）：搜索导航链接与常用操作，回车执行、Esc 关闭。
+     * 命令项在每次打开时重新收集（buildCommands），因此导航变化后无需刷新页面。
+     * @returns {void}
+     * 副作用：向 body 插入 .cmd-palette 面板、在账号区插入搜索按钮、绑定键盘监听、
+     *           暴露 Senzhi.commandPalette = { open, close }、
+     *           切换列表密度时写 cookie senzhi_density
+     */
     function initCommandPalette() {
         if (document.querySelector('.cmd-palette')) return;
         var wrap = document.createElement('div');
@@ -907,6 +1157,7 @@
         });
 
         document.addEventListener('keydown', function (e) {
+            // Ctrl/⌘ + K 随时打开命令面板；单独的 “/” 只在焦点不在输入框时作为快捷搜索
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); return; }
             if (e.key !== '/' || !wrap.hasAttribute('hidden')) return;
             var el = document.activeElement;
@@ -931,6 +1182,14 @@
         Senzhi.commandPalette = { open: open, close: close };
     }
 
+    /**
+     * 全站初始化入口，DOM 就绪后调用一次（见文件末尾）。
+     * 先处理通用交互（lucide 图标、退出登录、移动端菜单、列表密度），
+     * 再依次启动各个自动增强模块；这些模块内部都会自行判断“页面上有没有对应元素”，
+     * 没有就直接返回，所以所有页面都可以安全地统一调用。
+     * @returns {void}
+     * 副作用：绑定大量事件监听、向页面插入若干全局节点、按 cookie 恢复紧凑密度
+     */
     function init() {
         if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.8 } });
         document.querySelectorAll('[data-logout]').forEach(function (button) {
@@ -985,7 +1244,9 @@
         initCommandPalette();
     }
 
+    // 对外导出的公共 API：页面里用 Senzhi.api() / Senzhi.toast() / Senzhi.esc() 等调用
     window.Senzhi = { ctx: context, esc: esc, toast: toast, form: form, api: api, dateText: dateText, pagination: pagination, logout: logout, skeleton: skeleton, clearSkeleton: clearSkeleton, countUp: countUp };
+    // DOM 尚未解析完就等 DOMContentLoaded，否则（脚本位于 body 末尾时）立即初始化
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
 })();

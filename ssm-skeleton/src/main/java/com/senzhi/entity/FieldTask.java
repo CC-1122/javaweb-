@@ -3,29 +3,55 @@ package com.senzhi.entity;
 import java.time.LocalDateTime;
 
 /** 野外调查任务实体 —— 对应 field_task 表 */
+// 用途：野外调查任务（一次可执行的外业作业），是执行、采集与验收的核心对象。
+// 注意：无展示扩展字段，所有字段均对应 field_task 表列。
+// 作者：森知团队
 public class FieldTask {
+    // 任务主键，自增
     private Integer taskId;
+    // 所属项目 ID，对应 field_project.project_id
     private Integer projectId;
+    // 作业区 ID，对应 field_work_area.area_id
     private Integer areaId;
+    // 作业区分区 ID，可空
     private Integer subAreaId;
+    // 任务编号（唯一业务单号）
     private String  taskNo;
+    // 任务名称
     private String  name;
+    // 执行方式：GROUND（地面人工）/ DRONE（无人机）
     private String  execMethod;
+    // 目标物种 ID（biz_species.species_id）；NULL 表示以“待鉴定”为目的
     private Integer targetId;
+    // 调查目标描述（最长 500 字）
     private String  surveyGoal;
+    // 优先级：1 高 / 2 中 / 3 低
     private Integer priority;
+    // 计划开始时间（LocalDateTime）
     private LocalDateTime startTime;
+    // 计划结束时间（LocalDateTime）
     private LocalDateTime endTime;
+    // 任务负责人 ID，对应 sys_user.user_id
     private Integer leaderId;
+    // 执行人 ID，对应 sys_user.user_id
     private Integer executorId;
+    // 范围类型：FULL_AREA（整个作业区）/ SUB_AREA（指定分区）/ CUSTOM（自定义边界）
     private String  scopeType;
+    // 自定义范围边界 JSON（scopeType=CUSTOM 时使用）
     private String  scopeJson;
+    // 计划版本号，发布或调整计划时 +1；观察记录用它校验是否基于最新计划
     private Integer planVersion;
+    // 材料要求（需携带的设备/耗材说明）
     private String  materialReq;
+    // 状态：DRAFT（草稿）/ TO_ACCEPT（待接单）/ TO_START（待开始）/ IN_PROGRESS（进行中）/ TO_ACCEPTANCE（待验收）/ NEED_FIX（需整改）/ COMPLETED（已完成）/ CANCELLED（已取消）
     private String  status;
+    // 取消原因（status=CANCELLED 时填写）
     private String  cancelReason;
+    // 逻辑删除标记：0 正常 / 1 已删除
     private Integer deletedFlag;
+    // 创建时间（LocalDateTime）
     private LocalDateTime createdAt;
+    // 最后更新时间（LocalDateTime）
     private LocalDateTime updatedAt;
 
     public FieldTask() {}

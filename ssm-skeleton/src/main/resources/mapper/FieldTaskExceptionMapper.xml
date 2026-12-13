@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.FieldTaskExceptionMapper">
+    <!--
+      FieldTaskExceptionMapper —— 任务异常（点位纠偏）表 field_task_exception 的 SQL 映射。
+      主要语句：上报异常、审批更新、详情、按任务查异常、统计已通过异常数。
+      调用方：com.senzhi.mapper.FieldTaskExceptionMapper 接口。
+    -->
 
+    <!-- field_task_exception 表字段与 FieldTaskException 实体的映射（异常主键、任务、样点、异常类型、原始/修正坐标、审批状态） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.FieldTaskException">
         <id     column="exception_id"    property="exceptionId"/>
         <result column="task_id"         property="taskId"/>
@@ -21,6 +27,7 @@
         <result column="approved_at"     property="approvedAt"/>
     </resultMap>
 
+    <!-- 上报任务异常（样点、异常类型、原因、原始与修正坐标、初始状态），自增主键回填 exceptionId -->
     <insert id="insert" parameterType="com.senzhi.entity.FieldTaskException"
             useGeneratedKeys="true" keyProperty="exceptionId">
         INSERT INTO field_task_exception
@@ -31,6 +38,7 @@
              #{originalLng}, #{originalLat}, #{correctedLng}, #{correctedLat}, #{status})
     </insert>
 
+    <!-- 审批更新：动态写入 status、approver_id、approve_reason、approved_at（只写非空字段），条件 exception_id -->
     <update id="update" parameterType="com.senzhi.entity.FieldTaskException">
         UPDATE field_task_exception
         <set>
@@ -43,10 +51,12 @@
         WHERE exception_id = #{exceptionId}
     </update>
 
+    <!-- 按主键 exception_id 查询异常记录，返回 FieldTaskException -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM field_task_exception WHERE exception_id = #{exceptionId}
     </select>
 
+    <!-- 按 task_id 查询异常记录，可选按 status 过滤，exception_id 倒序 -->
     <select id="selectByTaskId" resultMap="BaseMap">
         SELECT * FROM field_task_exception
         WHERE task_id = #{taskId}
@@ -54,6 +64,7 @@
         ORDER BY exception_id DESC
     </select>
 
+    <!-- 统计该任务下 status = 'APPROVED' 的异常条数（验收时抵扣必访点），返回 int -->
     <select id="countApprovedByTask" resultType="int">
         SELECT COUNT(*) FROM field_task_exception
         WHERE task_id = #{taskId} AND status = 'APPROVED'

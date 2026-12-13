@@ -1,5 +1,11 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%--
+    页面：操作日志（管理后台审计）
+    路由：GET /page/admin/log（AdminPageController.logList，服务端校验 ADMIN/SUPER_ADMIN）
+    数据：session 的 LOGIN_USER 用于右上角显示；日志由 /api/admin/log/list 异步加载
+    交互：按操作名与结果筛选、分页
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -16,6 +22,7 @@
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：标题栏 + 筛选栏 + 日志表格 + 分页 --%>
 <main id="mainContent" role="main" class="app-main page-shell">
     <div class="page-heading">
         <div>
@@ -31,6 +38,7 @@
         </div>
     </div>
 
+    <%-- 筛选栏：操作名、结果 --%>
     <div class="filter-bar">
         <input id="operation" class="form-control" style="width:240px;" placeholder="操作名（如 delete）"/>
         <select id="result" class="form-select" style="width:140px;">
@@ -42,6 +50,7 @@
         <button class="btn-app secondary" onclick="resetFilter()">重置</button>
     </div>
 
+    <%-- 日志表格容器 --%>
     <section class="data-panel">
         <table class="table table-sm table-hover align-middle">
             <thead class="table-light">
@@ -60,6 +69,7 @@
     <div class="pager text-center" id="pager"></div>
 </main>
 
+<%-- 内联脚本：加载日志列表、渲染行、分页 --%>
 <script>
     var ctx = '${pageContext.request.contextPath}';
     var PAGE = 1, PAGESIZE = 20;

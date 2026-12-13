@@ -1,6 +1,13 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%--
+    片段：全站公共导航（common/nav.jsp）
+    被哪些页面 include：几乎全部业务页面在 <body> 开头 include（login/register/forgot 与 error/* 除外）
+    提供内容：顶部导航栏、移动端底部导航、全局 toast 容器，以及角色标志位
+    变量：_szAdmin / _szExpert / _szManager / _szOrgManager / _szWorker / _szSuper / _szPath
+          （根据 sessionScope.LOGIN_USER.roles 计算，页面用 ${_szXxx} 控制按钮显示）
+--%>
 <c:set var="_szAdmin" value="false"/>
 <c:set var="_szExpert" value="false"/>
 <c:set var="_szManager" value="false"/>
@@ -15,7 +22,9 @@
     <c:if test="${_szRole.roleCode eq 'WORKER'}"><c:set var="_szWorker" value="true"/></c:if>
     <c:if test="${_szRole.roleCode eq 'SUPER_ADMIN'}"><c:set var="_szSuper" value="true"/></c:if>
 </c:forEach>
+<%-- 角色标志位：遍历 sessionScope.LOGIN_USER.roles 得出各角色布尔值 --%>
 <c:set var="_szPath" value="${pageContext.request.requestURI}"/>
+<%-- 顶部导航栏：品牌、主导航链接、工作区下拉、账号区 --%>
 <a class="skip-link" href="#mainContent">跳到主要内容</a>
 <div class="app-header" role="banner">
     <div class="app-nav-inner">
@@ -79,6 +88,7 @@
     </div>
 </div>
 <div class="mobile-nav-backdrop" data-menu-toggle></div>
+<%-- 移动端底部快捷导航 --%>
 <nav class="mobile-bottom-nav" aria-label="移动端快捷导航">
     <a href="${pageContext.request.contextPath}/index.jsp"><i data-lucide="house"></i><span>首页</span></a>
     <a href="${pageContext.request.contextPath}/page/identify/upload"><i data-lucide="scan-search"></i><span>识别</span></a>
@@ -88,5 +98,6 @@
         <c:otherwise><a href="${pageContext.request.contextPath}/page/login"><i data-lucide="log-in"></i><span>登录</span></a></c:otherwise>
     </c:choose>
 </nav>
+<%-- 全局 toast 容器 + Bootstrap JS --%>
 <div id="appToast" class="app-toast" role="status" aria-live="polite"></div>
 <script src="${pageContext.request.contextPath}/static/vendor/bootstrap/bootstrap.bundle.min.js"></script>

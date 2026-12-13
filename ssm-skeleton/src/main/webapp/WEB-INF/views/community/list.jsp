@@ -1,10 +1,17 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：生态社区帖子列表
+    路由：GET /page/community/list（PageController.communityList）
+    数据：scriptlet 取 session 的 LOGIN_USER 判断是否登录（未登录提示先登录）
+    交互：输入框搜索、分类页签切换 → fetch /api/community/post/list；点击卡片进入 detail
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8"/>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>生态社区</title>
+    <%-- 内联样式：搜索栏、分类页签、帖子卡片、分页 --%>
     <style>
         .search-bar { display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
         .search-bar input { flex:1; padding:9px 12px; border:1px solid var(--line); border-radius:6px; font-size:13px; background:var(--paper); }
@@ -65,6 +72,7 @@
     <%@ include file="/WEB-INF/views/common/nav.jsp" %>
     <% Object u = session.getAttribute("LOGIN_USER"); %>
 
+    <%-- 页面主体：标题栏 + 搜索 + 分类 + 帖子列表 + 分页 --%>
     <main id="mainContent" role="main" class="app-main page-shell">
         <div class="page-heading">
             <div>
@@ -81,11 +89,13 @@
             </div>
         </div>
 
+        <%-- 关键词搜索栏 --%>
         <div class="search-bar">
             <input type="text" id="keyword" placeholder="搜索帖子标题/内容..." onkeydown="if(event.key==='Enter') loadList()"/>
             <button class="btn-app" onclick="loadList()"><i data-lucide="search"></i> 搜索</button>
         </div>
 
+        <%-- 分类页签：全部 / 观察笔记 / 科普分享 / 求鉴定 --%>
         <div class="cat-tabs" id="catTabs">
             <button data-cat="" class="active" onclick="switchCat(this,'')">全部</button>
             <button data-cat="NOTE" onclick="switchCat(this,'NOTE')">观察笔记</button>
@@ -93,10 +103,12 @@
             <button data-cat="IDENTIFY_REQUEST" onclick="switchCat(this,'IDENTIFY_REQUEST')">求鉴定</button>
         </div>
 
+        <%-- 帖子列表容器（脚本渲染） --%>
         <div class="post-list" id="list"><div class="loading"><i data-lucide="loader"></i> 加载中...</div></div>
         <div class="pager" id="pager"></div>
     </main>
 
+<%-- 内联脚本：加载列表、渲染卡片、生成分页 --%>
 <script>
 var ctx = '${pageContext.request.contextPath}';
 var CATEGORY = '';

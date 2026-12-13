@@ -2,6 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.SampleQueryMapper">
+    <!--
+      SampleQueryMapper —— 样本查询与统计 Mapper，主表 biz_sample，关联表 biz_sample_relation。
+      主要语句：样本视图列表/详情（联查物种、文件、用户、作业区并统计关联观察数）、公开前校验、增删改、批量操作、多维统计。
+      调用方：com.senzhi.mapper.SampleQueryMapper 接口。
+    -->
 
     <!-- 列表联查：样本 + 物种 + 文件 + 创建人 + 作业区 + 关联观察数 -->
     <select id="selectViewList" resultType="com.senzhi.entity.SampleView">
@@ -51,6 +56,7 @@
         ORDER BY s.sample_id DESC
     </select>
 
+    <!-- 按 sample_id 查询单条样本视图（同样联查物种/文件/用户/作业区并统计关联观察数），返回 SampleView -->
     <select id="selectViewById" resultType="com.senzhi.entity.SampleView">
         SELECT
             s.sample_id, s.file_id, s.species_id,
@@ -70,14 +76,17 @@
         WHERE s.sample_id = #{sampleId} AND s.deleted_flag = 0
     </select>
 
+    <!-- 按主键 sample_id 查询样本原始记录，返回 BizSample -->
     <select id="selectById" resultType="com.senzhi.entity.BizSample">
         SELECT * FROM biz_sample WHERE sample_id = #{sampleId}
     </select>
 
+    <!-- 按 file_id 反查样本（用于判断同一文件是否已建样本），返回 BizSample -->
     <select id="selectByFileId" resultType="com.senzhi.entity.BizSample">
         SELECT * FROM biz_sample WHERE file_id = #{fileId}
     </select>
 
+    <!-- 统计样本关联的受限观察数（非公开、未审核或已删除），用于对外展示前的权限校验，返回 int -->
     <select id="countRestrictedObservations" resultType="int">
         SELECT COUNT(*)
         FROM biz_sample s
@@ -90,6 +99,7 @@
                OR o.audit_status IS NULL OR o.audit_status != 1 OR o.deleted_flag != 0)
     </select>
 
+    <!-- 插入样本（文件、物种、媒体类型、来源观察、作业区、采集时间、单位、创建人、审核状态），deleted_flag 固定 0 -->
     <insert id="insert" parameterType="com.senzhi.entity.BizSample"
             useGeneratedKeys="true" keyProperty="sampleId">
         INSERT INTO biz_sample
@@ -100,6 +110,7 @@
              #{collectedAt}, #{orgId}, #{creatorId}, #{auditStatus}, 0, NOW())
     </insert>
 
+    <!-- 整字段更新样本的物种、媒体类型、作业区、采集时间、审核状态与删除标记，条件 sample_id -->
     <update id="updateSample" parameterType="com.senzhi.entity.BizSample">
         UPDATE biz_sample
         SET species_id   = #{speciesId},
@@ -111,22 +122,26 @@
         WHERE sample_id = #{sampleId}
     </update>
 
+    <!-- 逻辑删除单条样本：deleted_flag 置 1 -->
     <update id="logicDelete">
         UPDATE biz_sample SET deleted_flag = 1 WHERE sample_id = #{sampleId}
     </update>
 
+    <!-- 按 id 列表批量逻辑删除样本（foreach 拼 IN） -->
     <update id="batchLogicDelete">
         UPDATE biz_sample SET deleted_flag = 1
         WHERE sample_id IN
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
     </update>
 
+    <!-- 按 id 列表批量设置样本物种，仅处理未删除样本（deleted_flag = 0） -->
     <update id="batchAssignSpecies">
         UPDATE biz_sample SET species_id = #{speciesId}
         WHERE deleted_flag = 0 AND sample_id IN
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
     </update>
 
+    <!-- 按 media_type 分组统计样本数量，返回 Map（mediaType、cnt）列表 -->
     <select id="countByMedia" resultType="java.util.Map">
         SELECT media_type AS mediaType, COUNT(*) AS cnt
         FROM biz_sample
@@ -134,6 +149,7 @@
         GROUP BY media_type
     </select>
 
+    <!-- 统计每个物种的图片/音频样本数（LEFT JOIN 未删除样本），按图片数倒序，返回 Map 列表 -->
     <select id="countBySpeciesMedia" resultType="java.util.Map">
         SELECT
             sp.species_id AS speciesId,
@@ -148,20 +164,24 @@
         ORDER BY imageCount DESC
     </select>
 
+    <!-- 新增样本-观察关联（INSERT IGNORE，重复不报错），写入 biz_sample_relation -->
     <insert id="insertRelation">
         INSERT IGNORE INTO biz_sample_relation (sample_id, obs_id)
         VALUES (#{sampleId}, #{obsId})
     </insert>
 
+    <!-- 按 sample_id 删除该样本的全部观察关联 -->
     <delete id="deleteRelationBySample">
         DELETE FROM biz_sample_relation WHERE sample_id = #{sampleId}
     </delete>
 
+    <!-- 按 sample_id 列表批量删除观察关联（foreach 拼 IN） -->
     <delete id="deleteRelationsBySampleIds">
         DELETE FROM biz_sample_relation WHERE sample_id IN
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
     </delete>
 
+    <!-- 统计某样本关联的观察数量，返回 int -->
     <select id="countRelation" resultType="int">
         SELECT COUNT(*) FROM biz_sample_relation WHERE sample_id = #{sampleId}
     </select>

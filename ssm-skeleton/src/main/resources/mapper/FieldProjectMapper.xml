@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.FieldProjectMapper">
+    <!--
+      FieldProjectMapper —— 项目表 field_project 的 SQL 映射。
+      主要语句：按权限查可访问项目、项目列表、详情、插入、更新、删除、计数。
+      调用方：com.senzhi.mapper.FieldProjectMapper 接口。
+    -->
 
+    <!-- 按数据权限查可访问项目：status = 1，可按 orgId 过滤；非 admin 仅返回其所在单位的项目，project_id 倒序 -->
     <select id="selectAccessible" resultMap="BaseMap">
         SELECT p.* FROM field_project p
         <where>
@@ -16,6 +22,7 @@
         ORDER BY p.project_id DESC
     </select>
 
+    <!-- field_project 表字段与 FieldProject 实体的映射（项目主键、所属单位、名称、负责人、起止日期、状态） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.FieldProject">
         <id     column="project_id" property="projectId"/>
         <result column="org_id"     property="orgId"/>
@@ -28,6 +35,7 @@
         <result column="created_at" property="createdAt"/>
     </resultMap>
 
+    <!-- 项目列表：可按 orgId、leaderId、name 模糊、status 过滤，project_id 倒序，返回 List<FieldProject> -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM field_project
         <where>
@@ -41,16 +49,19 @@
         ORDER BY project_id DESC
     </select>
 
+    <!-- 按主键 project_id 查询项目，返回 FieldProject -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM field_project WHERE project_id = #{projectId}
     </select>
 
+    <!-- 新增项目（所属单位、名称、负责人、描述、起止日期、状态），自增主键回填 projectId -->
     <insert id="insert" parameterType="com.senzhi.entity.FieldProject"
             useGeneratedKeys="true" keyProperty="projectId">
         INSERT INTO field_project (org_id, name, leader_id, description, start_date, end_date, status)
         VALUES (#{orgId}, #{name}, #{leaderId}, #{description}, #{startDate}, #{endDate}, #{status})
     </insert>
 
+    <!-- 动态更新项目名称、负责人、描述、起止日期、状态（只写非空字段），条件 project_id -->
     <update id="update">
         UPDATE field_project
         <set>
@@ -64,10 +75,12 @@
         WHERE project_id = #{projectId}
     </update>
 
+    <!-- 按 project_id 物理删除项目 -->
     <delete id="deleteById">
         DELETE FROM field_project WHERE project_id = #{projectId}
     </delete>
 
+    <!-- 按 orgId、status 统计项目数，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM field_project
         <where>

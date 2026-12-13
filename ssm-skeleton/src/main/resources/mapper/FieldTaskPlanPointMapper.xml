@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.FieldTaskPlanPointMapper">
+    <!--
+      FieldTaskPlanPointMapper —— 任务计划点位明细表 field_task_plan_point 的 SQL 映射。
+      主要语句：按快照批量插入点位、按快照查点位、按快照计数（计划发布时冻结的点位副本）。
+      调用方：com.senzhi.mapper.FieldTaskPlanPointMapper 接口。
+    -->
 
+    <!-- field_task_plan_point 表字段与 FieldTaskPlanPoint 实体的映射（计划点主键、快照 ID、样点 ID、名称、坐标、半径、顺序） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.FieldTaskPlanPoint">
         <id     column="plan_point_id" property="planPointId"/>
         <result column="snapshot_id"   property="snapshotId"/>
@@ -19,6 +25,7 @@
         <result column="note"          property="note"/>
     </resultMap>
 
+    <!-- 批量插入计划点位：用 foreach 拼多值 VALUES，入参为 List<FieldTaskPlanPoint> -->
     <insert id="batchInsert">
         INSERT INTO field_task_plan_point
             (snapshot_id, site_id, parent_id, name, site_type, lng, lat,
@@ -30,12 +37,14 @@
         </foreach>
     </insert>
 
+    <!-- 按 snapshot_id 查询该版本全部计划点位，按 survey_order、plan_point_id 升序 -->
     <select id="selectBySnapshotId" resultMap="BaseMap">
         SELECT * FROM field_task_plan_point
         WHERE snapshot_id = #{snapshotId}
         ORDER BY survey_order ASC, plan_point_id ASC
     </select>
 
+    <!-- 统计某快照下的计划点位数量，返回 int -->
     <select id="countBySnapshotId" resultType="int">
         SELECT COUNT(*) FROM field_task_plan_point WHERE snapshot_id = #{snapshotId}
     </select>

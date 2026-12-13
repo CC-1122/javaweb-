@@ -1,13 +1,21 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：物种档案详情
+    路由：GET /page/species/detail（PageController.speciesDetail）
+    数据：物种 ID 从 URL 参数 speciesId 取（服务端不注入数据）；登录态由 session 的 LOGIN_USER 判断
+    交互：/api/species/{id} 取档案、/api/sample/by-species/{id} 取媒体样本；收藏按钮调 /api/favorite
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>物种档案 - 森知平台</title></head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：返回链接 + 详情容器（内容由脚本渲染） --%>
 <main id="mainContent" class="app-main page-shell narrow" style="width:min(1160px,calc(100% - 40px))">
     <a class="btn-app secondary" id="backLink" href="${pageContext.request.contextPath}/page/species/list" style="margin-bottom:18px"><i data-lucide="arrow-left"></i>返回图鉴</a>
     <div id="detailContent"><div class="loading-state">正在读取物种档案...</div></div>
 </main>
+<%-- 内联脚本：并行加载档案与样本，渲染头部、档案资料、媒体画廊、收藏 --%>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var ctx = window.APP_CONTEXT || '', id = new URLSearchParams(location.search).get('speciesId');

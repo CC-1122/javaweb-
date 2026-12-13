@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.FieldDroneFlightMapper">
+    <!--
+      FieldDroneFlightMapper —— 无人机航飞记录表 field_drone_flight 的 SQL 映射。
+      主要语句：航飞列表、详情、插入、更新、删除、按任务计数。
+      调用方：com.senzhi.mapper.FieldDroneFlightMapper 接口。
+    -->
 
+    <!-- field_drone_flight 表字段与 FieldDroneFlight 实体的映射（航飞主键、所属任务、航次号、操作人、起止时间、异常说明） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.FieldDroneFlight">
         <id     column="flight_id"   property="flightId"/>
         <result column="task_id"     property="taskId"/>
@@ -15,6 +21,7 @@
         <result column="created_at"  property="createdAt"/>
     </resultMap>
 
+    <!-- 航飞列表：按 taskId、operatorId 过滤，flight_id 倒序，返回 List<FieldDroneFlight> -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM field_drone_flight
         <where>
@@ -24,16 +31,19 @@
         ORDER BY flight_id DESC
     </select>
 
+    <!-- 按主键 flight_id 查询单条航飞记录，返回 FieldDroneFlight -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM field_drone_flight WHERE flight_id = #{flightId}
     </select>
 
+    <!-- 新增航飞记录（任务、航次号、操作人、起止时间、备注、异常），自增主键回填 flightId -->
     <insert id="insert" parameterType="com.senzhi.entity.FieldDroneFlight"
             useGeneratedKeys="true" keyProperty="flightId">
         INSERT INTO field_drone_flight (task_id, flight_no, operator_id, started_at, ended_at, note, anomaly)
         VALUES (#{taskId}, #{flightNo}, #{operatorId}, #{startedAt}, #{endedAt}, #{note}, #{anomaly})
     </insert>
 
+    <!-- 动态更新航次号、操作人、起止时间、备注、异常（只写非空字段），条件 flight_id -->
     <update id="update">
         UPDATE field_drone_flight
         <set>
@@ -47,10 +57,12 @@
         WHERE flight_id = #{flightId}
     </update>
 
+    <!-- 按 flight_id 物理删除航飞记录 -->
     <delete id="deleteById">
         DELETE FROM field_drone_flight WHERE flight_id = #{flightId}
     </delete>
 
+    <!-- 按 taskId 统计航飞架次，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM field_drone_flight
         <where>

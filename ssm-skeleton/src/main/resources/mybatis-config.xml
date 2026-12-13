@@ -9,9 +9,13 @@
   <!-- 驼峰映射: create_time -> createTime -->
   <settings>
     <setting name="mapUnderscoreToCamelCase" value="true"/>
+    <!-- 开启 MyBatis 二级缓存（Mapper 中声明 <cache/> 才实际生效） -->
     <setting name="cacheEnabled" value="true"/>
+    <!-- 关闭延迟加载：关联对象立即查询，避免视图渲染时 SqlSession 已关闭 -->
     <setting name="lazyLoadingEnabled" value="false"/>
+    <!-- 默认脚本驱动：解析 <if>/<choose>/<foreach> 等动态 SQL 标签 -->
     <setting name="defaultScriptingLanguage" value="org.apache.ibatis.scripting.xmltags.XMLLanguageDriver"/>
+    <!-- 日志实现交给 SLF4J，SQL 与参数由 logback/log4j 统一输出 -->
     <setting name="logImpl" value="SLF4J"/>
   </settings>
 

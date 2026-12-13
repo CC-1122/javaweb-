@@ -1,11 +1,18 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%--
+    页面：账号管理（管理后台）
+    路由：GET /page/admin/user（AdminPageController.userList，服务端校验 ADMIN/SUPER_ADMIN）
+    数据：session 的 LOGIN_USER 用于右上角显示；表格数据由 /api/admin/user/list 异步加载
+    交互：启用/禁用、批量禁用、角色分配、重置密码（均走 /api/admin/user/**）
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8"/>
     <title>账号管理 - ${applicationScope.PLATFORM_NAME}</title>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
+    <%-- 内联样式：状态徽标、角色标签、分页 --%>
     <style>
         .badge-on { background:var(--forest-100); color:var(--forest-700); }
         .badge-off { background:var(--danger-soft); color:var(--danger); }
@@ -18,6 +25,7 @@
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：标题栏 + 筛选栏 + 账号表格 + 分页 --%>
 <main id="mainContent" role="main" class="app-main page-shell">
     <div class="page-heading">
         <div>
@@ -31,6 +39,7 @@
         </div>
     </div>
 
+    <%-- 筛选栏：关键词、状态、批量禁用 --%>
     <div class="filter-bar">
         <input type="text" id="keyword" class="form-control" style="width:220px;"
                placeholder="账号 / 姓名"/>
@@ -45,6 +54,7 @@
         <button class="btn btn-outline-danger" id="btnBatchDisable" type="button" disabled onclick="batchDisable()">批量禁用</button>
     </div>
 
+    <%-- 账号表格容器 --%>
     <section class="data-panel">
         <table class="table table-hover align-middle">
             <thead class="table-light">
@@ -65,6 +75,7 @@
     <div class="pager text-center" id="pager"></div>
 </main>
 
+<%-- 角色分配弹窗（勾选角色后保存到 /api/admin/user/{id}/roles） --%>
 <!-- 角色分配弹窗 -->
 <div id="roleMask" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:2000;">
     <div style="background:#fff;width:420px;margin:120px auto;border-radius:10px;padding:20px;">
@@ -77,6 +88,7 @@
     </div>
 </div>
 
+<%-- 内联脚本：加载用户与角色、启停用、重置密码、角色分配 --%>
 <script>
     var ctx = '${pageContext.request.contextPath}';
     var PAGE = 1, PAGESIZE = 10;

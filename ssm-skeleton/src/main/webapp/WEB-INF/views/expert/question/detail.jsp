@@ -1,13 +1,21 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：专家问答详情
+    路由：GET /page/expert/question/detail（PageController.expertQuestionDetail）
+    数据：当前用户 ID 与是否专家由 session 的 LOGIN_USER + nav.jsp 的 _szExpert 注入脚本
+    交互：/api/expert/question/{id} 取问题与答复；可改公开状态、接受分派、补充材料、提交答复
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>问题详情 - 森知专家问答</title></head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：返回链接 + 问题详情容器（脚本渲染） --%>
 <main id="mainContent" class="app-main page-shell narrow">
     <a class="btn-app secondary" href="${pageContext.request.contextPath}/page/expert/question" style="margin-bottom:18px"><i data-lucide="arrow-left"></i>返回问答</a>
     <div id="questionDetail"><div class="loading-state">正在读取问题...</div></div>
 </main>
+<%-- 内联脚本：加载问题、按角色渲染操作按钮与答复列表 --%>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var ctx=window.APP_CONTEXT||'',id=new URLSearchParams(location.search).get('questionId'),question=null;

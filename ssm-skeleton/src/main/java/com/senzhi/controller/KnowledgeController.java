@@ -30,6 +30,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * 知识图谱控制器 —— 维护“实体—关系”知识图谱，并输出 ECharts 可直接渲染的节点/边数据。
+ * <p>调用链：知识图谱页面、物种详情页 → 本类 → KnowledgeEntityMapper / KnowledgeRelationMapper / BizSpeciesMapper
+ * → knowledge_entity、knowledge_relation、biz_species 表。</p>
+ * <p>权限：查询类接口（entities、entity、graph）完全开放，游客也能看图谱；
+ * 新增关系接口标注 @RequireRole({"EXPERT", "ADMIN", "SUPER_ADMIN"})，只有专家和管理员能维护图谱数据。</p>
+ * <p>作者：森知团队</p>
+ */
 /** 知识图谱：实体 / 关系 / 图谱数据 */
 @RestController
 @RequestMapping("/api/knowledge")
@@ -39,6 +47,12 @@ public class KnowledgeController extends BaseController {
     @Autowired private KnowledgeRelationMapper relationMapper;
     @Autowired private BizSpeciesMapper speciesMapper;
 
+    /**
+     * GET /api/knowledge/entities 查询知识实体列表（生境、行为、食物等）。
+     * @param entityType 实体类型，可选（HABITAT/BEHAVIOR/FOOD）
+     * @param name 实体名称关键字，可选，模糊匹配
+     * @return Result.data 为 List&lt;KnowledgeEntity&gt;，元素含实体 ID、名称、类型、描述等
+     */
     /** 实体列表（可按类型/名称筛选） */
     @GetMapping("/entities")
     public Result<List<KnowledgeEntity>> entities(
@@ -47,6 +61,12 @@ public class KnowledgeController extends BaseController {
         return Result.ok(entityMapper.selectList(entityType, name));
     }
 
+    /**
+     * GET /api/knowledge/entity/{entityId} 查看某个知识实体详情及其相关的全部关系。
+     * @param entityId 实体 ID（路径参数）
+     * @return Result.data 为 Map：entity（KnowledgeEntity）、relations（List&lt;KnowledgeRelation&gt;，含该实体作为主体或客体的所有关系）
+     * @throws BusinessException 404 知识实体不存在
+     */
     /** 实体详情 + 相关关系 */
     @GetMapping("/entity/{entityId}")
     public Result<Map<String, Object>> entity(@PathVariable Integer entityId) {
@@ -65,6 +85,13 @@ public class KnowledgeController extends BaseController {
         return Result.ok(m);
     }
 
+    /**
+     * GET /api/knowledge/graph 输出图谱渲染数据（节点 + 边）。
+     * @param speciesId 物种 ID，可选；传了就只返回该物种这一节点及其一跳邻居
+     * @param entityId 知识实体 ID，可选；传了就只返回该实体这一节点及其一跳邻居（与 speciesId 同时传时以 entityId 为准）
+     * @return Result.data 为 Map：nodes（节点列表，每项含 id、name、category、type、description）、
+     *         edges（边列表，每项含 source、target、label（关系中文名））
+     */
     /**
      * 图谱数据（ECharts）：默认返回全部已审核关系；
      * 传 entityId 或 speciesId 时只返回该节点及其一跳邻居。
@@ -116,6 +143,17 @@ public class KnowledgeController extends BaseController {
         return Result.ok(data);
     }
 
+    /**
+     * POST /api/knowledge/relation 新增一条知识关系（如“某物种—栖息于—某生境”），新增即视为已审核。
+     * @param subjectId 主体 ID，必填（根据 subjectType 解释为物种 ID 或实体 ID）
+     * @param subjectType 主体类型，必填，只能是 SPECIES 或 ENTITY
+     * @param relationType 关系类型，必填（如 HABITAT_IN 栖息于、EATS 取食、BEHAVIOR 行为）
+     * @param objectId 客体 ID，必填（同样按 objectType 解释）
+     * @param objectType 客体类型，必填，只能是 SPECIES 或 ENTITY
+     * @param req 当前请求，用于从 Session 取登录用户（关系来源会记为“专家维护：姓名”）
+     * @return Result.data 为新建的 KnowledgeRelation
+     * @throws BusinessException 400 主体/客体为空或类型非法
+     */
     /** 新增关系（专家/管理员） */
     @PostMapping("/relation")
     @RequireRole({"EXPERT", "ADMIN", "SUPER_ADMIN"})
@@ -151,6 +189,7 @@ public class KnowledgeController extends BaseController {
 
     // ============== 内部工具 ==============
 
+    /** 私有辅助：把一个物种节点放进图谱节点表（key 前缀 S），已存在则跳过。 */
     private void addSpeciesNode(Map<String, Map<String, Object>> nodes,
                                 String type, Integer id) {
         if (!"SPECIES".equals(type) || id == null) return;
@@ -166,6 +205,7 @@ public class KnowledgeController extends BaseController {
         nodes.put(key, node);
     }
 
+    /** 私有辅助：把一个知识实体节点放进图谱节点表（key 前缀 E），已存在则跳过。 */
     private void addEntityNode(Map<String, Map<String, Object>> nodes,
                                String type, Integer id) {
         if ("SPECIES".equals(type) || id == null) return;
@@ -181,6 +221,7 @@ public class KnowledgeController extends BaseController {
         nodes.put(key, node);
     }
 
+    /** 私有辅助：把实体类型码翻译成节点分组中文名（生境/行为/食物/实体）。 */
     private String typeLabel(String entityType) {
         if ("HABITAT".equals(entityType)) return "生境";
         if ("BEHAVIOR".equals(entityType)) return "行为";
@@ -188,6 +229,7 @@ public class KnowledgeController extends BaseController {
         return "实体";
     }
 
+    /** 私有辅助：把关系类型码翻译成连线上的中文标签（栖息于/取食/行为）。 */
     private String relationLabel(String relationType) {
         if ("HABITAT_IN".equals(relationType)) return "栖息于";
         if ("EATS".equals(relationType)) return "取食";

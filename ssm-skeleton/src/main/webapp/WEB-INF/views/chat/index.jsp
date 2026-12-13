@@ -1,15 +1,23 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：知道问答（可溯源智能问答会话）
+    路由：GET /page/chat（PageController.chat）
+    数据：无服务端属性；URL 参数 sessionId 可直达历史会话
+    交互：/api/chat/session/** 管理会话与消息；回答可「继续请教专家」转交专家问答
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>知道问答 - 森知平台</title></head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：会话侧栏 + 对话主区 --%>
 <main id="mainContent" class="app-main page-shell page-chat">
     <div class="page-heading">
         <div><span class="eyebrow">TRACEABLE KNOWLEDGE ASSISTANT</span><h1>知道问答</h1><p>物种回答来自平台档案；操作指南与范围提示均明确标注为模板。</p></div>
         <div class="heading-actions"><a class="btn-app secondary" href="${pageContext.request.contextPath}/page/expert/question"><i data-lucide="badge-help"></i>专家问答</a></div>
     </div>
     <div class="chat-layout" id="chatLayout">
+        <%-- 左侧会话列表：新建、搜索、多选批量删除、分页 --%>
         <aside class="chat-sidebar">
             <div class="chat-sidebar-head" style="display:flex;gap:7px"><button class="btn-app" id="newSession" type="button" style="flex:1"><i data-lucide="plus"></i>新建会话</button><button class="btn-app secondary d-md-none" id="closeSessions" type="button" aria-label="关闭会话列表"><i data-lucide="x"></i></button></div>
             <div class="chat-sidebar-filter" style="padding:0 10px 8px;display:flex;gap:6px">
@@ -28,6 +36,7 @@
                 <button id="sessionNext" class="btn btn-sm btn-outline-secondary" type="button">下一页</button></span>
             </div>
         </aside>
+        <%-- 右侧对话区：标题、消息流、输入框 --%>
         <section class="chat-main">
             <header class="chat-header"><button class="btn btn-sm btn-outline-secondary d-md-none" id="sessionToggle" type="button"><i data-lucide="panel-left"></i>会话</button><h1 id="chatTitle">新的自然知识探索</h1><small id="chatSubtitle">回答方式与引用来源会随消息保存</small></header>
             <div class="chat-messages" id="messages">
@@ -42,12 +51,14 @@
         </section>
     </div>
 </main>
+<%-- 弹层：把问题转交专家进一步解答 --%>
 <div class="app-modal-mask" id="expertModal">
     <form class="app-modal" id="expertForm">
         <div class="app-modal-head"><h2>转交专家进一步解答</h2><button type="button" id="closeExpert" aria-label="关闭"><i data-lucide="x"></i></button></div>
         <div class="app-modal-body"><input type="hidden" id="expertMessageId"/><p class="text-muted">原问题和对应智能回答会一并带入，原会话保持不变。新专家问题默认私密。</p><div class="field"><label for="expertBackground">补充观察背景</label><textarea id="expertBackground" maxlength="1500" placeholder="可补充时间、生境、媒体材料或希望专家重点判断的内容"></textarea></div><div class="field-error" id="expertError"></div><button class="btn-app" type="submit"><i data-lucide="send"></i>提交给专家</button></div>
     </form>
 </div>
+<%-- 内联脚本：会话增删查、发送消息、渲染回答与引用来源 --%>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var ctx = window.APP_CONTEXT || '', activeSession = null, sessions = [], sending = false;

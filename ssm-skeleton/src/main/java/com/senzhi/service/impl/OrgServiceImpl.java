@@ -16,6 +16,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /** 单位 + 成员 + 项目 Service 实现 */
+// 职责：OrgService 的实现。单位（organization）、单位成员（member）、调查项目（project）的增改查与权限判定都在这里。
+// 调用方：OrgController、ProjectController；依赖：OrgOrganizationMapper、OrgMemberMapper、FieldProjectMapper、SysUserMapper、SysUserRoleService。
+// 关键规则：类上有 @Transactional；"启停单位"只有系统管理员能做，成员/项目的增删改要求本单位管理者；移除成员是 status=0 逻辑删除。
+// 作者：森知团队
 @Service
 @Transactional
 public class OrgServiceImpl implements OrgService {
@@ -27,6 +31,7 @@ public class OrgServiceImpl implements OrgService {
     @Autowired private SysUserRoleService userRoleService;
 
     @Override
+    // 关键步骤：1. 校验名称非空；2. 置默认状态（status=1、deletedFlag=0）与创建时间；3. 插入并返回带主键的实体。
     public OrgOrganization createOrg(OrgOrganization org, Integer userId) {
         if (org.getName() == null || org.getName().trim().isEmpty()) {
             throw new BusinessException("单位名称不能为空");
@@ -39,6 +44,7 @@ public class OrgServiceImpl implements OrgService {
     }
 
     @Override
+    // 关键步骤：1. 校验操作者是系统管理员（403）；2. 校验状态只能是 0/1；3. 查单位（404 兜底）；4. 更新状态。
     public void changeOrgStatus(Integer orgId, Integer status, Integer operatorId) {
         if (!isAdmin(operatorId)) throw new BusinessException(403, "仅系统管理员可以启停单位");
         if (status == null || (status != 0 && status != 1)) throw new BusinessException("单位状态不正确");
@@ -49,6 +55,7 @@ public class OrgServiceImpl implements OrgService {
     }
 
     @Override
+    // 关键步骤：1. 纠正每页条数；2. PageHelper 分页；3. 按名称模糊查询未删除单位（不做数据权限过滤）。
     public PageInfo<OrgOrganization> listOrgs(String keyword, int pageNum, int pageSize) {
         if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
@@ -58,6 +65,7 @@ public class OrgServiceImpl implements OrgService {
     }
 
     @Override
+    // 关键步骤：1. 纠正每页条数并分页；2. 走 selectAccessible：管理员看全部，其他用户只看自己所属单位。
     public PageInfo<OrgOrganization> listOrgsForUser(String keyword, int pageNum, int pageSize, Integer userId) {
         if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
@@ -66,11 +74,13 @@ public class OrgServiceImpl implements OrgService {
     }
 
     @Override
+    // 简单委托：查该单位下 status=1（在册）的成员。
     public List<OrgMember> listMembers(Integer orgId) {
         return memberMapper.selectList(orgId, null, 1);
     }
 
     @Override
+    // 关键步骤：1. 管理员放行，其他用户必须是该单位成员，否则抛 403；2. 复用 listMembers 查询。
     public List<OrgMember> listMembersForUser(Integer orgId, Integer userId) {
         if (!isAdmin(userId) && !isMember(orgId, userId)) {
             throw new BusinessException(403, "无权查看其他单位成员");
@@ -79,6 +89,8 @@ public class OrgServiceImpl implements OrgService {
     }
 
     @Override
+    // 关键步骤：1. 校验操作者是本单位管理者；2. 校验单位存在且未删除；3. 校验被添加用户存在且为启用状态；
+    // 4. 若该用户已有记录：在册则报"已是成员"，已移除则复活并更新职务；5. 无记录则新建成员行。
     public OrgMember addMember(Integer orgId, Integer userId, String duty, Integer operatorId) {
         assertManager(orgId, operatorId);
         // 校验单位
@@ -115,6 +127,7 @@ public class OrgServiceImpl implements OrgService {
     }
 
     @Override
+    // 关键步骤：1. 按成员记录 id 查记录；2. 校验操作者是该单位管理者；3. status 置 0 完成移除（逻辑删除，保留历史）。
     public void removeMember(Integer id, Integer operatorId) {
         OrgMember m = memberMapper.selectById(id);
         if (m == null) {
@@ -126,6 +139,8 @@ public class OrgServiceImpl implements OrgService {
     }
 
     @Override
+    // 关键步骤：1. 校验所属单位存在且未删除；2. 校验本单位管理者权限；3. 校验名称非空、开始日期不晚于结束日期；
+    // 4. 负责人缺省为当前用户，置启用状态后插入。
     public FieldProject createProject(FieldProject project, Integer userId) {
         // 校验单位
         OrgOrganization org = orgMapper.selectById(project.getOrgId());
@@ -148,6 +163,7 @@ public class OrgServiceImpl implements OrgService {
     }
 
     @Override
+    // 关键步骤：1. 纠正每页条数并分页；2. 按单位查启用项目（不做数据权限过滤）。
     public PageInfo<FieldProject> listProjects(Integer orgId, int pageNum, int pageSize) {
         if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
@@ -156,6 +172,7 @@ public class OrgServiceImpl implements OrgService {
     }
 
     @Override
+    // 关键步骤：1. 纠正每页条数并分页；2. 走 selectAccessible：管理员看全部，其他用户仅本单位。
     public PageInfo<FieldProject> listProjectsForUser(Integer orgId, int pageNum, int pageSize, Integer userId) {
         if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
@@ -163,6 +180,7 @@ public class OrgServiceImpl implements OrgService {
         return new PageInfo<FieldProject>(list);
     }
 
+    // 断言"本单位管理者"：管理员直接通过，否则必须同时具备 ORG_MGR 角色且是该单位成员。
     private void assertManager(Integer orgId, Integer userId) {
         if (isAdmin(userId)) return;
         List<String> roles = userRoleService.getRoleCodesByUserId(userId);
@@ -171,10 +189,12 @@ public class OrgServiceImpl implements OrgService {
         }
     }
 
+    // 判断是否为该单位的在册成员（status=1）。
     private boolean isMember(Integer orgId, Integer userId) {
         return orgId != null && userId != null && !memberMapper.selectList(orgId, userId, 1).isEmpty();
     }
 
+    // 判断是否平台管理员（ADMIN 或 SUPER_ADMIN）。
     private boolean isAdmin(Integer userId) {
         List<String> roles = userRoleService.getRoleCodesByUserId(userId);
         return roles != null && (roles.contains("ADMIN") || roles.contains("SUPER_ADMIN"));

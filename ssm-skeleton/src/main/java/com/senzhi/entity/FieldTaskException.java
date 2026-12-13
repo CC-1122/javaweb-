@@ -4,21 +4,39 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /** 任务例外/手工补位审批 —— 对应 field_task_exception 表 */
+// 用途：外业执行中的例外申请（定位补位、漏点说明等）及其审批结果。
+// 注意：无展示扩展字段，所有字段均对应 field_task_exception 表列。
+// 作者：森知团队
 public class FieldTaskException {
+    // 例外记录主键，自增
     private Integer exceptionId;
+    // 所属任务 ID，对应 field_task.task_id
     private Integer taskId;
+    // 关联的计划点 ID，对应 field_task_plan_point / field_survey_site
     private Integer siteId;
+    // 提交例外的执行人 ID，对应 sys_user.user_id
     private Integer executorId;
+    // 例外类型：LOCATION_REPAIR（定位补位）/ MISSED_POINT（漏点说明）/ OTHER（其他）
     private String  exceptionType;
+    // 申请原因（补位时必填，最长 500 字）
     private String  reason;
+    // 设备原始定位经度（补位前，WGS84 十进制度）
     private BigDecimal originalLng;
+    // 设备原始定位纬度（补位前，WGS84 十进制度）
     private BigDecimal originalLat;
+    // 人工修正后的经度（WGS84 十进制度）
     private BigDecimal correctedLng;
+    // 人工修正后的纬度（WGS84 十进制度）
     private BigDecimal correctedLat;
+    // 审批状态：PENDING（待审批）/ APPROVED（已通过）/ REJECTED（已驳回）
     private String  status;
+    // 审批人 ID，对应 sys_user.user_id
     private Integer approverId;
+    // 审批意见
     private String  approveReason;
+    // 提交时间（LocalDateTime）
     private LocalDateTime createdAt;
+    // 审批时间，未审批时为空
     private LocalDateTime approvedAt;
 
     public FieldTaskException() {}

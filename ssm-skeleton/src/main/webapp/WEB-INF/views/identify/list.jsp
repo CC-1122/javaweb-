@@ -1,20 +1,29 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：识别历史
+    路由：GET /page/identify/list（PageController.identifyList）
+    数据：无服务端属性，列表全部由 /api/identify/list 异步加载
+    交互：筛选媒体类型/状态、查看任务详情、重试/再次识别、批量删除
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>识别历史 - 森知平台</title></head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：标题栏 + 筛选栏 + 任务表格 + 分页 --%>
 <main id="mainContent" class="app-main page-shell">
     <div class="page-heading">
         <div><span class="eyebrow">IDENTIFICATION HISTORY</span><h1>识别历史</h1><p>只显示当前账号的任务；重新识别会新建任务并保留原结果。</p></div>
         <div class="heading-actions"><a class="btn-app" href="${pageContext.request.contextPath}/page/identify/upload"><i data-lucide="plus"></i>新建识别</a></div>
     </div>
+    <%-- 顶部筛选栏：媒体类型、任务状态 --%>
     <div class="filter-bar">
         <select id="mediaType" class="form-select" style="width:160px" aria-label="媒体类型"><option value="">全部媒体</option><option value="IMAGE">图像</option><option value="AUDIO">音频</option></select>
         <select id="status" class="form-select" style="width:160px" aria-label="任务状态"><option value="">全部状态</option><option value="PENDING">待处理</option><option value="PROCESSING">处理中</option><option value="SUCCESS">成功</option><option value="FAILED">失败</option></select>
         <button class="btn-app" id="filterButton" type="button"><i data-lucide="search"></i>查询</button>
         <button class="btn-app secondary" id="resetButton" type="button">重置</button>
     </div>
+    <%-- 任务表格容器：批量操作条 + 表格 --%>
     <section class="data-panel">
         <div class="filter-bar" style="border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0">
             <strong>当前页已选 <span id="selectedCount">0</span> 项</strong>
@@ -28,15 +37,19 @@
             </table>
         </div>
     </section>
+    <%-- 分页容器（由 Senzhi.pagination 渲染） --%>
     <div id="pagination"></div>
 </main>
+<%-- 弹层：识别任务详情与候选结果 --%>
 <div class="app-modal-mask" id="detailModal">
     <div class="app-modal">
         <div class="app-modal-head"><h2 id="detailTitle">识别任务详情</h2><button type="button" data-close aria-label="关闭"><i data-lucide="x"></i></button></div>
         <div class="app-modal-body" id="detailBody"></div>
     </div>
 </div>
+<%-- 公共识别结果渲染脚本 --%>
 <script src="${pageContext.request.contextPath}/static/js/identify-view.js?v=mock3"></script>
+<%-- 内联脚本：加载任务列表、批量删除、重试、详情弹层 --%>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var ctx = window.APP_CONTEXT || '', page = 1, pageSize = 10, selected = {}, currentTasks = [];

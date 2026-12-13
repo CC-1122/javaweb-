@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.CommunityPostMapper">
+    <!--
+      CommunityPostMapper —— 社区帖子表 community_post 的 SQL 映射。
+      主要语句：列表/详情（带作者名与点赞数、有效评论数子查询）、插入、动态更新、审核意见清理、删除、计数、已发布列表。
+      调用方：com.senzhi.mapper.CommunityPostMapper 接口。
+    -->
 
+    <!-- community_post 表字段与 CommunityPost 实体的映射（帖子主键、作者、分类、标题、正文、状态、审核意见、发布时间） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.CommunityPost">
         <id     column="post_id"      property="postId"/>
         <result column="author_id"    property="authorId"/>
@@ -23,6 +29,7 @@
         <result column="comment_count" property="commentCount"/>
     </resultMap>
 
+    <!-- 帖子列表：LEFT JOIN sys_user 取作者名，子查询统计点赞数与有效评论数，可按 authorId/category/status/title 过滤，post_id 倒序 -->
     <select id="selectList" resultMap="BaseMap">
         SELECT cp.*,
                COALESCE(NULLIF(u.real_name, ''), u.username) AS author_name,
@@ -42,6 +49,7 @@
         ORDER BY cp.post_id DESC
     </select>
 
+    <!-- 按 post_id 查询帖子详情（同样带作者名与点赞/评论统计），返回 CommunityPost -->
     <select id="selectById" resultMap="BaseMap">
         SELECT cp.*,
                COALESCE(NULLIF(u.real_name, ''), u.username) AS author_name,
@@ -53,12 +61,14 @@
         WHERE cp.post_id = #{postId}
     </select>
 
+    <!-- 发帖：插入作者、分类、标题、正文、配图、关联观察、状态，自增主键回填 postId -->
     <insert id="insert" parameterType="com.senzhi.entity.CommunityPost"
             useGeneratedKeys="true" keyProperty="postId">
         INSERT INTO community_post (author_id, category, title, content, image_file_id, obs_id, status)
         VALUES (#{authorId}, #{category}, #{title}, #{content}, #{imageFileId}, #{obsId}, #{status})
     </insert>
 
+    <!-- 动态更新标题、正文、配图、分类、状态、审核意见、发布时间（只写非空字段），并刷新 updated_at -->
     <update id="update">
         UPDATE community_post
         <set>
@@ -75,19 +85,23 @@
         WHERE post_id = #{postId}
     </update>
 
+    <!-- 按 post_id 物理删除帖子 -->
     <delete id="deleteById">
         DELETE FROM community_post WHERE post_id = #{postId}
     </delete>
 
+    <!-- 清空帖子的审核意见 audit_comment（重新提交审核时使用），条件 post_id -->
     <update id="clearAuditComment">
         UPDATE community_post SET audit_comment = NULL WHERE post_id = #{postId}
     </update>
 
+    <!-- 统计某图片(file_id)已发布(PUBLISHED)的帖子数，用于图片占用校验，返回 int -->
     <select id="countPublishedByImage" resultType="int">
         SELECT COUNT(*) FROM community_post
         WHERE image_file_id = #{imageFileId} AND status = 'PUBLISHED'
     </select>
 
+    <!-- 按 category、status 统计帖子数，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM community_post
         <where>
