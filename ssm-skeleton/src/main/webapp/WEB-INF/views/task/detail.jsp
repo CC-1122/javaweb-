@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded',function(){
         if(canManage&&['COMPLETED','CANCELLED'].indexOf(task.status)<0)actions.appendChild(action('取消任务','cancel','secondary',true));
         if(canManage){var exportBtn=document.createElement('button');exportBtn.className='btn-app secondary';exportBtn.type='button';exportBtn.innerHTML='<i data-lucide="download"></i>导出观察 CSV';exportBtn.addEventListener('click',exportObservations);actions.appendChild(exportBtn);}
         if(actions.children.length)side.appendChild(actions);heading.appendChild(titleBox);heading.appendChild(side);box.appendChild(heading);
-        var info=document.createElement('section');info.className='task-facts-panel';var facts=document.createElement('div');facts.className='task-facts-grid';addFact(facts,'调查目标',task.surveyGoal);addFact(facts,'作业区',area?area.name:'作业区 #'+task.areaId);addFact(facts,'执行人 ID',task.executorId||'待分配');addFact(facts,'计划时间',Senzhi.dateText(task.startTime)+' 至 '+Senzhi.dateText(task.endTime));addFact(facts,'材料要求',task.materialReq);addFact(facts,'退回 / 取消原因',task.cancelReason);info.appendChild(facts);box.appendChild(info);
+        var info=document.createElement('section');info.className='task-facts-panel';var facts=document.createElement('div');facts.className='task-facts-grid';addFact(facts,'调查目标',task.surveyGoal);addFact(facts,'作业区',area?area.name:'作业区 #'+task.areaId);addFact(facts,'计划时间',Senzhi.dateText(task.startTime)+' 至 '+Senzhi.dateText(task.endTime));if(task.materialReq)addFact(facts,'材料要求',task.materialReq);if(task.cancelReason)addFact(facts,'退回 / 取消原因',task.cancelReason);info.appendChild(facts);box.appendChild(info);
         var layout=document.createElement('div');layout.className='task-layout';
         var leftCol=document.createElement('div');leftCol.className='task-col task-col-left';
         var rightCol=document.createElement('div');rightCol.className='task-col task-col-right';
@@ -57,7 +57,7 @@ document.addEventListener('DOMContentLoaded',function(){
             var head=document.createElement('div');head.className='task-site-head';
             var nameEl=document.createElement('strong');nameEl.textContent=(site.surveyOrder||site.siteId)+'. '+(site.name||'点位');head.appendChild(nameEl);
             var badge=document.createElement('span');badge.className='task-site-badge';badge.textContent=typeNames[site.siteType]||site.siteType||'点位';head.appendChild(badge);
-            var meta=document.createElement('p');meta.className='task-site-meta';meta.textContent=(site.lat==null||site.lng==null?'样线资料（无单点坐标）':'坐标 '+Number(site.lng).toFixed(6)+', '+Number(site.lat).toFixed(6))+' · 半径 '+site.radiusM+'m · 最少照片 '+site.minPhoto+' 张 · '+(site.required===1?'必到':'选到');
+            var meta=document.createElement('p');meta.className='task-site-meta';meta.textContent=(site.lat==null||site.lng==null?'样线资料 · 无单点坐标':'坐标 '+Number(site.lng).toFixed(6)+', '+Number(site.lat).toFixed(6))+' · 半径 '+site.radiusM+'m · '+site.minPhoto+' 张照片 · '+(site.required===1?'必到':'选到');
             main.appendChild(head);main.appendChild(meta);item.appendChild(main);
             if(canManage&&task.status==='DRAFT'){var ops=document.createElement('div');ops.className='task-site-ops';var edit=document.createElement('button');edit.type='button';edit.className='btn-app secondary';edit.textContent='编辑';edit.addEventListener('click',function(){editSite(site);});ops.appendChild(edit);var del=document.createElement('button');del.type='button';del.className='btn-app secondary';del.textContent='删除';del.addEventListener('click',function(){deleteSite(site);});ops.appendChild(del);item.appendChild(ops);}
             siteList.appendChild(item);});
@@ -94,14 +94,16 @@ document.addEventListener('DOMContentLoaded',function(){
         var meta=document.createElement('div');meta.className='text-muted';
         var parts=[Senzhi.dateText(o.obsDate||o.createdAt)];
         if(o.quantity)parts.push('数量 '+o.quantity);
-        if(o.habitat)parts.push('生境 '+o.habitat);
-        if(o.behavior)parts.push('行为 '+o.behavior);
-        parts.push('坐标 '+o.lng+', '+o.lat);
-        parts.push('来源 '+(o.locSource||'MANUAL'));
-        if(o.locPrecision)parts.push('精度 '+o.locPrecision+'m');
-        if(o.fixStatus===1||o.fixStatus===2||o.fixStatus===3)parts.push(fixNames[o.fixStatus]);
+        if(o.habitat)parts.push(o.habitat);
+        if(o.behavior)parts.push(o.behavior);
         meta.textContent=parts.join(' · ');
-        item.appendChild(strong);item.appendChild(meta);
+        var subParts=[];
+        if(o.lng!=null&&o.lat!=null)subParts.push('坐标 '+Number(o.lng).toFixed(5)+', '+Number(o.lat).toFixed(5));
+        subParts.push((o.locSource==='MAP')?'地图取点':(o.locSource==='GPS'?'GPS':'手工'));
+        if(o.locPrecision)subParts.push('精度 '+o.locPrecision+'m');
+        if(o.fixStatus===1||o.fixStatus===2||o.fixStatus===3)subParts.push(fixNames[o.fixStatus]);
+        var sub=document.createElement('div');sub.className='obs-sub';sub.textContent=subParts.join(' · ');
+        item.appendChild(strong);item.appendChild(meta);item.appendChild(sub);
         if(o.manualReason){var reason=document.createElement('p');reason.className='text-muted';reason.textContent='补位原因：'+o.manualReason+(o.rawLng!=null&&o.rawLat!=null?'（原始位置 '+o.rawLng+', '+o.rawLat+'）':'');item.appendChild(reason);}
         if(o.description){var desc=document.createElement('p');desc.textContent=o.description;item.appendChild(desc);}
         if(canWork&&o.observerId===currentUser){
