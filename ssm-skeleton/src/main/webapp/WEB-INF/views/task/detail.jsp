@@ -26,6 +26,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var ACCURACY_LIMIT=50;
     var draftKey='senzhiObsDraft:'+taskId+':'+currentUser;
     if(!taskId||!/^\d+$/.test(taskId)){showError('缺少有效的任务编号');return;}load();
+    window.addEventListener('resize',function(){if(window.__taskBalance)window.__taskBalance();});
     function load(){Senzhi.api('/api/task/'+taskId).then(function(t){task=t;return Promise.all([Senzhi.api('/api/task/'+taskId+'/sites'),Senzhi.api('/api/task/'+taskId+'/observations'),Senzhi.api('/api/area/'+task.areaId).catch(function(){return null;}),Senzhi.api('/api/task/'+taskId+'/exceptions').catch(function(){return [];}),Senzhi.api('/api/task/'+taskId+'/assignments').catch(function(){return [];}),Senzhi.api('/api/task/'+taskId+'/acceptances').catch(function(){return [];}),Senzhi.api('/api/task/'+taskId+'/flights').catch(function(){return [];})]);}).then(function(values){sites=values[0]||[];observations=values[1]||[];area=values[2];exceptions=values[3]||[];assignments=values[4]||[];acceptances=values[5]||[];flights=values[6]||[];render();}).catch(function(e){showError(e.message);});}
     function showError(message){var box=document.getElementById('taskDetail');box.innerHTML='<div class="empty-state"><i data-lucide="circle-alert"></i><h3>无法查看任务</h3><p></p></div>';box.querySelector('p').textContent=message;if(window.lucide)window.lucide.createIcons();}
     function render(){
@@ -75,6 +76,16 @@ document.addEventListener('DOMContentLoaded',function(){
         rightCol.appendChild(renderAcceptances());
         rightCol.appendChild(renderAssignments());
         if(window.lucide)window.lucide.createIcons();setTimeout(initMap,0);
+        var balance=function(){
+            var list=rightCol.querySelector('.task-obs-list');if(!list)return;
+            list.style.maxHeight='';
+            if(window.innerWidth<=1080)return;
+            var diff=leftCol.offsetHeight-rightCol.offsetHeight;
+            if(diff<=40)return;
+            var target=Math.min(list.clientHeight+diff,list.scrollHeight);
+            if(target>list.clientHeight)list.style.maxHeight=target+'px';
+        };
+        window.__taskBalance=balance;setTimeout(balance,180);
     }
     function addFact(grid,label,value){var fact=document.createElement('div');fact.className='fact';var l=document.createElement('label');l.textContent=label;var v=document.createElement('div');v.textContent=value||'未填写';fact.appendChild(l);fact.appendChild(v);grid.appendChild(fact);}
     function observationItem(o){
