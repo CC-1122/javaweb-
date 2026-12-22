@@ -83,7 +83,18 @@
                f.created_at   AS createdAt,
                p.cn_name      AS cnName,
                p.latin_name   AS latinName,
-               p.cover_url    AS imageUrl
+               COALESCE(NULLIF(TRIM(p.cover_url), ''), (
+                   SELECT CONCAT('/api/file/', s.file_id, '/content')
+                   FROM biz_sample s
+                   JOIN biz_file b ON s.file_id = b.file_id
+                   WHERE s.species_id = p.species_id
+                     AND s.media_type = 'IMAGE'
+                     AND s.deleted_flag = 0
+                     AND s.audit_status = 1
+                     AND b.stored_path LIKE 'classpath:%'
+                   ORDER BY s.sample_id DESC
+                   LIMIT 1
+               )) AS imageUrl
         FROM biz_favorite f
         LEFT JOIN biz_species p ON f.species_id = p.species_id
         WHERE f.user_id = #{userId}

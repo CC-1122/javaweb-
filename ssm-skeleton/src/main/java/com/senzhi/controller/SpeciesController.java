@@ -163,7 +163,10 @@ public class SpeciesController extends BaseController {
     @DeleteMapping("/favorite/{speciesId}")
     public Result<?> unfavorite(@PathVariable Integer speciesId, HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
-        favoriteMapper.deleteByUserAndSpecies(user.getUserId(), speciesId);
+        int rows = favoriteMapper.deleteByUserAndSpecies(user.getUserId(), speciesId);
+        if (rows == 0) {
+            return Result.badRequest("该物种尚未收藏或已取消收藏");
+        }
         return Result.ok();
     }
 

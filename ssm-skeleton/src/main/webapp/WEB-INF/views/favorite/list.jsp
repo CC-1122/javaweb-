@@ -3,7 +3,7 @@
     页面：我的收藏
     路由：GET /page/favorite/list（PageController.favoriteList）
     数据：无服务端属性，收藏列表由 /api/favorite/my 异步加载
-    交互：全选/批量取消收藏、单条取消收藏（DELETE /api/favorite/{favoriteId}）、进入物种详情
+    交互：全选/批量取消收藏、单条取消收藏（DELETE /api/favorite/{speciesId}）、进入物种详情
 --%>
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -151,18 +151,20 @@ function renderFavorites(list) {
     var html = list.map(function(item){
         // BizFavorite 里可能直接带物种字段，也可能有 species 对象
         var sp = item.species || item;
+        // fid 标识收藏记录，单条和批量取消都必须传物种编号 spId。
         var fid = item.favoriteId || item.id;
         var spId = sp.speciesId || item.speciesId;
         var cnName = sp.cnName || item.cnName || '未知物种';
         var laName = sp.latinName || item.latinName || '';
         var cover = sp.imageUrl || item.imageUrl || '';
+        if (cover && cover.startsWith('/')) cover = ctx + cover;
 
         var coverHtml = cover
             ? '<img src="' + esc(cover) + '" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.innerHTML=\'🌿\'"/>'
             : '🌿';
 
         return '<div class="sp-card" data-fid="' + fid + '">' +
-            '<div class="card-check"><input type="checkbox" class="row-check" value="' + fid + '"/></div>' +
+            '<div class="card-check"><input type="checkbox" class="row-check" value="' + spId + '"/></div>' +
             '<div class="cover" onclick="goDetail(' + spId + ')">' + coverHtml + '</div>' +
             '<div class="info">' +
                 '<div class="cn" onclick="goDetail(' + spId + ')">' + esc(cnName) + '</div>' +
@@ -170,7 +172,7 @@ function renderFavorites(list) {
             '</div>' +
             '<div class="actions">' +
                 '<button class="btn btn-detail" onclick="goDetail(' + spId + ')">查看详情</button>' +
-                '<button class="btn btn-unfav" onclick="unfavorite(this, ' + fid + ')">取消收藏</button>' +
+                '<button class="btn btn-unfav" onclick="unfavorite(this, ' + spId + ')">取消收藏</button>' +
             '</div>' +
         '</div>';
     }).join('');
@@ -182,11 +184,11 @@ function renderFavorites(list) {
 function rowChecks() {
     return Array.prototype.slice.call(document.querySelectorAll('#grid .row-check'));
 }
-function selectedIds() {
+function selectedSpeciesIds() {
     return rowChecks().filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
 }
 function updateSelected() {
-    var ids = selectedIds(), n = ids.length;
+    var ids = selectedSpeciesIds(), n = ids.length;
     document.getElementById('selectedCount').textContent = n;
     document.getElementById('btnBatchDel').disabled = (n === 0);
     var all = rowChecks(), ca = document.getElementById('checkAll');
@@ -200,11 +202,11 @@ function bindChecks() {
     updateSelected();
 }
 function batchUnfavorite() {
-    var ids = selectedIds();
+    var ids = selectedSpeciesIds();
     if (!ids.length) return;
     if (!confirm('确认取消收藏选中的 ' + ids.length + ' 个物种？')) return;
-    Promise.all(ids.map(function (id) {
-        return fetch(ctx + '/api/favorite/' + id, { method: 'DELETE' })
+    Promise.all(ids.map(function (speciesId) {
+        return fetch(ctx + '/api/favorite/' + speciesId, { method: 'DELETE' })
             .then(function (r) { return r.json(); })
             .then(function (d) { return d.code === 0; })
             .catch(function () { return false; });
@@ -221,13 +223,13 @@ function goDetail(speciesId) {
     window.location.href = ctx + '/page/species/detail?speciesId=' + speciesId;
 }
 
-function unfavorite(btnEl, favoriteId) {
+function unfavorite(btnEl, speciesId) {
     if (!confirm('确定要取消收藏这个物种吗？')) return;
 
     var cardEl = btnEl.closest('.sp-card');
     cardEl.classList.add('card-removing');
 
-    fetch(ctx + '/api/favorite/' + favoriteId, { method: 'DELETE' })
+    fetch(ctx + '/api/favorite/' + speciesId, { method: 'DELETE' })
         .then(function(r){ return r.json(); })
         .then(function(d){
             if (d.code === 0) {
@@ -236,6 +238,7 @@ function unfavorite(btnEl, favoriteId) {
             } else {
                 cardEl.classList.remove('card-removing');
                 showToast(d.msg || '操作失败', true);
+                loadFavorites();
             }
         })
         .catch(function(e){
