@@ -332,7 +332,7 @@ body > header { display: none !important; }
 .task-card .empty-state { padding: 22px 0; }
 .task-card .identify-form { padding: 0; border: 0; background: transparent; }
 .task-map { height: 460px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; }
-.task-obs-list { display: flex; flex-direction: column; max-height: 560px; overflow-y: auto; padding-right: 6px; }
+.task-obs-list { display: flex; flex-direction: column; max-height: 420px; overflow-y: auto; padding-right: 6px; }
 .task-site-list { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; padding-right: 4px; }
 .task-site-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 11px 13px; background: var(--forest-50); border: 1px solid var(--line); border-radius: 8px; }
 .task-site-main { min-width: 0; }
