@@ -68,7 +68,8 @@ document.addEventListener('DOMContentLoaded',function(){
         if(['IN_PROGRESS','NEED_FIX'].indexOf(task.status)>=0&&(isAdmin||task.executorId===currentUser))leftCol.appendChild(observationForm());
         if(task.execMethod==='DRONE')leftCol.appendChild(renderFlights());
         var result=document.createElement('section');result.className='task-card';var resultTitle=document.createElement('h2');resultTitle.textContent='现场观察（'+observations.length+'）';result.appendChild(resultTitle);
-        observations.forEach(function(o){result.appendChild(observationItem(o));});if(!observations.length)result.innerHTML+='<div class="empty-state">暂无现场观察</div>';rightCol.appendChild(result);
+        var obsList=document.createElement('div');obsList.className='task-obs-list';
+        observations.forEach(function(o){obsList.appendChild(observationItem(o));});if(!observations.length)obsList.innerHTML='<div class="empty-state">暂无现场观察</div>';result.appendChild(obsList);rightCol.appendChild(result);
         if(canManage)rightCol.appendChild(pendingFixPanel());
         rightCol.appendChild(renderExceptions());
         rightCol.appendChild(renderAcceptances());
