@@ -26,6 +26,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var ACCURACY_LIMIT=50;
     var draftKey='senzhiObsDraft:'+taskId+':'+currentUser;
     if(!taskId||!/^\d+$/.test(taskId)){showError('缺少有效的任务编号');return;}load();
+    window.addEventListener('resize',function(){if(window.__taskBalance)window.__taskBalance();});
     function load(){Senzhi.api('/api/task/'+taskId).then(function(t){task=t;return Promise.all([Senzhi.api('/api/task/'+taskId+'/sites'),Senzhi.api('/api/task/'+taskId+'/observations'),Senzhi.api('/api/area/'+task.areaId).catch(function(){return null;}),Senzhi.api('/api/task/'+taskId+'/exceptions').catch(function(){return [];}),Senzhi.api('/api/task/'+taskId+'/assignments').catch(function(){return [];}),Senzhi.api('/api/task/'+taskId+'/acceptances').catch(function(){return [];}),Senzhi.api('/api/task/'+taskId+'/flights').catch(function(){return [];})]);}).then(function(values){sites=values[0]||[];observations=values[1]||[];area=values[2];exceptions=values[3]||[];assignments=values[4]||[];acceptances=values[5]||[];flights=values[6]||[];render();}).catch(function(e){showError(e.message);});}
     function showError(message){var box=document.getElementById('taskDetail');box.innerHTML='<div class="empty-state"><i data-lucide="circle-alert"></i><h3>无法查看任务</h3><p></p></div>';box.querySelector('p').textContent=message;if(window.lucide)window.lucide.createIcons();}
     function render(){
@@ -71,6 +72,16 @@ document.addEventListener('DOMContentLoaded',function(){
         if(task.execMethod==='DRONE')leftCol.appendChild(renderFlights());
         if(['IN_PROGRESS','NEED_FIX'].indexOf(task.status)>=0&&(isAdmin||task.executorId===currentUser))rightCol.appendChild(observationForm());
         if(window.lucide)window.lucide.createIcons();setTimeout(initMap,0);
+        var balance=function(){
+            var list=leftCol.querySelector('.task-obs-list');if(!list)return;
+            list.style.maxHeight='';
+            if(window.innerWidth<=1080)return;
+            var diff=rightCol.offsetHeight-leftCol.offsetHeight;
+            if(diff<=0)return;
+            var target=Math.min(list.clientHeight+diff,list.scrollHeight);
+            if(target>list.clientHeight)list.style.maxHeight=target+'px';
+        };
+        window.__taskBalance=balance;setTimeout(balance,220);
     }
     function addFact(grid,label,value){var fact=document.createElement('div');fact.className='fact';var l=document.createElement('label');l.textContent=label;var v=document.createElement('div');v.textContent=value||'未填写';fact.appendChild(l);fact.appendChild(v);grid.appendChild(fact);}
     function observationItem(o){
@@ -193,7 +204,7 @@ document.addEventListener('DOMContentLoaded',function(){
 
     /* ==================== 现场采集表单 ==================== */
     function observationForm(){
-        var form=document.createElement('form');form.className='identify-form';form.id='obsForm';form.style.marginTop='20px';
+        var form=document.createElement('form');form.className='identify-form';form.id='obsForm';form.style.marginTop='0';
         var options=sites.filter(function(s){return s.lat!=null&&s.lng!=null&&s.siteType!=='TRANSECT_LINE';}).map(function(s){return '<option value="'+s.siteId+'">'+Senzhi.esc(s.name)+'（半径 '+s.radiusM+'m）</option>';}).join('');
         var today=new Date();var todayText=today.getFullYear()+'-'+('0'+(today.getMonth()+1)).slice(-2)+'-'+('0'+today.getDate()).slice(-2);
         form.innerHTML='<h2>现场采集</h2>'
@@ -218,8 +229,8 @@ document.addEventListener('DOMContentLoaded',function(){
             +'<div class="field" style="margin-top:15px"><label>现场附件（图片 / 音频）</label><input id="obsFiles" type="file" multiple accept="image/*,audio/*"/><div class="field-hint" id="obsFileStatus">可多选，提交后自动登记为物种样本并关联本条观察</div></div>'
             +'<input type="hidden" id="obsLocSource" value="MANUAL"/><input type="hidden" id="obsPrecision"/><input type="hidden" id="obsRawLng"/><input type="hidden" id="obsRawLat"/>'
             +'<div class="field-error" id="obsError"></div>'
-            +'<button class="btn-app" type="submit"><i data-lucide="save"></i>保存观察</button>'
-            +'<button class="btn-app secondary" id="obsDraftClear" type="button"><i data-lucide="eraser"></i>清空草稿</button>';
+            +'<div class="form-actions"><button class="btn-app" type="submit"><i data-lucide="save"></i>保存观察</button>'
+            +'<button class="btn-app secondary" id="obsDraftClear" type="button"><i data-lucide="eraser"></i>清空草稿</button></div>';
         var siteSelect=form.querySelector('#obsSite');siteSelect.required=options.length>0;
         form.addEventListener('submit',submitObservation);
         setTimeout(function(){
