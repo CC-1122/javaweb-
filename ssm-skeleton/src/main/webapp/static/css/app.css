@@ -347,6 +347,13 @@ body > header { display: none !important; }
 .task-card .candidate > strong { font-size: 16px; }
 .task-card .candidate .text-muted { font-size: 13px; }
 .obs-sub { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.task-details { margin-top: 14px; padding: 0 14px 12px; background: var(--forest-50); border: 1px dashed var(--line); border-radius: 8px; }
+.task-details > summary { display: flex; align-items: center; gap: 8px; padding: 10px 0; cursor: pointer; color: var(--forest-800); font-size: 14px; font-weight: 600; list-style: none; }
+.task-details > summary::-webkit-details-marker { display: none; }
+.task-details > summary::before { content: "＋"; font-weight: 400; }
+.task-details[open] > summary::before { content: "－"; }
+.task-details .field { margin: 0 0 10px; }
+.task-details textarea { min-height: 64px; }
 @media (max-width: 1080px) {
     .task-layout { grid-template-columns: 1fr; }
     .task-facts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
