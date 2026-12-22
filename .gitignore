@@ -26,6 +26,8 @@ Thumbs.db
 
 # Local helpers (temporary, may contain passwords)
 *.py
+!tools/neo4j/sync_graph.py
+!tools/neo4j/import_97.py
 *.sh
 *.txt
 *.b64

@@ -23,7 +23,7 @@
   </context:component-scan>
 
   <!-- 属性文件 -->
-  <context:property-placeholder location="classpath:db.properties" ignore-unresolvable="true"/>
+  <context:property-placeholder location="classpath:db.properties,classpath:neo4j.properties" ignore-unresolvable="true"/>
 
   <!-- ============ 2. Druid 数据源 ============ -->
   <!-- Druid 数据源：连接信息与连接池参数全部取自 db.properties，init 时建连、close 时释放 -->

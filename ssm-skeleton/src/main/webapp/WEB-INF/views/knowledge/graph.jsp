@@ -26,7 +26,7 @@
         <div>
             <span class="eyebrow">KNOWLEDGE GRAPH</span>
             <h1>物种知识图谱</h1>
-            <p>检索物种与实体关联的生境、行为、食物关系，点击节点查看描述。</p>
+            <p>检索物种关联的生境、行为、食物关系，点击节点查看描述。</p>
         </div>
         <div class="heading-actions">
             <span class="text-muted">👤 <c:out value="${sessionScope.LOGIN_USER.realName}"/></span>
@@ -37,8 +37,8 @@
     <%-- 图谱面板：查询条件 + 图表画布 + 说明文字 --%>
     <div class="panel">
         <div class="filter-bar">
-            <input id="speciesId" class="form-control" style="width:180px;" placeholder="物种ID（可选）"/>
-            <input id="entityId" class="form-control" style="width:180px;" placeholder="实体ID（可选）"/>
+            <input id="speciesId" class="form-control" style="width:180px;" placeholder="物种名称或ID"/>
+            <input id="entityId" class="form-control" style="width:180px;" placeholder="生境、行为、食物或ID"/>
             <button class="btn-app" onclick="loadGraph()">查询</button>
             <button class="btn-app secondary" onclick="resetGraph()">显示全部</button>
         </div>
@@ -51,7 +51,7 @@
 <script>
     var ctx = '${pageContext.request.contextPath}';
     var chart = echarts.init(document.getElementById('chart'));
-    var CATS = ['物种', '生境', '行为', '食物'];
+    var CATS = ['物种', '生境', '行为', '食物', '观察'];
 
     function esc(s) {
         return String(s == null ? '' : s)
@@ -59,17 +59,40 @@
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    function fetchGraph(spId, enId) {
-        var url = ctx + '/api/knowledge/graph';
-        var q = [];
-        if (spId) q.push('speciesId=' + spId);
-        if (enId) q.push('entityId=' + enId);
-        if (q.length) url += '?' + q.join('&');
-
-        fetch(url).then(r => r.json()).then(d => {
-            if (d.code !== 0) { alert(d.msg || '加载失败'); return; }
+    var info = document.getElementById('info');
+    var currentRequest = 0;
+    function fetchGraph(sp, en, key, shared) {
+        var q = new URLSearchParams(), request = ++currentRequest;
+        if (sp) q.set('speciesId', sp);
+        if (en) q.set('entityId', en);
+        if (key) q.set('nodeKey', key);
+        if (shared) q.set('sharedHabitat', 'true');
+        info.textContent = '查询中…';
+        fetch(ctx + '/api/knowledge/graph?' + q.toString()).then(r => r.json()).then(d => {
+            if (request !== currentRequest) return;
+            if (d.code !== 0) throw new Error(d.msg || '查询失败');
+            // 只显示图例中的节点及其相互关系，保留可见类型的独立物种。
+            var visible = new Set(d.data.nodes.filter(n => CATS.includes(n.category)).map(n => n.id));
+            var edges = d.data.edges.filter(e => visible.has(e.source) && visible.has(e.target));
+            var connected = new Set();
+            edges.forEach(e => { connected.add(e.source); connected.add(e.target); });
+            d.data.nodes = d.data.nodes.filter(n => visible.has(n.id) && (!d.data.edges.length || connected.has(n.id)));
+            d.data.edges = edges;
             render(d.data);
-        }).catch(() => alert('网络错误'));
+            var count = d.data.nodes.length;
+            info.textContent = count ? count + ' 个节点，' + d.data.edges.length + ' 条关系。点击节点查看详情。'
+                : (shared ? '未找到同生境的其他物种' : sp && en ? '未找到两者之间的直接关系' : '未找到匹配的节点');
+            if (key && count) showNode(d.data.nodes.find(n => n.id === key));
+        }).catch(function (e) {
+            if (request !== currentRequest) return;
+            chart.clear();
+            info.textContent = e.message || '加载失败';
+        });
+    }
+
+    function showNode(node) {
+        if (!node) return;
+        info.innerHTML = '<b>' + esc(node.name) + ' (' + esc(node.id) + ')</b>：' + esc(node.description || '暂无描述');
     }
 
     function render(data) {
@@ -78,21 +101,35 @@
             return {
                 id: n.id,
                 name: n.name,
-                category: cat >= 0 ? cat : 0,
+                category: cat,
                 symbolSize: n.type === 'SPECIES' ? 46 : 34,
                 description: n.description || ''
             };
         });
+        // 同一对节点可能同时存在多条关系，分开画以免关系名重叠。
+        var groups = new Map();
         var links = (data.edges || []).map(function (e) {
+            var key = [e.source, e.target].sort().join(':');
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(e);
             return { source: e.source, target: e.target, label: { show: true, formatter: e.label } };
+        });
+
+        links.forEach(function (link, index) {
+            var pair = groups.get([link.source, link.target].sort().join(':'));
+            if (pair.length < 2) return;
+            var offset = pair.indexOf(data.edges[index]) - (pair.length - 1) / 2;
+            link.lineStyle = { curveness: offset * (link.source < link.target ? 0.55 : -0.55) };
         });
 
         chart.setOption({
             tooltip: { formatter: function (p) {
-                if (p.dataType === 'edge') return p.data.label ? p.data.label.formatter : '';
+                if (p.dataType === 'edge') return p.data.label ? esc(p.data.label.formatter) : '';
                 return esc(p.data.name) + (p.data.description ? '<br/>' + esc(p.data.description) : '');
             }},
-            legend: [{ data: CATS }],
+            legend: [{ data: CATS.filter(function (name, i) {
+                return nodes.some(function (n) { return n.category === i; });
+            }) }],
             series: [{
                 type: 'graph',
                 layout: 'force',
@@ -112,8 +149,7 @@
         chart.off('click');
         chart.on('click', function (p) {
             if (p.dataType === 'node') {
-                document.getElementById('info').innerHTML =
-                    '<b>' + esc(p.data.name) + '</b>：' + esc(p.data.description || '暂无描述');
+                showNode(p.data);
             }
         });
     }
@@ -130,6 +166,11 @@
         fetchGraph(null, null);
     }
 
+    ['speciesId','entityId'].forEach(function (id) {
+        document.getElementById(id).addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.isComposing) loadGraph();
+        });
+    });
     window.addEventListener('resize', function () { chart.resize(); });
     // 支持从智能问答的回答引用直接打开某个知识条目：/page/knowledge/graph?entityId=5
     (function initFromQuery() {
@@ -137,7 +178,7 @@
         var sp = qs.get('speciesId'), en = qs.get('entityId');
         if (sp) document.getElementById('speciesId').value = sp;
         if (en) document.getElementById('entityId').value = en;
-        fetchGraph(sp || null, en || null);
+        fetchGraph(sp, en, qs.get('nodeKey'), qs.get('sharedHabitat') === 'true');
     })();
 </script>
 </body>

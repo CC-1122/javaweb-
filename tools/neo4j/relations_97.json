@@ -1,0 +1,2629 @@
+{
+  "species": [
+    {
+      "name": "大嘴乌鸦",
+      "active": true,
+      "description": "华北山区常见留鸟，性机警，喜在林缘和农田活动。",
+      "speciesId": 11,
+      "category": "物种",
+      "latinName": "Corvus macrorhynchos",
+      "type": "SPECIES",
+      "key": "S11"
+    },
+    {
+      "name": "红嘴蓝鹊",
+      "active": true,
+      "description": "色彩艳丽的鸦科鸟类，常成对或小群活动。",
+      "speciesId": 12,
+      "category": "物种",
+      "latinName": "Urocissa erythroryncha",
+      "type": "SPECIES",
+      "key": "S12"
+    },
+    {
+      "name": "家燕",
+      "active": true,
+      "description": "夏候鸟，善飞行捕食飞虫，常在屋檐下筑巢。",
+      "speciesId": 13,
+      "category": "物种",
+      "latinName": "Hirundo rustica",
+      "type": "SPECIES",
+      "key": "S13"
+    },
+    {
+      "name": "黑尾蜡嘴雀",
+      "active": true,
+      "description": "冬季常集群觅食植物种子。",
+      "speciesId": 14,
+      "category": "物种",
+      "latinName": "Eophona migratoria",
+      "type": "SPECIES",
+      "key": "S14"
+    },
+    {
+      "name": "环颈雉",
+      "active": true,
+      "description": "常见地栖性鸟类，受惊时短距离飞行。",
+      "speciesId": 15,
+      "category": "物种",
+      "latinName": "Phasianus colchicus",
+      "type": "SPECIES",
+      "key": "S15"
+    },
+    {
+      "name": "戴胜",
+      "active": true,
+      "description": "北京市鸟，以昆虫为食，繁殖期有特殊臭味。",
+      "speciesId": 16,
+      "category": "物种",
+      "latinName": "Upupa epops",
+      "type": "SPECIES",
+      "key": "S16"
+    },
+    {
+      "name": "普通翠鸟",
+      "active": true,
+      "description": "常静栖水边树枝，伺机俯冲入水捕鱼。",
+      "speciesId": 17,
+      "category": "物种",
+      "latinName": "Alcedo atthis",
+      "type": "SPECIES",
+      "key": "S17"
+    },
+    {
+      "name": "夜鹭",
+      "active": true,
+      "description": "夜行性水鸟，常集群在高大乔木上营巢。",
+      "speciesId": 18,
+      "category": "物种",
+      "latinName": "Nycticorax nycticorax",
+      "type": "SPECIES",
+      "key": "S18"
+    },
+    {
+      "name": "草兔",
+      "active": true,
+      "description": "华北常见野生兔类，晨昏活动，以草本植物为食。",
+      "speciesId": 19,
+      "category": "物种",
+      "latinName": "Lepus tolai",
+      "type": "SPECIES",
+      "key": "S19"
+    },
+    {
+      "name": "黄鼬",
+      "active": true,
+      "description": "俗称黄鼠狼，善捕鼠，遇敌能释放臭气。",
+      "speciesId": 20,
+      "category": "物种",
+      "latinName": "Mustela sibirica",
+      "type": "SPECIES",
+      "key": "S20"
+    },
+    {
+      "name": "白皮松",
+      "active": true,
+      "description": "中国特有树种，北京常见古树，喜光耐旱。",
+      "speciesId": 21,
+      "category": "物种",
+      "latinName": "Pinus bungeana",
+      "type": "SPECIES",
+      "key": "S21"
+    },
+    {
+      "name": "油松",
+      "active": true,
+      "description": "华北山地主要针叶树种，耐干旱瘠薄。",
+      "speciesId": 22,
+      "category": "物种",
+      "latinName": "Pinus tabuliformis",
+      "type": "SPECIES",
+      "key": "S22"
+    },
+    {
+      "name": "侧柏",
+      "active": true,
+      "description": "常见常绿乔木，耐干旱，常作绿化和水土保持树种。",
+      "speciesId": 23,
+      "category": "物种",
+      "latinName": "Platycladus orientalis",
+      "type": "SPECIES",
+      "key": "S23"
+    },
+    {
+      "name": "国槐",
+      "active": true,
+      "description": "北京市树之一，花期 7-8 月，是优良行道树。",
+      "speciesId": 24,
+      "category": "物种",
+      "latinName": "Sophora japonica",
+      "type": "SPECIES",
+      "key": "S24"
+    },
+    {
+      "name": "毛白杨",
+      "active": true,
+      "description": "华北常见速生杨树，春季先花后叶。",
+      "speciesId": 25,
+      "category": "物种",
+      "latinName": "Populus tomentosa",
+      "type": "SPECIES",
+      "key": "S25"
+    },
+    {
+      "name": "白蜡树",
+      "active": true,
+      "description": "常见行道与湿地树种，耐水湿。",
+      "speciesId": 26,
+      "category": "物种",
+      "latinName": "Fraxinus chinensis",
+      "type": "SPECIES",
+      "key": "S26"
+    },
+    {
+      "name": "紫薇",
+      "active": true,
+      "description": "花期长达百余日，又名百日红。",
+      "speciesId": 27,
+      "category": "物种",
+      "latinName": "Lagerstroemia indica",
+      "type": "SPECIES",
+      "key": "S27"
+    },
+    {
+      "name": "连翘",
+      "active": true,
+      "description": "早春观花灌木，果实为常用中药材。",
+      "speciesId": 28,
+      "category": "物种",
+      "latinName": "Forsythia suspensa",
+      "type": "SPECIES",
+      "key": "S28"
+    },
+    {
+      "name": "紫叶李",
+      "active": true,
+      "description": "常见彩叶观赏树种，春季开花。",
+      "speciesId": 29,
+      "category": "物种",
+      "latinName": "Prunus cerasifera",
+      "type": "SPECIES",
+      "key": "S29"
+    },
+    {
+      "name": "荆条",
+      "active": true,
+      "description": "华北低山常见灌木，是重要蜜源植物。",
+      "speciesId": 30,
+      "category": "物种",
+      "latinName": "Vitex negundo",
+      "type": "SPECIES",
+      "key": "S30"
+    }
+  ],
+  "entities": [
+    {
+      "entityType": "HABITAT",
+      "name": "城市公园",
+      "description": "人工绿化区域",
+      "active": true,
+      "entityId": 1,
+      "source": "分类整理",
+      "category": "生境",
+      "type": "ENTITY",
+      "key": "E1"
+    },
+    {
+      "entityType": "FOOD",
+      "name": "植物种子",
+      "description": "主要食物之一",
+      "active": true,
+      "entityId": 5,
+      "source": "分类整理",
+      "type": "ENTITY",
+      "category": "食物",
+      "key": "E5"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "山区林地",
+      "active": true,
+      "description": "物种档案中记录的生境：山区林地。",
+      "entityId": 6,
+      "source": "森知物种档案 · 大嘴乌鸦（编号11）· habitat · 中国鸟类志",
+      "category": "生境",
+      "type": "ENTITY",
+      "key": "E6"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "农田",
+      "active": true,
+      "description": "物种档案中记录的生境：农田。",
+      "entityId": 7,
+      "source": "森知物种档案 · 大嘴乌鸦（编号11）· habitat · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E7"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "林缘",
+      "active": true,
+      "description": "物种档案中记录的生境：林缘。",
+      "entityId": 8,
+      "source": "森知物种档案 · 大嘴乌鸦（编号11）· description · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E8"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "嘴粗壮",
+      "active": true,
+      "description": "大嘴乌鸦：通体黑色，体型大于小嘴乌鸦，嘴粗壮。",
+      "entityId": 9,
+      "source": "森知物种档案 · 大嘴乌鸦（编号11）· morphology · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "实体",
+      "key": "E9"
+    },
+    {
+      "entityType": "BEHAVIOR",
+      "name": "喜在林缘和农田活动",
+      "active": true,
+      "description": "大嘴乌鸦：华北山区常见留鸟，性机警，喜在林缘和农田活动。",
+      "entityId": 10,
+      "source": "森知物种档案 · 大嘴乌鸦（编号11）· description · 中国鸟类志",
+      "category": "行为",
+      "type": "ENTITY",
+      "key": "E10"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "阔叶林",
+      "active": true,
+      "description": "物种档案中记录的生境：阔叶林。",
+      "entityId": 11,
+      "source": "森知物种档案 · 红嘴蓝鹊（编号12）· habitat · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E11"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "尾长",
+      "active": true,
+      "description": "红嘴蓝鹊：尾长，嘴红色，体背蓝灰色。",
+      "entityId": 12,
+      "source": "森知物种档案 · 红嘴蓝鹊（编号12）· morphology · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "实体",
+      "key": "E12"
+    },
+    {
+      "entityType": "BEHAVIOR",
+      "name": "成对或小群活动",
+      "active": true,
+      "description": "红嘴蓝鹊：色彩艳丽的鸦科鸟类，常成对或小群活动。",
+      "entityId": 13,
+      "source": "森知物种档案 · 红嘴蓝鹊（编号12）· description · 中国鸟类志",
+      "category": "行为",
+      "type": "ENTITY",
+      "key": "E13"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "居民区",
+      "active": true,
+      "description": "物种档案中记录的生境：居民区。",
+      "entityId": 14,
+      "source": "森知物种档案 · 家燕（编号13）· habitat · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E14"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "农田上空",
+      "active": true,
+      "description": "物种档案中记录的生境：农田上空。",
+      "entityId": 15,
+      "source": "森知物种档案 · 家燕（编号13）· habitat · 中国鸟类志",
+      "category": "生境",
+      "type": "ENTITY",
+      "key": "E15"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "叉形尾",
+      "active": true,
+      "description": "家燕：上体蓝黑色，叉形尾。",
+      "entityId": 16,
+      "source": "森知物种档案 · 家燕（编号13）· morphology · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "实体",
+      "key": "E16"
+    },
+    {
+      "entityType": "BEHAVIOR",
+      "name": "飞行捕食飞虫",
+      "active": true,
+      "description": "家燕：夏候鸟，善飞行捕食飞虫，常在屋檐下筑巢。",
+      "entityId": 17,
+      "source": "森知物种档案 · 家燕（编号13）· description · 中国鸟类志",
+      "category": "行为",
+      "type": "ENTITY",
+      "key": "E17"
+    },
+    {
+      "entityType": "BEHAVIOR",
+      "name": "屋檐下筑巢",
+      "active": true,
+      "description": "家燕：夏候鸟，善飞行捕食飞虫，常在屋檐下筑巢。",
+      "entityId": 18,
+      "source": "森知物种档案 · 家燕（编号13）· description · 中国鸟类志",
+      "category": "行为",
+      "type": "ENTITY",
+      "key": "E18"
+    },
+    {
+      "entityType": "FOOD",
+      "name": "飞虫",
+      "description": "物种档案中记录的食物：飞虫。",
+      "active": true,
+      "entityId": 19,
+      "source": "森知物种档案 · 家燕（编号13）· description · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "食物",
+      "key": "E19"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "疏林",
+      "active": true,
+      "description": "物种档案中记录的生境：疏林。",
+      "entityId": 20,
+      "source": "森知物种档案 · 黑尾蜡嘴雀（编号14）· habitat · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E20"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "灌丛",
+      "active": true,
+      "description": "物种档案中记录的生境：灌丛。",
+      "entityId": 21,
+      "source": "森知物种档案 · 黑尾蜡嘴雀（编号14）· habitat · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E21"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "嘴粗大铅灰色",
+      "active": true,
+      "description": "黑尾蜡嘴雀：嘴粗大铅灰色，雄鸟头部黑色。",
+      "entityId": 22,
+      "source": "森知物种档案 · 黑尾蜡嘴雀（编号14）· morphology · 中国鸟类志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E22"
+    },
+    {
+      "entityType": "BEHAVIOR",
+      "name": "冬季常集群觅食",
+      "active": true,
+      "description": "黑尾蜡嘴雀：冬季常集群觅食植物种子。",
+      "entityId": 23,
+      "source": "森知物种档案 · 黑尾蜡嘴雀（编号14）· description · 中国鸟类志",
+      "category": "行为",
+      "type": "ENTITY",
+      "key": "E23"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "丘陵灌丛",
+      "active": true,
+      "description": "物种档案中记录的生境：丘陵灌丛。",
+      "entityId": 24,
+      "source": "森知物种档案 · 环颈雉（编号15）· habitat · 中国鸟类志",
+      "category": "生境",
+      "type": "ENTITY",
+      "key": "E24"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "农田边缘",
+      "active": true,
+      "description": "物种档案中记录的生境：农田边缘。",
+      "entityId": 25,
+      "source": "森知物种档案 · 环颈雉（编号15）· habitat · 中国鸟类志",
+      "category": "生境",
+      "type": "ENTITY",
+      "key": "E25"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "颈有白色环纹",
+      "active": true,
+      "description": "环颈雉：雄鸟羽色艳丽，颈有白色环纹。",
+      "entityId": 26,
+      "source": "森知物种档案 · 环颈雉（编号15）· morphology · 中国鸟类志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E26"
+    },
+    {
+      "entityType": "BEHAVIOR",
+      "name": "地栖",
+      "active": true,
+      "description": "环颈雉：常见地栖性鸟类，受惊时短距离飞行。",
+      "entityId": 27,
+      "source": "森知物种档案 · 环颈雉（编号15）· description · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "行为",
+      "key": "E27"
+    },
+    {
+      "entityType": "BEHAVIOR",
+      "name": "受惊时短距离飞行",
+      "active": true,
+      "description": "环颈雉：常见地栖性鸟类，受惊时短距离飞行。",
+      "entityId": 28,
+      "source": "森知物种档案 · 环颈雉（编号15）· description · 中国鸟类志",
+      "category": "行为",
+      "type": "ENTITY",
+      "key": "E28"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "开阔林地",
+      "active": true,
+      "description": "物种档案中记录的生境：开阔林地。",
+      "entityId": 29,
+      "source": "森知物种档案 · 戴胜（编号16）· habitat · 中国鸟类志",
+      "category": "生境",
+      "type": "ENTITY",
+      "key": "E29"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "头顶扇状冠羽",
+      "active": true,
+      "description": "戴胜：头顶扇状冠羽，嘴细长下弯。",
+      "entityId": 30,
+      "source": "森知物种档案 · 戴胜（编号16）· morphology · 中国鸟类志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E30"
+    },
+    {
+      "entityType": "FOOD",
+      "name": "昆虫",
+      "description": "物种档案中记录的食物：昆虫。",
+      "active": true,
+      "entityId": 31,
+      "source": "森知物种档案 · 戴胜（编号16）· description · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "食物",
+      "key": "E31"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "河流",
+      "active": true,
+      "description": "物种档案中记录的生境：河流。",
+      "entityId": 32,
+      "source": "森知物种档案 · 普通翠鸟（编号17）· habitat · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E32"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "湖泊岸边",
+      "active": true,
+      "description": "物种档案中记录的生境：湖泊岸边。",
+      "entityId": 33,
+      "source": "森知物种档案 · 普通翠鸟（编号17）· habitat · 中国鸟类志",
+      "category": "生境",
+      "type": "ENTITY",
+      "key": "E33"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "嘴长而尖",
+      "active": true,
+      "description": "普通翠鸟：上体翠蓝色，嘴长而尖。",
+      "entityId": 34,
+      "source": "森知物种档案 · 普通翠鸟（编号17）· morphology · 中国鸟类志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E34"
+    },
+    {
+      "entityType": "BEHAVIOR",
+      "name": "静栖水边树枝",
+      "active": true,
+      "description": "普通翠鸟：常静栖水边树枝，伺机俯冲入水捕鱼。",
+      "entityId": 35,
+      "source": "森知物种档案 · 普通翠鸟（编号17）· description · 中国鸟类志",
+      "category": "行为",
+      "type": "ENTITY",
+      "key": "E35"
+    },
+    {
+      "entityType": "BEHAVIOR",
+      "name": "俯冲入水捕鱼",
+      "active": true,
+      "description": "普通翠鸟：常静栖水边树枝，伺机俯冲入水捕鱼。",
+      "entityId": 36,
+      "source": "森知物种档案 · 普通翠鸟（编号17）· description · 中国鸟类志",
+      "category": "行为",
+      "type": "ENTITY",
+      "key": "E36"
+    },
+    {
+      "entityType": "FOOD",
+      "name": "鱼",
+      "active": true,
+      "description": "物种档案中记录的食物：鱼。",
+      "entityId": 37,
+      "source": "森知物种档案 · 普通翠鸟（编号17）· description · 中国鸟类志",
+      "category": "食物",
+      "type": "ENTITY",
+      "key": "E37"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "湿地",
+      "active": true,
+      "description": "物种档案中记录的生境：湿地。",
+      "entityId": 38,
+      "source": "森知物种档案 · 夜鹭（编号18）· habitat · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E38"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "湖泊",
+      "active": true,
+      "description": "物种档案中记录的生境：湖泊。",
+      "entityId": 39,
+      "source": "森知物种档案 · 夜鹭（编号18）· habitat · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E39"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "成鸟头顶黑色",
+      "active": true,
+      "description": "夜鹭：成鸟头顶黑色，体背灰蓝色。",
+      "entityId": 40,
+      "source": "森知物种档案 · 夜鹭（编号18）· morphology · 中国鸟类志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E40"
+    },
+    {
+      "entityType": "BEHAVIOR",
+      "name": "夜行性",
+      "active": true,
+      "description": "夜鹭：夜行性水鸟，常集群在高大乔木上营巢。",
+      "entityId": 41,
+      "source": "森知物种档案 · 夜鹭（编号18）· description · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "行为",
+      "key": "E41"
+    },
+    {
+      "entityType": "BEHAVIOR",
+      "name": "集群在高大乔木上营巢",
+      "description": "夜鹭：夜行性水鸟，常集群在高大乔木上营巢。",
+      "active": true,
+      "entityId": 42,
+      "source": "森知物种档案 · 夜鹭（编号18）· description · 中国鸟类志",
+      "type": "ENTITY",
+      "category": "行为",
+      "key": "E42"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "草原",
+      "active": true,
+      "description": "物种档案中记录的生境：草原。",
+      "entityId": 43,
+      "source": "森知物种档案 · 草兔（编号19）· habitat · 中国兽类志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E43"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "荒坡",
+      "active": true,
+      "description": "物种档案中记录的生境：荒坡。",
+      "entityId": 44,
+      "source": "森知物种档案 · 草兔（编号19）· habitat · 中国兽类志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E44"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "耳长",
+      "active": true,
+      "description": "草兔：耳长，尾背黑色，体背沙黄色。",
+      "entityId": 45,
+      "source": "森知物种档案 · 草兔（编号19）· morphology · 中国兽类志",
+      "type": "ENTITY",
+      "category": "实体",
+      "key": "E45"
+    },
+    {
+      "entityType": "BEHAVIOR",
+      "name": "晨昏活动",
+      "active": true,
+      "description": "草兔：华北常见野生兔类，晨昏活动，以草本植物为食。",
+      "entityId": 46,
+      "source": "森知物种档案 · 草兔（编号19）· description · 中国兽类志",
+      "category": "行为",
+      "type": "ENTITY",
+      "key": "E46"
+    },
+    {
+      "entityType": "FOOD",
+      "name": "草本植物",
+      "description": "物种档案中记录的食物：草本植物。",
+      "active": true,
+      "entityId": 47,
+      "source": "森知物种档案 · 草兔（编号19）· description · 中国兽类志",
+      "category": "食物",
+      "type": "ENTITY",
+      "key": "E47"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "村落",
+      "active": true,
+      "description": "物种档案中记录的生境：村落。",
+      "entityId": 48,
+      "source": "森知物种档案 · 黄鼬（编号20）· habitat · 中国兽类志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E48"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "体细长",
+      "active": true,
+      "description": "黄鼬：体细长，四肢短，尾长，全身棕黄色。",
+      "entityId": 49,
+      "source": "森知物种档案 · 黄鼬（编号20）· morphology · 中国兽类志",
+      "type": "ENTITY",
+      "category": "实体",
+      "key": "E49"
+    },
+    {
+      "entityType": "BEHAVIOR",
+      "name": "遇敌能释放臭气",
+      "active": true,
+      "description": "黄鼬：俗称黄鼠狼，善捕鼠，遇敌能释放臭气。",
+      "entityId": 50,
+      "source": "森知物种档案 · 黄鼬（编号20）· description · 中国兽类志",
+      "category": "行为",
+      "type": "ENTITY",
+      "key": "E50"
+    },
+    {
+      "entityType": "FOOD",
+      "name": "鼠",
+      "active": true,
+      "description": "物种档案中记录的食物：鼠。",
+      "entityId": 51,
+      "source": "森知物种档案 · 黄鼬（编号20）· description · 中国兽类志",
+      "category": "食物",
+      "type": "ENTITY",
+      "key": "E51"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "山地",
+      "active": true,
+      "description": "物种档案中记录的生境：山地。",
+      "entityId": 52,
+      "source": "森知物种档案 · 白皮松（编号21）· habitat · 中国植物志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E52"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "庭院",
+      "active": true,
+      "description": "物种档案中记录的生境：庭院。",
+      "entityId": 53,
+      "source": "森知物种档案 · 白皮松（编号21）· habitat · 中国植物志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E53"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "针叶三针一束",
+      "active": true,
+      "description": "白皮松：树皮灰白色斑块状，针叶三针一束。",
+      "entityId": 54,
+      "source": "森知物种档案 · 白皮松（编号21）· morphology · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E54"
+    },
+    {
+      "entityType": "ECOLOGY",
+      "name": "喜光耐旱",
+      "active": true,
+      "description": "白皮松：中国特有树种，北京常见古树，喜光耐旱。",
+      "entityId": 55,
+      "source": "森知物种档案 · 白皮松（编号21）· description · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E55"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "山地阳坡",
+      "active": true,
+      "description": "物种档案中记录的生境：山地阳坡。",
+      "entityId": 56,
+      "source": "森知物种档案 · 油松（编号22）· habitat · 中国植物志",
+      "category": "生境",
+      "type": "ENTITY",
+      "key": "E56"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "针叶二针一束",
+      "active": true,
+      "description": "油松：树皮灰褐色，针叶二针一束，球果卵形。",
+      "entityId": 57,
+      "source": "森知物种档案 · 油松（编号22）· morphology · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E57"
+    },
+    {
+      "entityType": "ECOLOGY",
+      "name": "耐干旱瘠薄",
+      "active": true,
+      "description": "油松：华北山地主要针叶树种，耐干旱瘠薄。",
+      "entityId": 58,
+      "source": "森知物种档案 · 油松（编号22）· description · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E58"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "路旁",
+      "active": true,
+      "description": "物种档案中记录的生境：路旁。",
+      "entityId": 59,
+      "source": "森知物种档案 · 侧柏（编号23）· habitat · 中国植物志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E59"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "鳞叶交叉对生",
+      "active": true,
+      "description": "侧柏：小枝扁平，鳞叶交叉对生。",
+      "entityId": 60,
+      "source": "森知物种档案 · 侧柏（编号23）· morphology · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E60"
+    },
+    {
+      "entityType": "ECOLOGY",
+      "name": "耐干旱",
+      "active": true,
+      "description": "侧柏：常见常绿乔木，耐干旱，常作绿化和水土保持树种。",
+      "entityId": 61,
+      "source": "森知物种档案 · 侧柏（编号23）· description · 中国植物志",
+      "type": "ENTITY",
+      "category": "实体",
+      "key": "E61"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "城市街道",
+      "active": true,
+      "description": "物种档案中记录的生境：城市街道。",
+      "entityId": 62,
+      "source": "森知物种档案 · 国槐（编号24）· habitat · 中国植物志",
+      "category": "生境",
+      "type": "ENTITY",
+      "key": "E62"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "羽状复叶",
+      "active": true,
+      "description": "国槐：落叶乔木，羽状复叶，花淡黄色。",
+      "entityId": 63,
+      "source": "森知物种档案 · 国槐（编号24）· morphology · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E63"
+    },
+    {
+      "entityType": "PHENOLOGY",
+      "name": "7-8 月",
+      "active": true,
+      "description": "国槐：北京市树之一，花期 7-8 月，是优良行道树。",
+      "entityId": 64,
+      "source": "森知物种档案 · 国槐（编号24）· description · 中国植物志",
+      "type": "ENTITY",
+      "category": "实体",
+      "key": "E64"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "平原",
+      "active": true,
+      "description": "物种档案中记录的生境：平原。",
+      "entityId": 65,
+      "source": "森知物种档案 · 毛白杨（编号25）· habitat · 中国植物志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E65"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "村庄",
+      "active": true,
+      "description": "物种档案中记录的生境：村庄。",
+      "entityId": 66,
+      "source": "森知物种档案 · 毛白杨（编号25）· habitat · 中国植物志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E66"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "叶三角状卵形",
+      "active": true,
+      "description": "毛白杨：树皮灰白色，叶三角状卵形，边缘波状齿。",
+      "entityId": 67,
+      "source": "森知物种档案 · 毛白杨（编号25）· morphology · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E67"
+    },
+    {
+      "entityType": "PHENOLOGY",
+      "name": "春季先花后叶",
+      "active": true,
+      "description": "毛白杨：华北常见速生杨树，春季先花后叶。",
+      "entityId": 68,
+      "source": "森知物种档案 · 毛白杨（编号25）· description · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E68"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "湖畔",
+      "active": true,
+      "description": "物种档案中记录的生境：湖畔。",
+      "entityId": 69,
+      "source": "森知物种档案 · 白蜡树（编号26）· habitat · 中国植物志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E69"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "湿润地",
+      "active": true,
+      "description": "物种档案中记录的生境：湿润地。",
+      "entityId": 70,
+      "source": "森知物种档案 · 白蜡树（编号26）· habitat · 中国植物志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E70"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "羽状复叶对生",
+      "active": true,
+      "description": "白蜡树：羽状复叶对生，小叶卵形，翅果扁平。",
+      "entityId": 71,
+      "source": "森知物种档案 · 白蜡树（编号26）· morphology · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E71"
+    },
+    {
+      "entityType": "ECOLOGY",
+      "name": "耐水湿",
+      "active": true,
+      "description": "白蜡树：常见行道与湿地树种，耐水湿。",
+      "entityId": 72,
+      "source": "森知物种档案 · 白蜡树（编号26）· description · 中国植物志",
+      "type": "ENTITY",
+      "category": "实体",
+      "key": "E72"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "公园",
+      "active": true,
+      "description": "物种档案中记录的生境：公园。",
+      "entityId": 73,
+      "source": "森知物种档案 · 紫薇（编号27）· habitat · 中国植物志",
+      "type": "ENTITY",
+      "category": "生境",
+      "key": "E73"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "树皮光滑",
+      "active": true,
+      "description": "紫薇：树皮光滑，叶互生，圆锥花序紫红色。",
+      "entityId": 74,
+      "source": "森知物种档案 · 紫薇（编号27）· morphology · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E74"
+    },
+    {
+      "entityType": "PHENOLOGY",
+      "name": "长达百余日",
+      "active": true,
+      "description": "紫薇：花期长达百余日，又名百日红。",
+      "entityId": 75,
+      "source": "森知物种档案 · 紫薇（编号27）· description · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E75"
+    },
+    {
+      "entityType": "HABITAT",
+      "name": "山坡灌丛",
+      "active": true,
+      "description": "物种档案中记录的生境：山坡灌丛。",
+      "entityId": 76,
+      "source": "森知物种档案 · 连翘（编号28）· habitat · 中国植物志",
+      "category": "生境",
+      "type": "ENTITY",
+      "key": "E76"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "花金黄色",
+      "active": true,
+      "description": "连翘：落叶灌木，先花后叶，花金黄色。",
+      "entityId": 77,
+      "source": "森知物种档案 · 连翘（编号28）· morphology · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E77"
+    },
+    {
+      "entityType": "PHENOLOGY",
+      "name": "先花后叶",
+      "active": true,
+      "description": "连翘：落叶灌木，先花后叶，花金黄色。",
+      "entityId": 78,
+      "source": "森知物种档案 · 连翘（编号28）· morphology · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E78"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "叶片紫红色",
+      "active": true,
+      "description": "紫叶李：叶片紫红色，花粉白色，核果近球形。",
+      "entityId": 79,
+      "source": "森知物种档案 · 紫叶李（编号29）· morphology · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E79"
+    },
+    {
+      "entityType": "PHENOLOGY",
+      "name": "春季开花",
+      "active": true,
+      "description": "紫叶李：常见彩叶观赏树种，春季开花。",
+      "entityId": 80,
+      "source": "森知物种档案 · 紫叶李（编号29）· description · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E80"
+    },
+    {
+      "entityType": "MORPHOLOGY",
+      "name": "掌状复叶",
+      "active": true,
+      "description": "荆条：落叶灌木，掌状复叶，花蓝紫色。",
+      "entityId": 81,
+      "source": "森知物种档案 · 荆条（编号30）· morphology · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E81"
+    },
+    {
+      "entityType": "ECOLOGY",
+      "name": "蜜源植物",
+      "active": true,
+      "description": "荆条：华北低山常见灌木，是重要蜜源植物。",
+      "entityId": 82,
+      "source": "森知物种档案 · 荆条（编号30）· description · 中国植物志",
+      "category": "实体",
+      "type": "ENTITY",
+      "key": "E82"
+    }
+  ],
+  "relations": [
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "山区林地",
+        "auditStatus": 1,
+        "relationId": 21,
+        "label": "栖息于",
+        "source": "森知物种档案 · 大嘴乌鸦（编号11）· habitat · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 11,
+        "objectId": 6,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "农田",
+        "auditStatus": 1,
+        "relationId": 22,
+        "source": "森知物种档案 · 大嘴乌鸦（编号11）· habitat · 中国鸟类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 11,
+        "objectId": 7,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "林缘",
+        "auditStatus": 1,
+        "relationId": 23,
+        "source": "森知物种档案 · 大嘴乌鸦（编号11）· description · 中国鸟类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 11,
+        "objectId": 8,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "通体黑色，体型大于小嘴乌鸦，嘴粗壮",
+        "auditStatus": 1,
+        "relationId": 24,
+        "label": "形态特征",
+        "source": "森知物种档案 · 大嘴乌鸦（编号11）· morphology · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 11,
+        "objectId": 9,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HAS_BEHAVIOR",
+      "props": {
+        "relationType": "BEHAVIOR",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "喜在林缘和农田活动",
+        "auditStatus": 1,
+        "relationId": 25,
+        "label": "行为",
+        "source": "森知物种档案 · 大嘴乌鸦（编号11）· description · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 11,
+        "objectId": 10,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "阔叶林",
+        "auditStatus": 1,
+        "relationId": 26,
+        "source": "森知物种档案 · 红嘴蓝鹊（编号12）· habitat · 中国鸟类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 12,
+        "objectId": 11,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "城市公园",
+        "auditStatus": 1,
+        "relationId": 27,
+        "label": "栖息于",
+        "source": "森知物种档案 · 红嘴蓝鹊（编号12）· habitat · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 12,
+        "objectId": 1,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "尾长，嘴红色，体背蓝灰色",
+        "auditStatus": 1,
+        "relationId": 28,
+        "label": "形态特征",
+        "source": "森知物种档案 · 红嘴蓝鹊（编号12）· morphology · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 12,
+        "objectId": 12,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HAS_BEHAVIOR",
+      "props": {
+        "relationType": "BEHAVIOR",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "成对或小群活动",
+        "auditStatus": 1,
+        "relationId": 29,
+        "label": "行为",
+        "source": "森知物种档案 · 红嘴蓝鹊（编号12）· description · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 12,
+        "objectId": 13,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "居民区",
+        "auditStatus": 1,
+        "relationId": 30,
+        "source": "森知物种档案 · 家燕（编号13）· habitat · 中国鸟类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 13,
+        "objectId": 14,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "农田上空",
+        "auditStatus": 1,
+        "relationId": 31,
+        "label": "栖息于",
+        "source": "森知物种档案 · 家燕（编号13）· habitat · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 13,
+        "objectId": 15,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "上体蓝黑色，叉形尾",
+        "auditStatus": 1,
+        "relationId": 32,
+        "label": "形态特征",
+        "source": "森知物种档案 · 家燕（编号13）· morphology · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 13,
+        "objectId": 16,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HAS_BEHAVIOR",
+      "props": {
+        "relationType": "BEHAVIOR",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "飞行捕食飞虫",
+        "auditStatus": 1,
+        "relationId": 33,
+        "label": "行为",
+        "source": "森知物种档案 · 家燕（编号13）· description · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 13,
+        "objectId": 17,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HAS_BEHAVIOR",
+      "props": {
+        "relationType": "BEHAVIOR",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "屋檐下筑巢",
+        "auditStatus": 1,
+        "relationId": 34,
+        "label": "行为",
+        "source": "森知物种档案 · 家燕（编号13）· description · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 13,
+        "objectId": 18,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "EATS",
+      "props": {
+        "relationType": "EATS",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "捕食飞虫",
+        "auditStatus": 1,
+        "relationId": 35,
+        "label": "取食",
+        "source": "森知物种档案 · 家燕（编号13）· description · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 13,
+        "objectId": 19,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "疏林",
+        "auditStatus": 1,
+        "relationId": 36,
+        "source": "森知物种档案 · 黑尾蜡嘴雀（编号14）· habitat · 中国鸟类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 14,
+        "objectId": 20,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "灌丛",
+        "auditStatus": 1,
+        "relationId": 37,
+        "source": "森知物种档案 · 黑尾蜡嘴雀（编号14）· habitat · 中国鸟类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 14,
+        "objectId": 21,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "嘴粗大铅灰色，雄鸟头部黑色",
+        "auditStatus": 1,
+        "relationId": 38,
+        "label": "形态特征",
+        "source": "森知物种档案 · 黑尾蜡嘴雀（编号14）· morphology · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 14,
+        "objectId": 22,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HAS_BEHAVIOR",
+      "props": {
+        "relationType": "BEHAVIOR",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "冬季常集群觅食",
+        "auditStatus": 1,
+        "relationId": 39,
+        "label": "行为",
+        "source": "森知物种档案 · 黑尾蜡嘴雀（编号14）· description · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 14,
+        "objectId": 23,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "EATS",
+      "props": {
+        "relationType": "EATS",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "觅食植物种子",
+        "auditStatus": 1,
+        "relationId": 40,
+        "label": "取食",
+        "source": "森知物种档案 · 黑尾蜡嘴雀（编号14）· description · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 14,
+        "objectId": 5,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "丘陵灌丛",
+        "auditStatus": 1,
+        "relationId": 41,
+        "label": "栖息于",
+        "source": "森知物种档案 · 环颈雉（编号15）· habitat · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 15,
+        "objectId": 24,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "农田边缘",
+        "auditStatus": 1,
+        "relationId": 42,
+        "label": "栖息于",
+        "source": "森知物种档案 · 环颈雉（编号15）· habitat · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 15,
+        "objectId": 25,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "雄鸟羽色艳丽，颈有白色环纹",
+        "auditStatus": 1,
+        "relationId": 43,
+        "label": "形态特征",
+        "source": "森知物种档案 · 环颈雉（编号15）· morphology · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 15,
+        "objectId": 26,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HAS_BEHAVIOR",
+      "props": {
+        "relationType": "BEHAVIOR",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "地栖",
+        "auditStatus": 1,
+        "relationId": 44,
+        "source": "森知物种档案 · 环颈雉（编号15）· description · 中国鸟类志",
+        "label": "行为",
+        "subjectType": "SPECIES",
+        "subjectId": 15,
+        "objectId": 27,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HAS_BEHAVIOR",
+      "props": {
+        "relationType": "BEHAVIOR",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "受惊时短距离飞行",
+        "auditStatus": 1,
+        "relationId": 45,
+        "label": "行为",
+        "source": "森知物种档案 · 环颈雉（编号15）· description · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 15,
+        "objectId": 28,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "开阔林地",
+        "auditStatus": 1,
+        "relationId": 46,
+        "label": "栖息于",
+        "source": "森知物种档案 · 戴胜（编号16）· habitat · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 16,
+        "objectId": 29,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "农田",
+        "auditStatus": 1,
+        "relationId": 47,
+        "source": "森知物种档案 · 戴胜（编号16）· habitat · 中国鸟类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 16,
+        "objectId": 7,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "头顶扇状冠羽，嘴细长下弯",
+        "auditStatus": 1,
+        "relationId": 48,
+        "label": "形态特征",
+        "source": "森知物种档案 · 戴胜（编号16）· morphology · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 16,
+        "objectId": 30,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "EATS",
+      "props": {
+        "relationType": "EATS",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "以昆虫为食",
+        "auditStatus": 1,
+        "relationId": 49,
+        "label": "取食",
+        "source": "森知物种档案 · 戴胜（编号16）· description · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 16,
+        "objectId": 31,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "河流",
+        "auditStatus": 1,
+        "relationId": 50,
+        "source": "森知物种档案 · 普通翠鸟（编号17）· habitat · 中国鸟类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 17,
+        "objectId": 32,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "湖泊岸边",
+        "auditStatus": 1,
+        "relationId": 51,
+        "label": "栖息于",
+        "source": "森知物种档案 · 普通翠鸟（编号17）· habitat · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 17,
+        "objectId": 33,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "上体翠蓝色，嘴长而尖",
+        "auditStatus": 1,
+        "relationId": 52,
+        "label": "形态特征",
+        "source": "森知物种档案 · 普通翠鸟（编号17）· morphology · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 17,
+        "objectId": 34,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HAS_BEHAVIOR",
+      "props": {
+        "relationType": "BEHAVIOR",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "静栖水边树枝",
+        "auditStatus": 1,
+        "relationId": 53,
+        "label": "行为",
+        "source": "森知物种档案 · 普通翠鸟（编号17）· description · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 17,
+        "objectId": 35,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HAS_BEHAVIOR",
+      "props": {
+        "relationType": "BEHAVIOR",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "俯冲入水捕鱼",
+        "auditStatus": 1,
+        "relationId": 54,
+        "label": "行为",
+        "source": "森知物种档案 · 普通翠鸟（编号17）· description · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 17,
+        "objectId": 36,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "EATS",
+      "props": {
+        "relationType": "EATS",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "捕鱼",
+        "auditStatus": 1,
+        "relationId": 55,
+        "source": "森知物种档案 · 普通翠鸟（编号17）· description · 中国鸟类志",
+        "label": "取食",
+        "subjectType": "SPECIES",
+        "subjectId": 17,
+        "objectId": 37,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "湿地",
+        "auditStatus": 1,
+        "relationId": 56,
+        "source": "森知物种档案 · 夜鹭（编号18）· habitat · 中国鸟类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 18,
+        "objectId": 38,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "湖泊",
+        "auditStatus": 1,
+        "relationId": 57,
+        "source": "森知物种档案 · 夜鹭（编号18）· habitat · 中国鸟类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 18,
+        "objectId": 39,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "河流",
+        "auditStatus": 1,
+        "relationId": 58,
+        "source": "森知物种档案 · 夜鹭（编号18）· habitat · 中国鸟类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 18,
+        "objectId": 32,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "成鸟头顶黑色，体背灰蓝色",
+        "auditStatus": 1,
+        "relationId": 59,
+        "label": "形态特征",
+        "source": "森知物种档案 · 夜鹭（编号18）· morphology · 中国鸟类志",
+        "subjectType": "SPECIES",
+        "subjectId": 18,
+        "objectId": 40,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HAS_BEHAVIOR",
+      "props": {
+        "relationType": "BEHAVIOR",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "夜行性",
+        "auditStatus": 1,
+        "relationId": 60,
+        "source": "森知物种档案 · 夜鹭（编号18）· description · 中国鸟类志",
+        "label": "行为",
+        "subjectType": "SPECIES",
+        "subjectId": 18,
+        "objectId": 41,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HAS_BEHAVIOR",
+      "props": {
+        "relationType": "BEHAVIOR",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "集群在高大乔木上营巢",
+        "auditStatus": 1,
+        "relationId": 61,
+        "source": "森知物种档案 · 夜鹭（编号18）· description · 中国鸟类志",
+        "label": "行为",
+        "subjectType": "SPECIES",
+        "subjectId": 18,
+        "objectId": 42,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "草原",
+        "auditStatus": 1,
+        "relationId": 62,
+        "source": "森知物种档案 · 草兔（编号19）· habitat · 中国兽类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 19,
+        "objectId": 43,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "农田",
+        "auditStatus": 1,
+        "relationId": 63,
+        "source": "森知物种档案 · 草兔（编号19）· habitat · 中国兽类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 19,
+        "objectId": 7,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "荒坡",
+        "auditStatus": 1,
+        "relationId": 64,
+        "source": "森知物种档案 · 草兔（编号19）· habitat · 中国兽类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 19,
+        "objectId": 44,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "耳长，尾背黑色，体背沙黄色",
+        "auditStatus": 1,
+        "relationId": 65,
+        "label": "形态特征",
+        "source": "森知物种档案 · 草兔（编号19）· morphology · 中国兽类志",
+        "subjectType": "SPECIES",
+        "subjectId": 19,
+        "objectId": 45,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HAS_BEHAVIOR",
+      "props": {
+        "relationType": "BEHAVIOR",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "晨昏活动",
+        "auditStatus": 1,
+        "relationId": 66,
+        "label": "行为",
+        "source": "森知物种档案 · 草兔（编号19）· description · 中国兽类志",
+        "subjectType": "SPECIES",
+        "subjectId": 19,
+        "objectId": 46,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "EATS",
+      "props": {
+        "relationType": "EATS",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "以草本植物为食",
+        "auditStatus": 1,
+        "relationId": 67,
+        "label": "取食",
+        "source": "森知物种档案 · 草兔（编号19）· description · 中国兽类志",
+        "subjectType": "SPECIES",
+        "subjectId": 19,
+        "objectId": 47,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "村落",
+        "auditStatus": 1,
+        "relationId": 68,
+        "source": "森知物种档案 · 黄鼬（编号20）· habitat · 中国兽类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 20,
+        "objectId": 48,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "农田",
+        "auditStatus": 1,
+        "relationId": 69,
+        "source": "森知物种档案 · 黄鼬（编号20）· habitat · 中国兽类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 20,
+        "objectId": 7,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HABITAT_IN",
+      "props": {
+        "relationType": "HABITAT_IN",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "林缘",
+        "auditStatus": 1,
+        "relationId": 70,
+        "source": "森知物种档案 · 黄鼬（编号20）· habitat · 中国兽类志",
+        "label": "栖息于",
+        "subjectType": "SPECIES",
+        "subjectId": 20,
+        "objectId": 8,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "体细长，四肢短，尾长，全身棕黄色",
+        "auditStatus": 1,
+        "relationId": 71,
+        "label": "形态特征",
+        "source": "森知物种档案 · 黄鼬（编号20）· morphology · 中国兽类志",
+        "subjectType": "SPECIES",
+        "subjectId": 20,
+        "objectId": 49,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "HAS_BEHAVIOR",
+      "props": {
+        "relationType": "BEHAVIOR",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "遇敌能释放臭气",
+        "auditStatus": 1,
+        "relationId": 72,
+        "label": "行为",
+        "source": "森知物种档案 · 黄鼬（编号20）· description · 中国兽类志",
+        "subjectType": "SPECIES",
+        "subjectId": 20,
+        "objectId": 50,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "EATS",
+      "props": {
+        "relationType": "EATS",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "捕鼠",
+        "auditStatus": 1,
+        "relationId": 73,
+        "source": "森知物种档案 · 黄鼬（编号20）· description · 中国兽类志",
+        "label": "取食",
+        "subjectType": "SPECIES",
+        "subjectId": 20,
+        "objectId": 51,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "山地",
+        "auditStatus": 1,
+        "relationId": 74,
+        "source": "森知物种档案 · 白皮松（编号21）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 21,
+        "objectId": 52,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "庭院",
+        "auditStatus": 1,
+        "relationId": 75,
+        "source": "森知物种档案 · 白皮松（编号21）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 21,
+        "objectId": 53,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "树皮灰白色斑块状，针叶三针一束",
+        "auditStatus": 1,
+        "relationId": 76,
+        "label": "形态特征",
+        "source": "森知物种档案 · 白皮松（编号21）· morphology · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 21,
+        "objectId": 54,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "RELATED",
+      "props": {
+        "relationType": "生态习性",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "喜光耐旱",
+        "auditStatus": 1,
+        "relationId": 77,
+        "label": "生态习性",
+        "source": "森知物种档案 · 白皮松（编号21）· description · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 21,
+        "objectId": 55,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "山地阳坡",
+        "auditStatus": 1,
+        "relationId": 78,
+        "label": "分布于",
+        "source": "森知物种档案 · 油松（编号22）· habitat · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 22,
+        "objectId": 56,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "树皮灰褐色，针叶二针一束，球果卵形",
+        "auditStatus": 1,
+        "relationId": 79,
+        "label": "形态特征",
+        "source": "森知物种档案 · 油松（编号22）· morphology · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 22,
+        "objectId": 57,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "RELATED",
+      "props": {
+        "relationType": "生态习性",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "耐干旱瘠薄",
+        "auditStatus": 1,
+        "relationId": 80,
+        "label": "生态习性",
+        "source": "森知物种档案 · 油松（编号22）· description · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 22,
+        "objectId": 58,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "山地",
+        "auditStatus": 1,
+        "relationId": 81,
+        "source": "森知物种档案 · 侧柏（编号23）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 23,
+        "objectId": 52,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "庭院",
+        "auditStatus": 1,
+        "relationId": 82,
+        "source": "森知物种档案 · 侧柏（编号23）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 23,
+        "objectId": 53,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "路旁",
+        "auditStatus": 1,
+        "relationId": 83,
+        "source": "森知物种档案 · 侧柏（编号23）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 23,
+        "objectId": 59,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "小枝扁平，鳞叶交叉对生",
+        "auditStatus": 1,
+        "relationId": 84,
+        "label": "形态特征",
+        "source": "森知物种档案 · 侧柏（编号23）· morphology · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 23,
+        "objectId": 60,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "RELATED",
+      "props": {
+        "relationType": "生态习性",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "耐干旱",
+        "auditStatus": 1,
+        "relationId": 85,
+        "label": "生态习性",
+        "source": "森知物种档案 · 侧柏（编号23）· description · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 23,
+        "objectId": 61,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "城市街道",
+        "auditStatus": 1,
+        "relationId": 86,
+        "label": "分布于",
+        "source": "森知物种档案 · 国槐（编号24）· habitat · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 24,
+        "objectId": 62,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "庭院",
+        "auditStatus": 1,
+        "relationId": 87,
+        "source": "森知物种档案 · 国槐（编号24）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 24,
+        "objectId": 53,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "落叶乔木，羽状复叶，花淡黄色",
+        "auditStatus": 1,
+        "relationId": 88,
+        "label": "形态特征",
+        "source": "森知物种档案 · 国槐（编号24）· morphology · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 24,
+        "objectId": 63,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "RELATED",
+      "props": {
+        "relationType": "花期",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "7-8 月",
+        "auditStatus": 1,
+        "relationId": 89,
+        "source": "森知物种档案 · 国槐（编号24）· description · 中国植物志",
+        "label": "花期",
+        "subjectType": "SPECIES",
+        "subjectId": 24,
+        "objectId": 64,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "平原",
+        "auditStatus": 1,
+        "relationId": 90,
+        "source": "森知物种档案 · 毛白杨（编号25）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 25,
+        "objectId": 65,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "路旁",
+        "auditStatus": 1,
+        "relationId": 91,
+        "source": "森知物种档案 · 毛白杨（编号25）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 25,
+        "objectId": 59,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "村庄",
+        "auditStatus": 1,
+        "relationId": 92,
+        "source": "森知物种档案 · 毛白杨（编号25）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 25,
+        "objectId": 66,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "树皮灰白色，叶三角状卵形，边缘波状齿",
+        "auditStatus": 1,
+        "relationId": 93,
+        "label": "形态特征",
+        "source": "森知物种档案 · 毛白杨（编号25）· morphology · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 25,
+        "objectId": 67,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "RELATED",
+      "props": {
+        "relationType": "物候",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "春季先花后叶",
+        "auditStatus": 1,
+        "relationId": 94,
+        "label": "物候",
+        "source": "森知物种档案 · 毛白杨（编号25）· description · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 25,
+        "objectId": 68,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "路旁",
+        "auditStatus": 1,
+        "relationId": 95,
+        "source": "森知物种档案 · 白蜡树（编号26）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 26,
+        "objectId": 59,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "湖畔",
+        "auditStatus": 1,
+        "relationId": 96,
+        "source": "森知物种档案 · 白蜡树（编号26）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 26,
+        "objectId": 69,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "湿润地",
+        "auditStatus": 1,
+        "relationId": 97,
+        "source": "森知物种档案 · 白蜡树（编号26）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 26,
+        "objectId": 70,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "湿地",
+        "auditStatus": 1,
+        "relationId": 98,
+        "source": "森知物种档案 · 白蜡树（编号26）· description · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 26,
+        "objectId": 38,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "羽状复叶对生，小叶卵形，翅果扁平",
+        "auditStatus": 1,
+        "relationId": 99,
+        "label": "形态特征",
+        "source": "森知物种档案 · 白蜡树（编号26）· morphology · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 26,
+        "objectId": 71,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "RELATED",
+      "props": {
+        "relationType": "生态习性",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "耐水湿",
+        "auditStatus": 1,
+        "relationId": 100,
+        "label": "生态习性",
+        "source": "森知物种档案 · 白蜡树（编号26）· description · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 26,
+        "objectId": 72,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "庭院",
+        "auditStatus": 1,
+        "relationId": 101,
+        "source": "森知物种档案 · 紫薇（编号27）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 27,
+        "objectId": 53,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "公园",
+        "auditStatus": 1,
+        "relationId": 102,
+        "source": "森知物种档案 · 紫薇（编号27）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 27,
+        "objectId": 73,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "树皮光滑，叶互生，圆锥花序紫红色",
+        "auditStatus": 1,
+        "relationId": 103,
+        "label": "形态特征",
+        "source": "森知物种档案 · 紫薇（编号27）· morphology · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 27,
+        "objectId": 74,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "RELATED",
+      "props": {
+        "relationType": "花期",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "长达百余日",
+        "auditStatus": 1,
+        "relationId": 104,
+        "label": "花期",
+        "source": "森知物种档案 · 紫薇（编号27）· description · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 27,
+        "objectId": 75,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "山坡灌丛",
+        "auditStatus": 1,
+        "relationId": 105,
+        "label": "分布于",
+        "source": "森知物种档案 · 连翘（编号28）· habitat · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 28,
+        "objectId": 76,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "庭院",
+        "auditStatus": 1,
+        "relationId": 106,
+        "source": "森知物种档案 · 连翘（编号28）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 28,
+        "objectId": 53,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "落叶灌木，先花后叶，花金黄色",
+        "auditStatus": 1,
+        "relationId": 107,
+        "label": "形态特征",
+        "source": "森知物种档案 · 连翘（编号28）· morphology · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 28,
+        "objectId": 77,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "RELATED",
+      "props": {
+        "relationType": "物候",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "先花后叶",
+        "auditStatus": 1,
+        "relationId": 108,
+        "label": "物候",
+        "source": "森知物种档案 · 连翘（编号28）· morphology · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 28,
+        "objectId": 78,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "公园",
+        "auditStatus": 1,
+        "relationId": 109,
+        "source": "森知物种档案 · 紫叶李（编号29）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 29,
+        "objectId": 73,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "庭院",
+        "auditStatus": 1,
+        "relationId": 110,
+        "source": "森知物种档案 · 紫叶李（编号29）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 29,
+        "objectId": 53,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "路旁",
+        "auditStatus": 1,
+        "relationId": 111,
+        "source": "森知物种档案 · 紫叶李（编号29）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 29,
+        "objectId": 59,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "叶片紫红色，花粉白色，核果近球形",
+        "auditStatus": 1,
+        "relationId": 112,
+        "label": "形态特征",
+        "source": "森知物种档案 · 紫叶李（编号29）· morphology · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 29,
+        "objectId": 79,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "RELATED",
+      "props": {
+        "relationType": "物候",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "春季开花",
+        "auditStatus": 1,
+        "relationId": 113,
+        "label": "物候",
+        "source": "森知物种档案 · 紫叶李（编号29）· description · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 29,
+        "objectId": 80,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "山地阳坡",
+        "auditStatus": 1,
+        "relationId": 114,
+        "label": "分布于",
+        "source": "森知物种档案 · 荆条（编号30）· habitat · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 30,
+        "objectId": 56,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "DISTRIBUTED_IN",
+      "props": {
+        "relationType": "分布于",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "灌丛",
+        "auditStatus": 1,
+        "relationId": 115,
+        "source": "森知物种档案 · 荆条（编号30）· habitat · 中国植物志",
+        "label": "分布于",
+        "subjectType": "SPECIES",
+        "subjectId": 30,
+        "objectId": 21,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "MORPHOLOGY",
+      "props": {
+        "relationType": "形态特征",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "落叶灌木，掌状复叶，花蓝紫色",
+        "auditStatus": 1,
+        "relationId": 116,
+        "label": "形态特征",
+        "source": "森知物种档案 · 荆条（编号30）· morphology · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 30,
+        "objectId": 81,
+        "objectType": "ENTITY"
+      }
+    },
+    {
+      "kind": "RELATED",
+      "props": {
+        "relationType": "生态作用",
+        "createdAt": "2026-12-22T15:40:08",
+        "evidence": "蜜源植物",
+        "auditStatus": 1,
+        "relationId": 117,
+        "label": "生态作用",
+        "source": "森知物种档案 · 荆条（编号30）· description · 中国植物志",
+        "subjectType": "SPECIES",
+        "subjectId": 30,
+        "objectId": 82,
+        "objectType": "ENTITY"
+      }
+    }
+  ]
+}

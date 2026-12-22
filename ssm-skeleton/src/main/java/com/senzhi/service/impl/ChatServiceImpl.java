@@ -13,7 +13,7 @@ import com.senzhi.mapper.AnswerReferenceMapper;
 import com.senzhi.mapper.BizSpeciesMapper;
 import com.senzhi.mapper.ChatMessageMapper;
 import com.senzhi.mapper.ChatSessionMapper;
-import com.senzhi.mapper.KnowledgeEntityMapper;
+import com.senzhi.service.KnowledgeGraphService;
 import com.senzhi.service.ChatService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -31,7 +31,7 @@ import java.util.List;
  * 命中物种或知识条目时回答方式记为 KB 并写入 answer_reference（引用必指向真实条目）；
  * 主题模板与兜底回答记为 MOCK / FALLBACK，页面据 answer_mode 标注「非模型检索结论」。</p>
  *
- * <p>调用方：ChatController；依赖：ChatSessionMapper、ChatMessageMapper、AnswerReferenceMapper、BizSpeciesMapper、KnowledgeEntityMapper。</p>
+ * <p>调用方：ChatController；依赖：ChatSessionMapper、ChatMessageMapper、AnswerReferenceMapper、BizSpeciesMapper、KnowledgeGraphService。</p>
  * <p>关键规则：提问与回答在一个事务内落库；带 userId 的重载先校验会话归属再执行；删除会话时按"引用 → 消息 → 会话"顺序级联清理。</p>
  * <p>作者：森知团队</p>
  */
@@ -88,7 +88,7 @@ public class ChatServiceImpl implements ChatService {
     @Autowired private ChatMessageMapper messageMapper;
     @Autowired private AnswerReferenceMapper referenceMapper;
     @Autowired private BizSpeciesMapper speciesMapper;
-    @Autowired private KnowledgeEntityMapper knowledgeEntityMapper;
+    @Autowired private KnowledgeGraphService knowledgeGraphService;
 
     @Override
     @Transactional
@@ -251,7 +251,13 @@ public class ChatServiceImpl implements ChatService {
 
     // 在知识条目里找被提及的词条：按名称包含判断，名称空的条目直接跳过。
     private KnowledgeEntity findMentionedEntity(String question) {
-        List<KnowledgeEntity> entities = knowledgeEntityMapper.selectList(null, null);
+        List<KnowledgeEntity> entities;
+        try {
+            entities = knowledgeGraphService.entities(null, null);
+        } catch (com.senzhi.common.result.BusinessException ex) {
+            if (ex.getCode() != 503) throw ex;
+            return null; // 图服务离线时，问答仍可使用非图谱内容。
+        }
         if (entities == null) return null;
         for (KnowledgeEntity entity : entities) {
             if (entity.getName() != null && !entity.getName().trim().isEmpty()
