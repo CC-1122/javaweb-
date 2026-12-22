@@ -73,8 +73,6 @@ document.addEventListener('DOMContentLoaded',function(){
         observations.forEach(function(o){obsList.appendChild(observationItem(o));});if(!observations.length)obsList.innerHTML='<div class="empty-state">暂无现场观察</div>';result.appendChild(obsList);rightCol.appendChild(result);
         if(canManage)rightCol.appendChild(pendingFixPanel());
         rightCol.appendChild(renderExceptions());
-        rightCol.appendChild(renderAcceptances());
-        rightCol.appendChild(renderAssignments());
         if(window.lucide)window.lucide.createIcons();setTimeout(initMap,0);
         var balance=function(){
             var list=rightCol.querySelector('.task-obs-list');if(!list)return;
@@ -230,8 +228,7 @@ document.addEventListener('DOMContentLoaded',function(){
             +'<button class="btn-app secondary" id="obsCheck" type="button"><i data-lucide="route"></i>核验到点距离</button></div>'
             +'<div class="field-hint" id="gpsDetail"></div>'
             +'<details class="task-details" id="obsManualBox"><summary>手工补位原因（定位失败或精度不足时填写）</summary><div class="field"><textarea id="obsManualReason" maxlength="500" placeholder="定位被拒、超时、精度不足或手机无信号时，说明补位依据，例如：按教学楼台阶参照物取点"></textarea><div class="field-hint">定位失败或精度超过 50 米时须填写，提交后进入补位待审批</div></div></details>'
-            +'<div class="field"><label>现场附件（图片 / 音频）</label><input id="obsFiles" type="file" multiple accept="image/*,audio/*"/><div class="field-hint" id="obsFileStatus">可多选，提交后自动登记为物种样本并关联本条观察</div></div>'
-            +'<div class="field" style="margin-top:15px"><label>观察说明</label><textarea id="obsDescription" maxlength="2000" placeholder="形态特征、数量分布与补充说明"></textarea></div>'
+            +'<div class="field" style="margin-top:15px"><label>现场附件（图片 / 音频）</label><input id="obsFiles" type="file" multiple accept="image/*,audio/*"/><div class="field-hint" id="obsFileStatus">可多选，提交后自动登记为物种样本并关联本条观察</div></div>'
             +'<input type="hidden" id="obsLocSource" value="MANUAL"/><input type="hidden" id="obsPrecision"/><input type="hidden" id="obsRawLng"/><input type="hidden" id="obsRawLat"/>'
             +'<div class="field-error" id="obsError"></div>'
             +'<button class="btn-app" type="submit"><i data-lucide="save"></i>保存观察</button>'
