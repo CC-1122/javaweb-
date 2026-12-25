@@ -26,13 +26,14 @@ document.addEventListener('DOMContentLoaded',function(){
     var ACCURACY_LIMIT=50;
     var draftKey='senzhiObsDraft:'+taskId+':'+currentUser;
     if(!taskId||!/^\d+$/.test(taskId)){showError('缺少有效的任务编号');return;}load();
+    window.addEventListener('resize',function(){if(window.__taskBalance)window.__taskBalance();});
     function load(){Senzhi.api('/api/task/'+taskId).then(function(t){task=t;return Promise.all([Senzhi.api('/api/task/'+taskId+'/sites'),Senzhi.api('/api/task/'+taskId+'/observations'),Senzhi.api('/api/area/'+task.areaId).catch(function(){return null;}),Senzhi.api('/api/task/'+taskId+'/exceptions').catch(function(){return [];}),Senzhi.api('/api/task/'+taskId+'/assignments').catch(function(){return [];}),Senzhi.api('/api/task/'+taskId+'/acceptances').catch(function(){return [];}),Senzhi.api('/api/task/'+taskId+'/flights').catch(function(){return [];})]);}).then(function(values){sites=values[0]||[];observations=values[1]||[];area=values[2];exceptions=values[3]||[];assignments=values[4]||[];acceptances=values[5]||[];flights=values[6]||[];render();}).catch(function(e){showError(e.message);});}
     function showError(message){var box=document.getElementById('taskDetail');box.innerHTML='<div class="empty-state"><i data-lucide="circle-alert"></i><h3>无法查看任务</h3><p></p></div>';box.querySelector('p').textContent=message;if(window.lucide)window.lucide.createIcons();}
     function isTaskExecutor(){return canWork&&task&&Number(task.executorId)===currentUser;}
     function render(){
         var box=document.getElementById('taskDetail');box.innerHTML='';
-        var heading=document.createElement('div');heading.className='page-heading';var titleBox=document.createElement('div'),title=document.createElement('h1');title.textContent=task.name||task.taskNo;var sub=document.createElement('p');sub.textContent=task.taskNo+' · '+(task.execMethod==='DRONE'?'无人机巡查':'地面走查')+' · 计划版本 v'+(task.planVersion||1);titleBox.appendChild(title);titleBox.appendChild(sub);var status=document.createElement('span');status.className='status-pill '+(task.status==='COMPLETED'?'':'pending');status.textContent=statusNames[task.status]||task.status;heading.appendChild(titleBox);heading.appendChild(status);box.appendChild(heading);
-        var actions=document.createElement('div');actions.className='heading-actions';actions.style.marginBottom='18px';
+        var heading=document.createElement('div');heading.className='page-heading';var titleBox=document.createElement('div'),title=document.createElement('h1');title.textContent=task.name||task.taskNo;var sub=document.createElement('p');sub.textContent=task.taskNo+' · '+(task.execMethod==='DRONE'?'无人机巡查':'地面走查')+' · 计划版本 v'+(task.planVersion||1);titleBox.appendChild(title);titleBox.appendChild(sub);var status=document.createElement('span');status.className='status-pill '+(task.status==='COMPLETED'?'':'pending');status.textContent=statusNames[task.status]||task.status;var side=document.createElement('div');side.className='task-heading-side';side.appendChild(status);
+        var actions=document.createElement('div');actions.className='heading-actions task-action-bar';
         if(canManage&&task.status==='DRAFT')actions.appendChild(action('发布任务','publish',''));
         if(canManage&&task.status==='TO_ACCEPT')actions.appendChild(action('重开计划','reopen','secondary'));
         if(canManage&&(task.status==='DRAFT'||task.status==='TO_ACCEPT'))actions.appendChild(assignButton());
@@ -45,22 +46,45 @@ document.addEventListener('DOMContentLoaded',function(){
         if(canManage){var exportBtn=document.createElement('button');exportBtn.className='btn-app secondary';exportBtn.type='button';exportBtn.innerHTML='<i data-lucide="download"></i>导出观察 CSV';exportBtn.addEventListener('click',exportObservations);actions.appendChild(exportBtn);}
         if(canWork||canManage){actions.appendChild(requirementsButton());actions.appendChild(collectionStatusButton());}
         if(canManage&&['DRAFT','CANCELLED'].indexOf(task.status)>=0)actions.appendChild(deleteTaskButton());
-        box.appendChild(actions);
-        var info=document.createElement('section');info.className='identify-form';var facts=document.createElement('div');facts.className='detail-facts';addFact(facts,'调查目标',task.surveyGoal);addFact(facts,'作业区',area?area.name:'作业区 #'+task.areaId);addFact(facts,'执行人 ID',task.executorId||'待分配');addFact(facts,'计划时间',Senzhi.dateText(task.startTime)+' 至 '+Senzhi.dateText(task.endTime));addFact(facts,'材料要求',task.materialReq);addFact(facts,'退回 / 取消原因',task.cancelReason);info.appendChild(facts);box.appendChild(info);
-        if(canManage&&task.status==='DRAFT')box.appendChild(editTaskForm());
-        var plan=document.createElement('section');plan.className='detail-section';var planTitle=document.createElement('h2');planTitle.textContent='计划点位（'+sites.length+'）';plan.appendChild(planTitle);
-        var map=document.createElement('div');map.id='siteMap';map.style.height='340px';map.style.borderRadius='8px';map.style.marginBottom='16px';plan.appendChild(map);
-        var siteList=document.createElement('div');siteList.className='detail-facts';sites.forEach(function(site){var item=document.createElement('div');item.className='notice-box info';var typeNames={TAKEOFF:'起飞点',TRANSECT_LINE:'样线',SAMPLE_POINT:'采样点',POINT:'点位'};var text=document.createElement('span');text.textContent=(site.surveyOrder||site.siteId)+'. '+site.name+' ['+(typeNames[site.siteType]||site.siteType||'点位')+']'+(site.lat==null||site.lng==null?' · 样线资料（无单点坐标）':' · '+Number(site.lng).toFixed(6)+', '+Number(site.lat).toFixed(6)+' · 半径 '+site.radiusM+'m · 最少照片 '+site.minPhoto+' 张'+(site.required===1?' · 必到':' · 选到'));item.appendChild(text);if(canManage&&task.status==='DRAFT'){var edit=document.createElement('button');edit.type='button';edit.className='btn-app secondary';edit.textContent='编辑';edit.style.marginLeft='8px';edit.addEventListener('click',function(){editSite(site);});item.appendChild(edit);var del=document.createElement('button');del.type='button';del.className='btn btn-sm btn-outline-danger';del.textContent='删除';del.style.marginLeft='8px';del.addEventListener('click',function(){deleteSite(site);});item.appendChild(del);}siteList.appendChild(item);});if(!sites.length)siteList.innerHTML='<div class="empty-state">尚未设计计划点位</div>';plan.appendChild(siteList);
-        if(canManage&&task.status==='DRAFT')plan.appendChild(siteForm());box.appendChild(plan);
-        if(task.execMethod==='DRONE')box.appendChild(renderFlights());
-        box.appendChild(renderExceptions());
-        box.appendChild(renderAssignments());
-        box.appendChild(renderAcceptances());
-        var result=document.createElement('section');result.className='detail-section';var resultTitle=document.createElement('h2');resultTitle.textContent='现场观察（'+observations.length+'）';result.appendChild(resultTitle);
-        observations.forEach(function(o){result.appendChild(observationItem(o));});if(!observations.length)result.innerHTML+='<div class="empty-state">暂无现场观察</div>';box.appendChild(result);
-        if(['IN_PROGRESS','NEED_FIX'].indexOf(task.status)>=0&&isTaskExecutor())box.appendChild(observationForm());
-        if(canManage)box.appendChild(pendingFixPanel());
+        if(actions.children.length)side.appendChild(actions);heading.appendChild(titleBox);heading.appendChild(side);box.appendChild(heading);
+        var info=document.createElement('section');info.className='task-facts-panel';var facts=document.createElement('div');facts.className='task-facts-grid';addFact(facts,'调查目标',task.surveyGoal);addFact(facts,'作业区',area?area.name:'作业区 #'+task.areaId);addFact(facts,'计划时间',Senzhi.dateText(task.startTime)+' 至 '+Senzhi.dateText(task.endTime));if(task.materialReq)addFact(facts,'材料要求',task.materialReq);if(task.cancelReason)addFact(facts,'退回 / 取消原因',task.cancelReason);info.appendChild(facts);box.appendChild(info);
+        var layout=document.createElement('div');layout.className='task-layout';
+        var leftCol=document.createElement('div');leftCol.className='task-col task-col-left';
+        var rightCol=document.createElement('div');rightCol.className='task-col task-col-right';
+        layout.appendChild(leftCol);layout.appendChild(rightCol);box.appendChild(layout);
+        var plan=document.createElement('section');plan.className='task-card';var planTitle=document.createElement('h2');planTitle.textContent='计划点位（'+sites.length+'）';plan.appendChild(planTitle);
+        var map=document.createElement('div');map.id='siteMap';map.className='task-map';plan.appendChild(map);
+        var siteList=document.createElement('div');siteList.className='task-site-list';var typeNames={TAKEOFF:'起飞点',TRANSECT_LINE:'样线',SAMPLE_POINT:'采样点',POINT:'点位'};sites.forEach(function(site){
+            var item=document.createElement('div');item.className='task-site-item';
+            var main=document.createElement('div');main.className='task-site-main';
+            var head=document.createElement('div');head.className='task-site-head';
+            var nameEl=document.createElement('strong');nameEl.textContent=(site.surveyOrder||site.siteId)+'. '+(site.name||'点位');head.appendChild(nameEl);
+            var badge=document.createElement('span');badge.className='task-site-badge';badge.textContent=typeNames[site.siteType]||site.siteType||'点位';head.appendChild(badge);
+            var meta=document.createElement('p');meta.className='task-site-meta';meta.textContent=(site.lat==null||site.lng==null?'样线资料 · 无单点坐标':'坐标 '+Number(site.lng).toFixed(6)+', '+Number(site.lat).toFixed(6))+' · 半径 '+site.radiusM+'m · '+site.minPhoto+' 张照片 · '+(site.required===1?'必到':'选到');
+            main.appendChild(head);main.appendChild(meta);item.appendChild(main);
+            if(canManage&&task.status==='DRAFT'){var ops=document.createElement('div');ops.className='task-site-ops';var edit=document.createElement('button');edit.type='button';edit.className='btn-app secondary';edit.textContent='编辑';edit.addEventListener('click',function(){editSite(site);});ops.appendChild(edit);var del=document.createElement('button');del.type='button';del.className='btn-app secondary';del.textContent='删除';del.addEventListener('click',function(){deleteSite(site);});ops.appendChild(del);item.appendChild(ops);}
+            siteList.appendChild(item);});
+        if(!sites.length)siteList.innerHTML='<div class="empty-state">尚未设计计划点位</div>';
+        plan.appendChild(siteList);
+        if(canManage&&task.status==='DRAFT')plan.appendChild(siteForm());
+        leftCol.appendChild(plan);
+        if(canManage&&task.status==='DRAFT')leftCol.appendChild(editTaskForm());
+        var result=document.createElement('section');result.className='task-card';var resultTitle=document.createElement('h2');resultTitle.textContent='现场观察（'+observations.length+'）';result.appendChild(resultTitle);
+        var obsList=document.createElement('div');obsList.className='task-obs-list';
+        observations.forEach(function(o){obsList.appendChild(observationItem(o));});if(!observations.length)obsList.innerHTML='<div class="empty-state">暂无现场观察</div>';result.appendChild(obsList);leftCol.appendChild(result);
+        if(task.execMethod==='DRONE')leftCol.appendChild(renderFlights());
+        if(['IN_PROGRESS','NEED_FIX'].indexOf(task.status)>=0&&(isAdmin||task.executorId===currentUser))rightCol.appendChild(observationForm());
         if(window.lucide)window.lucide.createIcons();setTimeout(initMap,0);
+        var balance=function(){
+            var list=leftCol.querySelector('.task-obs-list');if(!list)return;
+            list.style.maxHeight='';
+            if(window.innerWidth<=1080)return;
+            var diff=rightCol.offsetHeight-leftCol.offsetHeight;
+            if(diff<=0)return;
+            var target=Math.min(list.clientHeight+diff,list.scrollHeight);
+            if(target>list.clientHeight)list.style.maxHeight=target+'px';
+        };
+        window.__taskBalance=balance;setTimeout(balance,220);
     }
     function addFact(grid,label,value){var fact=document.createElement('div');fact.className='fact';var l=document.createElement('label');l.textContent=label;var v=document.createElement('div');v.textContent=value||'未填写';fact.appendChild(l);fact.appendChild(v);grid.appendChild(fact);}
     function observationItem(o){
@@ -69,14 +93,16 @@ document.addEventListener('DOMContentLoaded',function(){
         var meta=document.createElement('div');meta.className='text-muted';
         var parts=[Senzhi.dateText(o.obsDate||o.createdAt)];
         if(o.quantity)parts.push('数量 '+o.quantity);
-        if(o.habitat)parts.push('生境 '+o.habitat);
-        if(o.behavior)parts.push('行为 '+o.behavior);
-        parts.push('坐标 '+o.lng+', '+o.lat);
-        parts.push('来源 '+(o.locSource||'MANUAL'));
-        if(o.locPrecision)parts.push('精度 '+o.locPrecision+'m');
-        if(o.fixStatus===1||o.fixStatus===2||o.fixStatus===3)parts.push(fixNames[o.fixStatus]);
+        if(o.habitat)parts.push(o.habitat);
+        if(o.behavior)parts.push(o.behavior);
         meta.textContent=parts.join(' · ');
-        item.appendChild(strong);item.appendChild(meta);
+        var subParts=[];
+        if(o.lng!=null&&o.lat!=null)subParts.push('坐标 '+Number(o.lng).toFixed(5)+', '+Number(o.lat).toFixed(5));
+        subParts.push((o.locSource==='MAP')?'地图取点':(o.locSource==='GPS'?'GPS':'手工'));
+        if(o.locPrecision)subParts.push('精度 '+o.locPrecision+'m');
+        if(o.fixStatus===1||o.fixStatus===2||o.fixStatus===3)subParts.push(fixNames[o.fixStatus]);
+        var sub=document.createElement('div');sub.className='obs-sub';sub.textContent=subParts.join(' · ');
+        item.appendChild(strong);item.appendChild(meta);item.appendChild(sub);
         if(o.manualReason){var reason=document.createElement('p');reason.className='text-muted';reason.textContent='补位原因：'+o.manualReason+(o.rawLng!=null&&o.rawLat!=null?'（原始位置 '+o.rawLng+', '+o.rawLat+'）':'');item.appendChild(reason);}
         if(o.description){var desc=document.createElement('p');desc.textContent=o.description;item.appendChild(desc);}
         if(canWork&&o.observerId===currentUser){
@@ -88,7 +114,7 @@ document.addEventListener('DOMContentLoaded',function(){
         return item;
     }
     function pendingFixPanel(){
-        var section=document.createElement('section');section.className='detail-section';
+        var section=document.createElement('section');section.className='task-card';
         var title=document.createElement('h2');title.textContent='手工补位待审批';section.appendChild(title);
         var body=document.createElement('div');body.className='detail-facts';body.textContent='正在读取...';section.appendChild(body);
         setTimeout(function(){
@@ -219,7 +245,7 @@ document.addEventListener('DOMContentLoaded',function(){
 
     /* ==================== 现场采集表单 ==================== */
     function observationForm(){
-        var form=document.createElement('form');form.className='identify-form';form.id='obsForm';form.style.marginTop='20px';
+        var form=document.createElement('form');form.className='identify-form';form.id='obsForm';form.style.marginTop='0';
         var options=sites.filter(function(s){return s.lat!=null&&s.lng!=null&&s.siteType!=='TRANSECT_LINE';}).map(function(s){return '<option value="'+s.siteId+'">'+Senzhi.esc(s.name)+'（半径 '+s.radiusM+'m）</option>';}).join('');
         var today=new Date();var todayText=today.getFullYear()+'-'+('0'+(today.getMonth()+1)).slice(-2)+'-'+('0'+today.getDate()).slice(-2);
         form.innerHTML='<h2>现场采集</h2>'
@@ -232,7 +258,7 @@ document.addEventListener('DOMContentLoaded',function(){
             +'<div class="col-md-6"><div class="field"><label>生境</label><input id="obsHabitat" maxlength="255" placeholder="例如 山地针阔混交林"/></div></div>'
             +'<div class="col-md-6"><div class="field"><label>行为</label><input id="obsBehavior" maxlength="500" placeholder="例如 觅食、鸣叫、停歇"/></div></div>'
             +'</div>'
-            +'<div class="notice-box info" style="margin-top:15px"><strong>定位</strong> <span id="gpsStatus">点“获取当前 GPS”，或直接填写坐标后手动取点。</span></div>'
+            +'<div class="field-hint" style="margin-top:12px"><span id="gpsStatus">点“获取当前 GPS”，或直接填写经度纬度后手动取点。</span></div>'
             +'<div class="row g-3" style="margin-top:6px">'
             +'<div class="col-md-6"><div class="field"><label>经度</label><input id="obsLng" required type="number" min="-180" max="180" step="0.000001"/></div></div>'
             +'<div class="col-md-6"><div class="field"><label>纬度</label><input id="obsLat" required type="number" min="-90" max="90" step="0.000001"/></div></div>'
@@ -240,13 +266,12 @@ document.addEventListener('DOMContentLoaded',function(){
             +'<div class="heading-actions" style="margin-top:8px"><button class="btn-app secondary" id="obsGps" type="button"><i data-lucide="locate-fixed"></i>获取当前 GPS</button>'
             +'<button class="btn-app secondary" id="obsCheck" type="button"><i data-lucide="route"></i>核验到点距离</button></div>'
             +'<div class="field-hint" id="gpsDetail"></div>'
-            +'<div class="field" style="margin-top:12px"><label>手工补位原因</label><textarea id="obsManualReason" maxlength="500" placeholder="定位被拒、超时、精度不足或手机无信号时，说明补位依据，例如：按教学楼台阶参照物取点"></textarea><div class="field-hint">定位失败或精度超过 50 米时须填写，提交后进入补位待审批</div></div>'
-            +'<div class="field"><label>现场附件（图片 / 音频）</label><input id="obsFiles" type="file" multiple accept="image/*,audio/*"/><div class="field-hint" id="obsFileStatus">可多选，提交后自动登记为物种样本并关联本条观察</div></div>'
-            +'<div class="field" style="margin-top:15px"><label>观察说明</label><textarea id="obsDescription" maxlength="2000" placeholder="形态特征、数量分布与补充说明"></textarea></div>'
+            +'<div class="field" id="obsManualBox" style="margin-top:12px"><label>补位说明</label><textarea id="obsManualReason" maxlength="500" placeholder="定位被拒、超时、精度不足或手机无信号时，说明补位依据，例如：按教学楼台阶参照物取点"></textarea><div class="field-hint">定位失败或精度超过 50 米时须填写，提交后进入补位待审批</div></div>'
+            +'<div class="field" style="margin-top:15px"><label>现场附件（图片 / 音频）</label><input id="obsFiles" type="file" multiple accept="image/*,audio/*"/><div class="field-hint" id="obsFileStatus">可多选，提交后自动登记为物种样本并关联本条观察</div></div>'
             +'<input type="hidden" id="obsLocSource" value="MANUAL"/><input type="hidden" id="obsPrecision"/><input type="hidden" id="obsRawLng"/><input type="hidden" id="obsRawLat"/>'
             +'<div class="field-error" id="obsError"></div>'
-            +'<button class="btn-app" type="submit"><i data-lucide="save"></i>保存观察</button>'
-            +'<button class="btn-app secondary" id="obsDraftClear" type="button"><i data-lucide="eraser"></i>清空草稿</button>';
+            +'<div class="form-actions"><button class="btn-app" type="submit"><i data-lucide="save"></i>保存观察</button>'
+            +'<button class="btn-app secondary" id="obsDraftClear" type="button"><i data-lucide="eraser"></i>清空草稿</button></div>';
         var siteSelect=form.querySelector('#obsSite');siteSelect.required=options.length>0;
         form.addEventListener('submit',submitObservation);
         setTimeout(function(){
@@ -291,6 +316,7 @@ document.addEventListener('DOMContentLoaded',function(){
         var map={siteId:'obsSite',obsDate:'obsDate',quantity:'obsQuantity',species:'obsSpecies',habitat:'obsHabitat',behavior:'obsBehavior',lng:'obsLng',lat:'obsLat',manualReason:'obsManualReason',description:'obsDescription',precision:'obsPrecision',rawLng:'obsRawLng',rawLat:'obsRawLat'};
         Object.keys(map).forEach(function(k){var el=document.getElementById(map[k]);if(el&&d[k]!=null&&d[k]!=='')el.value=d[k];});
         if(d.locSource)document.getElementById('obsLocSource').value=d.locSource;
+        if(d.manualReason){var box=document.getElementById('obsManualBox');if(box)box.open=true;}
     }
 
     function getGps(){
@@ -313,6 +339,7 @@ document.addEventListener('DOMContentLoaded',function(){
     }
     function markManual(reasonText){
         document.getElementById('obsLocSource').value='MANUAL';
+        var box=document.getElementById('obsManualBox');if(box)box.open=true;
         var el=document.getElementById('obsManualReason');
         if(el&&!el.value)el.value=reasonText;
         var detail=document.getElementById('gpsDetail');if(detail)detail.textContent='当前为手工补位，提交后进入补位待审批。';
