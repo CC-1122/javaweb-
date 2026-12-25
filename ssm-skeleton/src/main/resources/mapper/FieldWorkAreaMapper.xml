@@ -108,7 +108,6 @@
         </where>
     </select>
 
-    <!-- 按单位查询作业区 -->
     <select id="selectByOrgId" resultMap="BaseMap">
         SELECT * FROM field_work_area WHERE org_id = #{orgId} AND deleted_flag = 0
         ORDER BY name ASC

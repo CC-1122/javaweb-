@@ -79,4 +79,16 @@
           <if test="fileType != null and fileType != ''">AND f.file_type = #{fileType}</if>
     </select>
 
+    <insert id="insertRelation">
+        INSERT INTO biz_file_relation (file_id, target_type, target_id, purpose)
+        SELECT #{fileId}, #{targetType}, #{targetId}, #{purpose}
+        FROM DUAL
+        WHERE NOT EXISTS (
+            SELECT 1 FROM biz_file_relation
+            WHERE file_id = #{fileId}
+              AND target_type = #{targetType}
+              AND target_id = #{targetId}
+        )
+    </insert>
+
 </mapper>
