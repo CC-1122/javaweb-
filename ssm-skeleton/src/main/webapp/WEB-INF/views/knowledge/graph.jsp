@@ -1,5 +1,11 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%--
+    页面：物种知识图谱
+    路由：GET /page/knowledge/graph（PageController.knowledgeGraph）
+    数据：无服务端属性；URL 参数 speciesId / entityId 用于定位节点
+    交互：echarts 力导向图；调 /api/knowledge/graph 取节点与关系，点击节点看描述
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -14,6 +20,7 @@
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：标题栏 + 图谱面板 --%>
 <main id="mainContent" role="main" class="app-main page-shell">
     <div class="page-heading">
         <div>
@@ -27,6 +34,7 @@
         </div>
     </div>
 
+    <%-- 图谱面板：查询条件 + 图表画布 + 说明文字 --%>
     <div class="panel">
         <div class="filter-bar">
             <input id="speciesId" class="form-control" style="width:180px;" placeholder="物种ID（可选）"/>
@@ -39,6 +47,7 @@
     </div>
 </main>
 
+<%-- 内联脚本：取数与渲染 echarts 关系图，支持从问答引用直达 --%>
 <script>
     var ctx = '${pageContext.request.contextPath}';
     var chart = echarts.init(document.getElementById('chart'));

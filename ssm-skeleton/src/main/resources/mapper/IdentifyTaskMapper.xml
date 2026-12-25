@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.IdentifyTaskMapper">
+    <!--
+      IdentifyTaskMapper —— 识图任务表 identify_task 的 SQL 映射。
+      主要语句：任务列表（按提交人/媒体类型/子类型/状态筛选）、详情、插入、行锁、抢占推理、更新、删除、计数、成功后结果查询。
+      调用方：com.senzhi.mapper.IdentifyTaskMapper 接口。
+    -->
 
+    <!-- identify_task 表字段与 IdentifyTask 实体的映射（任务主键、提交人、媒体类型、文件、状态、时间） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.IdentifyTask">
         <id     column="task_id"      property="taskId"/>
         <result column="submitter_id" property="submitterId"/>
@@ -17,6 +23,7 @@
         <result column="created_at"   property="createdAt"/>
     </resultMap>
 
+    <!-- 识别任务列表：按 submitterId、mediaType、subType、status 动态拼 where，task_id 倒序，返回 List<IdentifyTask> -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM identify_task
         <where>
@@ -28,16 +35,31 @@
         ORDER BY task_id DESC
     </select>
 
+    <!-- 按主键 task_id 查单条识别任务，返回 IdentifyTask -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM identify_task WHERE task_id = #{taskId}
     </select>
 
+    <!-- 插入识别任务（提交人、媒体类型、子类型、文件、调用方式、初始状态），自增主键回填 taskId -->
     <insert id="insert" parameterType="com.senzhi.entity.IdentifyTask"
             useGeneratedKeys="true" keyProperty="taskId">
         INSERT INTO identify_task (submitter_id, media_type, sub_type, file_id, invoke_mode, status)
         VALUES (#{submitterId}, #{mediaType}, #{subType}, #{fileId}, #{invokeMode}, #{status})
     </insert>
 
+    <!-- 按 task_id 加行锁（FOR UPDATE）读取任务，供并发抢占同一任务时串行化 -->
+    <select id="lockById" resultMap="BaseMap">
+        SELECT * FROM identify_task WHERE task_id = #{taskId} FOR UPDATE
+    </select>
+
+    <!-- 抢占推理：仅当 status 为 PENDING/FAILED 时置为 PROCESSING，并重置开始时间、结束时间与错误信息 -->
+    <update id="claimForInference">
+        UPDATE identify_task SET status = 'PROCESSING', invoke_mode = 'MOCK', started_at = CURRENT_TIMESTAMP,
+            finished_at = NULL, error_msg = NULL
+        WHERE task_id = #{taskId} AND status IN ('PENDING', 'FAILED')
+    </update>
+
+    <!-- 动态更新任务的 status、started_at、finished_at、error_msg（只写非空字段），条件 task_id -->
     <update id="update">
         UPDATE identify_task
         <set>
@@ -49,10 +71,12 @@
         WHERE task_id = #{taskId}
     </update>
 
+    <!-- 按 task_id 物理删除识别任务 -->
     <delete id="deleteById">
         DELETE FROM identify_task WHERE task_id = #{taskId}
     </delete>
 
+    <!-- 按 submitterId、status 统计识别任务条数，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM identify_task
         <where>

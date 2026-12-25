@@ -9,6 +9,7 @@
          http://xmlns.jcp.org/xml/ns/javaee/web-app_4_0.xsd"
          version="4.0">
 
+  <!-- 应用显示名（容器管理页面展示用，不参与业务逻辑） -->
   <display-name>senzhi-platform</display-name>
 
   <!-- ============ 1. Spring 根容器（IOC/AOP/事务/MyBatis） ============ -->
@@ -16,9 +17,11 @@
     <param-name>contextConfigLocation</param-name>
     <param-value>classpath:spring/spring-context.xml</param-value>
   </context-param>
+  <!-- ContextLoaderListener：读取 contextConfigLocation，启动时创建 Spring 根容器（IOC/事务/数据源） -->
   <listener>
     <listener-class>org.springframework.web.context.ContextLoaderListener</listener-class>
   </listener>
+  <!-- PlatformContextListener：自定义启动监听，用于初始化平台级上下文与缓存 -->
   <listener>
     <listener-class>com.senzhi.common.web.PlatformContextListener</listener-class>
   </listener>
@@ -37,15 +40,18 @@
       <max-request-size>104857600</max-request-size>
     </multipart-config>
   </servlet>
+  <!-- DispatcherServlet 映射到 / ：除静态资源外所有请求都交给 Spring MVC -->
   <servlet-mapping>
     <servlet-name>springmvc</servlet-name>
     <url-pattern>/</url-pattern>
   </servlet-mapping>
 
+  <!-- JdbcObservationServlet：教学演示用原生 Servlet，用 JDBC 直连查询观察记录 -->
   <servlet>
     <servlet-name>jdbcObservationServlet</servlet-name>
     <servlet-class>com.senzhi.servlet.JdbcObservationServlet</servlet-class>
   </servlet>
+  <!-- 把 /practice/observation 交给上面的原生 Servlet 处理（与 Spring MVC 并行的对照示例） -->
   <servlet-mapping>
     <servlet-name>jdbcObservationServlet</servlet-name>
     <url-pattern>/practice/observation</url-pattern>
@@ -64,6 +70,7 @@
       <param-value>true</param-value>
     </init-param>
   </filter>
+  <!-- 编码过滤器对所有请求生效（/*），保证请求参数与响应输出均为 UTF-8 -->
   <filter-mapping>
     <filter-name>encodingFilter</filter-name>
     <url-pattern>/*</url-pattern>
@@ -74,15 +81,18 @@
     <filter-name>formContentFilter</filter-name>
     <filter-class>org.springframework.web.filter.FormContentFilter</filter-class>
   </filter>
+  <!-- FormContentFilter 对所有请求生效，补齐 PUT/PATCH/DELETE 的表单参数解析 -->
   <filter-mapping>
     <filter-name>formContentFilter</filter-name>
     <url-pattern>/*</url-pattern>
   </filter-mapping>
 
+  <!-- WebSecurityFilter：通用 Web 安全过滤（响应头加固、路径与参数安全检查） -->
   <filter>
     <filter-name>webSecurityFilter</filter-name>
     <filter-class>com.senzhi.common.filter.WebSecurityFilter</filter-class>
   </filter>
+  <!-- WebSecurityFilter 对所有请求生效（/*） -->
   <filter-mapping>
     <filter-name>webSecurityFilter</filter-name>
     <url-pattern>/*</url-pattern>
@@ -101,6 +111,7 @@
       </param-value>
     </init-param>
   </filter>
+  <!-- AuthFilter 对所有请求生效（/*），excludeUrls 中的登录、注册、静态资源请求直接放行 -->
   <filter-mapping>
     <filter-name>authFilter</filter-name>
     <url-pattern>/*</url-pattern>
@@ -121,14 +132,17 @@
   </welcome-file-list>
 
   <!-- 出错页（走 PageController 映射，不直接暴露 WEB-INF/views） -->
+  <!-- 403 无权访问：转发到 /page/error/403，由 PageController 渲染错误页 -->
   <error-page>
     <error-code>403</error-code>
     <location>/page/error/403</location>
   </error-page>
+  <!-- 404 资源不存在：转发到 /page/error/404 -->
   <error-page>
     <error-code>404</error-code>
     <location>/page/error/404</location>
   </error-page>
+  <!-- 500 服务端异常：转发到 /page/error/500 -->
   <error-page>
     <error-code>500</error-code>
     <location>/page/error/500</location>

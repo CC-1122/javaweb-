@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.BizFavoriteMapper">
+    <!--
+      BizFavoriteMapper —— 物种收藏表 biz_favorite 的 SQL 映射。
+      主要语句：收藏列表、详情、新增收藏、更新、删除、计数；另有存在性判断、按用户+物种删除、收藏明细联查物种。
+      调用方：com.senzhi.mapper.BizFavoriteMapper 接口。
+    -->
 
+    <!-- biz_favorite 表字段与 BizFavorite 实体的映射（收藏主键、用户、物种、收藏时间） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.BizFavorite">
         <id     column="id"         property="id"/>
         <result column="user_id"    property="userId"/>
@@ -10,6 +16,7 @@
         <result column="created_at" property="createdAt"/>
     </resultMap>
 
+    <!-- 收藏列表：按 userId、speciesId 过滤，id 倒序，返回 List<BizFavorite> -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM biz_favorite
         <where>
@@ -19,16 +26,19 @@
         ORDER BY id DESC
     </select>
 
+    <!-- 按主键 id 查询收藏记录，返回 BizFavorite -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM biz_favorite WHERE id = #{id}
     </select>
 
+    <!-- 新增收藏（用户、物种），自增主键回填 id -->
     <insert id="insert" parameterType="com.senzhi.entity.BizFavorite"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO biz_favorite (user_id, species_id)
         VALUES (#{userId}, #{speciesId})
     </insert>
 
+    <!-- 按 id 更新收藏记录（当前无可写字段，仅保留语句位置） -->
     <update id="update">
         UPDATE biz_favorite
         <set>
@@ -36,10 +46,12 @@
         WHERE id = #{id}
     </update>
 
+    <!-- 按主键 id 物理删除收藏 -->
     <delete id="deleteById">
         DELETE FROM biz_favorite WHERE id = #{id}
     </delete>
 
+    <!-- 按 userId 统计收藏数量，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM biz_favorite
         <where>
@@ -71,7 +83,18 @@
                f.created_at   AS createdAt,
                p.cn_name      AS cnName,
                p.latin_name   AS latinName,
-               p.cover_url    AS imageUrl
+               COALESCE(NULLIF(TRIM(p.cover_url), ''), (
+                   SELECT CONCAT('/api/file/', s.file_id, '/content')
+                   FROM biz_sample s
+                   JOIN biz_file b ON s.file_id = b.file_id
+                   WHERE s.species_id = p.species_id
+                     AND s.media_type = 'IMAGE'
+                     AND s.deleted_flag = 0
+                     AND s.audit_status = 1
+                     AND b.stored_path LIKE 'classpath:%'
+                   ORDER BY s.sample_id DESC
+                   LIMIT 1
+               )) AS imageUrl
         FROM biz_favorite f
         LEFT JOIN biz_species p ON f.species_id = p.species_id
         WHERE f.user_id = #{userId}

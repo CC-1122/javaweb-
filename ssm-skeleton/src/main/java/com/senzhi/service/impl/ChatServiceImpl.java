@@ -30,6 +30,10 @@ import java.util.List;
  * <p>匹配顺序：物种档案 → 知识条目 → 主题关键词打分 → 范围提示（兜底）。
  * 命中物种或知识条目时回答方式记为 KB 并写入 answer_reference（引用必指向真实条目）；
  * 主题模板与兜底回答记为 MOCK / FALLBACK，页面据 answer_mode 标注「非模型检索结论」。</p>
+ *
+ * <p>调用方：ChatController；依赖：ChatSessionMapper、ChatMessageMapper、AnswerReferenceMapper、BizSpeciesMapper、KnowledgeEntityMapper。</p>
+ * <p>关键规则：提问与回答在一个事务内落库；带 userId 的重载先校验会话归属再执行；删除会话时按"引用 → 消息 → 会话"顺序级联清理。</p>
+ * <p>作者：森知团队</p>
  */
 @Service
 public class ChatServiceImpl implements ChatService {
@@ -88,6 +92,7 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     @Transactional
+    // 关键步骤：1. 标题去空格，空则用"新会话"；2. 超过 80 字截断；3. 初始化创建/更新时间后插入并返回带 sessionId 的会话。
     public ChatSession createSession(Integer userId, String title) {
         ChatSession session = new ChatSession();
         session.setUserId(userId);
@@ -100,6 +105,7 @@ public class ChatServiceImpl implements ChatService {
     }
 
     @Override
+    // 查会话并做存在性兜底，不存在直接抛 404，避免后续流程拿到 null。
     public ChatSession getSession(Integer sessionId) {
         ChatSession session = sessionMapper.selectById(sessionId);
         if (session == null) throw new BusinessException(404, "会话不存在");
@@ -107,11 +113,13 @@ public class ChatServiceImpl implements ChatService {
     }
 
     @Override
+    // 简单委托：按用户查全部会话（keyword 传 null，不做标题过滤）。
     public List<ChatSession> listByUser(Integer userId) {
         return sessionMapper.selectList(userId, null);
     }
 
     @Override
+    // 关键步骤：1. 纠正每页条数；2. PageHelper 分页；3. 按用户 + 标题关键字查询。
     public PageInfo<ChatSession> listSessionsByUser(Integer userId, String keyword, int pageNum, int pageSize) {
         if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
@@ -120,6 +128,8 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     @Transactional
+    // 关键步骤：1. 校验会话存在、问题非空且不超 2000 字；2. 先落库用户提问消息；3. 若会话还是"新会话"则用首句提问做标题；
+    // 4. 刷新会话更新时间；5. 调 answer 生成回答并落库（同一事务，失败则提问也不会留下）。
     public ChatMessage sendMessage(Integer sessionId, String content, String answerMode) {
         ChatSession session = getSession(sessionId);
         if (content == null || content.trim().isEmpty()) {
@@ -145,6 +155,7 @@ public class ChatServiceImpl implements ChatService {
         return answer(sessionId, question);
     }
 
+    // 回答生成核心：按"物种档案 → 知识条目 → 主题模板 → 兜底提示"顺序匹配，写入 ASSISTANT 消息，并把引用逐条落库。
     private ChatMessage answer(Integer sessionId, String question) {
         String normalized = normalize(question);
         List<AnswerReference> references = new ArrayList<AnswerReference>();
@@ -197,6 +208,7 @@ public class ChatServiceImpl implements ChatService {
         return assistant;
     }
 
+    // 组装一条引用记录（类型 + 目标主键 + 展示备注），用于回答溯源。
     private AnswerReference reference(String type, Integer id, String note) {
         AnswerReference reference = new AnswerReference();
         reference.setRefType(type);
@@ -206,6 +218,7 @@ public class ChatServiceImpl implements ChatService {
     }
 
     /** 关键词匹配：取命中词数最多的主题，同分按 TOPICS 声明顺序。 */
+    // 实现要点：逐个主题累加命中的关键词个数，严格大于当前最高分才替换，从而保证同分时先声明者胜出。
     private Topic matchTopic(String question) {
         Topic best = null;
         int bestScore = 0;
@@ -222,6 +235,7 @@ public class ChatServiceImpl implements ChatService {
         return best;
     }
 
+    // 在物种档案里找被提及的物种：中文名命中即可，拉丁名兼容带空格与不带空格两种写法。
     private BizSpecies findMentionedSpecies(String question) {
         List<BizSpecies> speciesList = speciesMapper.selectList(null, null, null, 1);
         for (BizSpecies species : speciesList) {
@@ -235,6 +249,7 @@ public class ChatServiceImpl implements ChatService {
         return null;
     }
 
+    // 在知识条目里找被提及的词条：按名称包含判断，名称空的条目直接跳过。
     private KnowledgeEntity findMentionedEntity(String question) {
         List<KnowledgeEntity> entities = knowledgeEntityMapper.selectList(null, null);
         if (entities == null) return null;
@@ -246,6 +261,7 @@ public class ChatServiceImpl implements ChatService {
     }
 
     /** 去空白、全角转半角、转小写，避免「ＧＰＳ」「G P S」这类写法漏匹配。 */
+    // 实现要点：全角字符区（！～）统一减 0xFEE0 转半角，全角空格转普通空格，再剔除所有空白并转小写；全为空白时退回原串小写。
     private String normalize(String question) {
         StringBuilder builder = new StringBuilder(question.length());
         for (char ch : question.toCharArray()) {
@@ -259,12 +275,14 @@ public class ChatServiceImpl implements ChatService {
         return text;
     }
 
+    // 空值占位：字段为空时返回"档案暂未录入"，避免回答里出现 null。
     private String nullToDash(String value) {
         return value == null || value.trim().isEmpty() ? "档案暂未录入" : value;
     }
 
     @Override
     @Transactional
+    // 关键步骤：1. 取会话；2. 比对 session.userId 与当前用户，不一致抛 403；3. 复用不带权限校验的重载（answerMode 固定 AUTO）。
     public ChatMessage sendMessage(Integer sessionId, Integer userId, String content) {
         ChatSession session = getSession(sessionId);
         if ((session.getUserId() == null || !session.getUserId().equals(userId))) {
@@ -274,6 +292,7 @@ public class ChatServiceImpl implements ChatService {
     }
 
     @Override
+    // 关键步骤：1. 查会话全部消息；2. 为每条消息补齐引用列表（未命中知识库的消息引用为 null）。
     public List<ChatMessage> listMessages(Integer sessionId) {
         List<ChatMessage> messages = messageMapper.selectList(sessionId, null);
         for (ChatMessage message : messages) {
@@ -283,6 +302,7 @@ public class ChatServiceImpl implements ChatService {
     }
 
     @Override
+    // 关键步骤：1. 纠正每页条数；2. PageHelper 分页包住 listMessages（分页对带引用补齐的列表同样生效）。
     public PageInfo<ChatMessage> getMessages(Integer sessionId, int pageNum, int pageSize) {
         if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
@@ -291,6 +311,7 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     @Transactional
+    // 关键步骤：1. 取会话；2. 遍历其消息，先删引用再删消息；3. 最后删会话本身（同一事务，保证不会留下孤儿消息）。
     public void deleteSession(Integer sessionId) {
         ChatSession session = getSession(sessionId);
         List<ChatMessage> messages = messageMapper.selectList(sessionId, null);
@@ -303,6 +324,7 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     @Transactional
+    // 关键步骤：1. 取会话；2. 比对 userId，非本人抛 403；3. 复用级联删除逻辑。
     public void deleteSession(Integer sessionId, Integer userId) {
         ChatSession session = getSession(sessionId);
         if ((session.getUserId() == null || !session.getUserId().equals(userId))) {
@@ -313,6 +335,7 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     @Transactional
+    // 关键步骤：逐条调用带权限校验的 deleteSession，成功的计数、失败的把"id + 原因"记入 BatchResult，单条失败不影响其它。
     public BatchResult deleteSessions(Integer userId, List<Integer> sessionIds) {
         BatchResult result = new BatchResult();
         if (sessionIds == null || sessionIds.isEmpty()) return result;

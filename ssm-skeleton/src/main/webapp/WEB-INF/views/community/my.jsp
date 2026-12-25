@@ -1,11 +1,19 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：我的分享（我发布的社区内容）
+    路由：GET /page/community/my（PageController.myCommunityPosts）
+    数据：无服务端属性，列表由 /api/community/post/my 异步加载
+    交互：按状态筛选、编辑并重新提交、删除或批量删除草稿/退回内容
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>我的分享 - 森知平台</title></head>
 <body><%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：标题栏 + 状态筛选栏 + 分享列表 + 分页（区块均在一行内，细节见下方脚本） --%>
 <main id="mainContent" class="app-main page-shell narrow"><div class="page-heading"><div><span class="eyebrow">MY COMMUNITY CONTENT</span><h1>我的分享</h1><p>草稿和退回内容可编辑、重新提交或删除；已发布内容保留审核历史。</p></div><a class="btn-app" href="${pageContext.request.contextPath}/page/community/post"><i data-lucide="plus"></i>新建分享</a></div>
 <div class="filter-bar"><select id="status" class="form-select" style="width:170px"><option value="">全部状态</option><option value="DRAFT">草稿</option><option value="PENDING">待审核</option><option value="PUBLISHED">已发布</option><option value="REJECTED">退回修改</option><option value="OFFLINE">已下架</option></select><button class="btn-app" id="filterButton" type="button">筛选</button><button class="btn btn-outline-danger" id="batchDelete" type="button" disabled>批量删除</button><span>已选 <span id="selectedCount">0</span> 项</span></div>
 <div id="postList"><div class="loading-state">正在读取我的分享...</div></div><div id="pagination"></div></main>
+<%-- 内联脚本：加载我的分享、渲染卡片、批量删除 --%>
 <script>
 document.addEventListener('DOMContentLoaded',function(){var ctx=window.APP_CONTEXT||'',page=1,pageSize=10,selected={};var labels={DRAFT:'草稿',PENDING:'待审核',PUBLISHED:'已发布',REJECTED:'退回修改',OFFLINE:'已下架'};
 function load(){selected={};update();var q=new URLSearchParams({pageNum:page,pageSize:pageSize});if(document.getElementById('status').value)q.set('status',document.getElementById('status').value);Senzhi.api('/api/community/post/my?'+q).then(render).catch(function(e){Senzhi.toast(e.message,'error');});}

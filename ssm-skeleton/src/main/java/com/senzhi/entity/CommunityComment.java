@@ -3,12 +3,21 @@ package com.senzhi.entity;
 import java.time.LocalDateTime;
 
 /** 社区评论实体 —— 对应 community_comment 表 */
+// 用途：社区帖子下的评论。
+// 注意：authorName 为展示扩展字段（JOIN sys_user 得到），其余字段均对应 community_comment 表列。
+// 作者：森知团队
 public class CommunityComment {
+    // 评论主键，自增
     private Integer commentId;
+    // 所属帖子 ID，对应 community_post.post_id
     private Integer postId;
+    // 评论人 ID，对应 sys_user.user_id
     private Integer userId;
+    // 评论内容（纯文本，最长 1000 字）
     private String  content;
+    // 状态：1 正常显示 / 0 已隐藏（逻辑删除）
     private Integer status;
+    // 评论时间（LocalDateTime）
     private LocalDateTime createdAt;
 
     public CommunityComment() {}

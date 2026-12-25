@@ -1,5 +1,12 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%--
+    页面：超级管理员系统概览（统计卡片 + 图表 + 地图 + 明细）
+    路由：GET /page/overview/report（SamplePageController.overviewReport，仅 ADMIN/SUPER_ADMIN）
+    数据：request 属性 queryString；application 的 PLATFORM_NAME；筛选值来自 URL 参数并在脚本中回填
+    交互：/api/overview/stats/** 系列接口取统计；echarts 画图、Leaflet 画点位；导出链接指向 /api/export/**
+    说明：页面顶部 c:set 计算 areaQs，用于给导出链接带上作业区筛选
+--%>
 <c:set var="areaQs" value=""/>
 <c:if test="${not empty param.areaId}">
     <c:catch var="_parseErr"><c:set var="_aid" value="${param.areaId + 0}"/></c:catch>
@@ -48,6 +55,7 @@
         </div>
     </div>
 
+    <%-- 筛选栏：日期、单位、作业区、类别 --%>
     <!-- 四维筛选 -->
     <div class="filter-bar">
         <input type="date" id="startDate" class="form-control" style="width:150px;"/>
@@ -68,6 +76,7 @@
         <button class="btn-app secondary" onclick="resetFilters()">重置</button>
     </div>
 
+    <%-- 数据导出区：四个 CSV 导出链接（自动带当前作业区筛选） --%>
     <!-- 数据导出：CSV（UTF-8 BOM），按当前账号数据权限过滤，自动携带当前作业区筛选 -->
     <div class="panel" style="margin-top:16px;">
         <div style="font-weight:600;color:var(--forest-950);margin-bottom:10px;">
@@ -82,9 +91,11 @@
         </div>
     </div>
 
+    <%-- 统计卡片容器（脚本渲染） --%>
     <!-- 统计卡片 -->
     <div class="row g-2 mt-1" id="cards"></div>
 
+    <%-- 三类图表：任务状态分布、样本按物种、介质占比 --%>
     <!-- 三类图表：任务状态 / 物种样本 / 介质占比 -->
     <div class="row g-3">
         <div class="col-lg-4">
@@ -113,6 +124,7 @@
         </div>
     </div>
 
+    <%-- 地理分布地图（Leaflet + 瓦片配置） --%>
     <!-- 地图 -->
     <div class="panel">
         <div class="mb-2" style="font-weight:600;color:var(--forest-950);">
@@ -122,6 +134,7 @@
         <div id="map"></div>
     </div>
 
+    <%-- 物种 × 介质明细表（点击行进入样本明细） --%>
     <!-- 明细：物种 × 介质；点击进入样本明细 -->
     <div class="section-heading" style="margin-top:24px;">
         <div>
@@ -143,9 +156,11 @@
     </div>
 </main>
 
+<%-- 图表与地图依赖：echarts、Leaflet、地图配置 --%>
 <script src="${pageContext.request.contextPath}/static/vendor/echarts/echarts.min.js"></script>
 <script src="${pageContext.request.contextPath}/static/vendor/leaflet/leaflet.js"></script>
 <%@ include file="/WEB-INF/views/common/map-config.jspf" %>
+<%-- 内联脚本：筛选、统计加载、卡片滚动数字、图表与地图渲染 --%>
 <script>
     var ctx = '${pageContext.request.contextPath}';
     var qs = new URLSearchParams(location.search);

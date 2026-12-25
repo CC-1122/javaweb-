@@ -1,0 +1,340 @@
+{
+  "species": {
+    "ANIMAL": {
+      "Pycnonotus sinensis": [
+        "ANIMAL/Pycnonotus sinensis/demo-1.jpg",
+        "ANIMAL/Pycnonotus sinensis/demo-39.jpg",
+        "ANIMAL/Pycnonotus sinensis/demo-40.jpg"
+      ],
+      "Spilopelia chinensis": [
+        "ANIMAL/Spilopelia chinensis/demo-2.jpg"
+      ],
+      "Anas platyrhynchos": [
+        "ANIMAL/Anas platyrhynchos/demo-3.jpg"
+      ],
+      "Pica pica": [
+        "ANIMAL/Pica pica/demo-5.jpg",
+        "ANIMAL/Pica pica/demo-6.jpg",
+        "ANIMAL/Pica pica/demo-7.jpg",
+        "ANIMAL/Pica pica/demo-8.jpg",
+        "ANIMAL/Pica pica/demo-9.jpg",
+        "ANIMAL/Pica pica/demo-10.jpg",
+        "ANIMAL/Pica pica/demo2.jpg",
+        "ANIMAL/Pica pica/individual-pica-1.jpg"
+      ],
+      "Passer montanus": [
+        "ANIMAL/Passer montanus/demo-11.jpg",
+        "ANIMAL/Passer montanus/demo-12.jpg",
+        "ANIMAL/Passer montanus/demo-13.jpg",
+        "ANIMAL/Passer montanus/demo-14.jpg",
+        "ANIMAL/Passer montanus/demo-15.jpg"
+      ],
+      "Aquila chrysaetos": [
+        "ANIMAL/Aquila chrysaetos/demo-16.jpg",
+        "ANIMAL/Aquila chrysaetos/demo-17.jpg",
+        "ANIMAL/Aquila chrysaetos/demo-18.jpg",
+        "ANIMAL/Aquila chrysaetos/demo-19.jpg"
+      ],
+      "Cyanopica cyanus": [
+        "ANIMAL/Cyanopica cyanus/demo-37.jpg",
+        "ANIMAL/Cyanopica cyanus/demo-38.jpg"
+      ],
+      "Corvus macrorhynchos": [
+        "ANIMAL/Corvus macrorhynchos/species-11-corvus-macrorhynchos.jpg"
+      ],
+      "Urocissa erythroryncha": [
+        "ANIMAL/Urocissa erythroryncha/species-12-urocissa-erythroryncha.jpg"
+      ],
+      "Hirundo rustica": [
+        "ANIMAL/Hirundo rustica/species-13-hirundo-rustica.jpg"
+      ],
+      "Eophona migratoria": [
+        "ANIMAL/Eophona migratoria/species-14-eophona-migratoria.jpg"
+      ],
+      "Phasianus colchicus": [
+        "ANIMAL/Phasianus colchicus/species-15-phasianus-colchicus.jpg"
+      ],
+      "Upupa epops": [
+        "ANIMAL/Upupa epops/species-16-upupa-epops.jpg"
+      ],
+      "Alcedo atthis": [
+        "ANIMAL/Alcedo atthis/species-17-alcedo-atthis.jpg"
+      ],
+      "Nycticorax nycticorax": [
+        "ANIMAL/Nycticorax nycticorax/species-18-nycticorax-nycticorax.jpg"
+      ],
+      "Lepus tolai": [
+        "ANIMAL/Lepus tolai/species-19-lepus-tolai.jpg"
+      ],
+      "Mustela sibirica": [
+        "ANIMAL/Mustela sibirica/species-20-mustela-sibirica.jpg"
+      ]
+    },
+    "PLANT": {
+      "Broussonetia papyrifera": [
+        "PLANT/Broussonetia papyrifera/demo-4.jpg",
+        "PLANT/Broussonetia papyrifera/demo-26.jpg",
+        "PLANT/Broussonetia papyrifera/demo-27.jpg",
+        "PLANT/Broussonetia papyrifera/demo-28.jpg",
+        "PLANT/Broussonetia papyrifera/demo-29.jpg",
+        "PLANT/Broussonetia papyrifera/demo-30.jpg"
+      ],
+      "Quercus mongolica": [
+        "PLANT/Quercus mongolica/demo-20.jpg",
+        "PLANT/Quercus mongolica/demo-21.jpg",
+        "PLANT/Quercus mongolica/demo-22.jpg",
+        "PLANT/Quercus mongolica/demo-23.jpg",
+        "PLANT/Quercus mongolica/demo-24.jpg",
+        "PLANT/Quercus mongolica/demo-25.jpg"
+      ],
+      "Ginkgo biloba": [
+        "PLANT/Ginkgo biloba/demo-31.jpg",
+        "PLANT/Ginkgo biloba/demo-32.jpg",
+        "PLANT/Ginkgo biloba/demo-33.jpg",
+        "PLANT/Ginkgo biloba/demo-34.jpg",
+        "PLANT/Ginkgo biloba/demo-35.jpg",
+        "PLANT/Ginkgo biloba/demo-36.jpg",
+        "PLANT/Ginkgo biloba/demo1.jpg"
+      ],
+      "Pinus bungeana": [
+        "PLANT/Pinus bungeana/species-21-pinus-bungeana.jpg"
+      ],
+      "Pinus tabuliformis": [
+        "PLANT/Pinus tabuliformis/species-22-pinus-tabuliformis.jpg"
+      ],
+      "Platycladus orientalis": [
+        "PLANT/Platycladus orientalis/species-23-platycladus-orientalis.jpg"
+      ],
+      "Sophora japonica": [
+        "PLANT/Sophora japonica/species-24-sophora-japonica.jpg"
+      ],
+      "Populus tomentosa": [
+        "PLANT/Populus tomentosa/species-25-populus-tomentosa.jpg"
+      ],
+      "Fraxinus chinensis": [
+        "PLANT/Fraxinus chinensis/species-26-fraxinus-chinensis.jpg"
+      ],
+      "Lagerstroemia indica": [
+        "PLANT/Lagerstroemia indica/species-27-lagerstroemia-indica.jpg"
+      ],
+      "Forsythia suspensa": [
+        "PLANT/Forsythia suspensa/species-28-forsythia-suspensa.jpg"
+      ],
+      "Prunus cerasifera": [
+        "PLANT/Prunus cerasifera/species-29-prunus-cerasifera.jpg"
+      ],
+      "Vitex negundo": [
+        "PLANT/Vitex negundo/species-30-vitex-negundo.jpg"
+      ]
+    }
+  },
+  "individuals": {
+    "DEMO-PICA-01": {
+      "species": "Pica pica",
+      "photos": [
+        "ANIMAL/Pica pica/individual-pica-1.jpg"
+      ]
+    },
+    "REF-DEMO-1": {
+      "species": "Pycnonotus sinensis",
+      "photos": [
+        "ANIMAL/Pycnonotus sinensis/demo-1.jpg"
+      ]
+    },
+    "REF-DEMO-39": {
+      "species": "Pycnonotus sinensis",
+      "photos": [
+        "ANIMAL/Pycnonotus sinensis/demo-39.jpg"
+      ]
+    },
+    "REF-DEMO-40": {
+      "species": "Pycnonotus sinensis",
+      "photos": [
+        "ANIMAL/Pycnonotus sinensis/demo-40.jpg"
+      ]
+    },
+    "REF-DEMO-2": {
+      "species": "Spilopelia chinensis",
+      "photos": [
+        "ANIMAL/Spilopelia chinensis/demo-2.jpg"
+      ]
+    },
+    "REF-DEMO-3": {
+      "species": "Anas platyrhynchos",
+      "photos": [
+        "ANIMAL/Anas platyrhynchos/demo-3.jpg"
+      ]
+    },
+    "REF-DEMO-5": {
+      "species": "Pica pica",
+      "photos": [
+        "ANIMAL/Pica pica/demo-5.jpg"
+      ]
+    },
+    "REF-DEMO-6": {
+      "species": "Pica pica",
+      "photos": [
+        "ANIMAL/Pica pica/demo-6.jpg"
+      ]
+    },
+    "REF-DEMO-7": {
+      "species": "Pica pica",
+      "photos": [
+        "ANIMAL/Pica pica/demo-7.jpg"
+      ]
+    },
+    "REF-DEMO-8": {
+      "species": "Pica pica",
+      "photos": [
+        "ANIMAL/Pica pica/demo-8.jpg"
+      ]
+    },
+    "REF-DEMO-9": {
+      "species": "Pica pica",
+      "photos": [
+        "ANIMAL/Pica pica/demo-9.jpg"
+      ]
+    },
+    "REF-DEMO-10": {
+      "species": "Pica pica",
+      "photos": [
+        "ANIMAL/Pica pica/demo-10.jpg"
+      ]
+    },
+    "REF-DEMO2": {
+      "species": "Pica pica",
+      "photos": [
+        "ANIMAL/Pica pica/demo2.jpg"
+      ]
+    },
+    "REF-DEMO-11": {
+      "species": "Passer montanus",
+      "photos": [
+        "ANIMAL/Passer montanus/demo-11.jpg"
+      ]
+    },
+    "REF-DEMO-12": {
+      "species": "Passer montanus",
+      "photos": [
+        "ANIMAL/Passer montanus/demo-12.jpg"
+      ]
+    },
+    "REF-DEMO-13": {
+      "species": "Passer montanus",
+      "photos": [
+        "ANIMAL/Passer montanus/demo-13.jpg"
+      ]
+    },
+    "REF-DEMO-14": {
+      "species": "Passer montanus",
+      "photos": [
+        "ANIMAL/Passer montanus/demo-14.jpg"
+      ]
+    },
+    "REF-DEMO-15": {
+      "species": "Passer montanus",
+      "photos": [
+        "ANIMAL/Passer montanus/demo-15.jpg"
+      ]
+    },
+    "REF-DEMO-16": {
+      "species": "Aquila chrysaetos",
+      "photos": [
+        "ANIMAL/Aquila chrysaetos/demo-16.jpg"
+      ]
+    },
+    "REF-DEMO-17": {
+      "species": "Aquila chrysaetos",
+      "photos": [
+        "ANIMAL/Aquila chrysaetos/demo-17.jpg"
+      ]
+    },
+    "REF-DEMO-18": {
+      "species": "Aquila chrysaetos",
+      "photos": [
+        "ANIMAL/Aquila chrysaetos/demo-18.jpg"
+      ]
+    },
+    "REF-DEMO-19": {
+      "species": "Aquila chrysaetos",
+      "photos": [
+        "ANIMAL/Aquila chrysaetos/demo-19.jpg"
+      ]
+    },
+    "REF-DEMO-37": {
+      "species": "Cyanopica cyanus",
+      "photos": [
+        "ANIMAL/Cyanopica cyanus/demo-37.jpg"
+      ]
+    },
+    "REF-DEMO-38": {
+      "species": "Cyanopica cyanus",
+      "photos": [
+        "ANIMAL/Cyanopica cyanus/demo-38.jpg"
+      ]
+    },
+    "REF-SPECIES-11-CORVUS-MACRORHYNCHOS": {
+      "species": "Corvus macrorhynchos",
+      "photos": [
+        "ANIMAL/Corvus macrorhynchos/species-11-corvus-macrorhynchos.jpg"
+      ]
+    },
+    "REF-SPECIES-12-UROCISSA-ERYTHRORYNCHA": {
+      "species": "Urocissa erythroryncha",
+      "photos": [
+        "ANIMAL/Urocissa erythroryncha/species-12-urocissa-erythroryncha.jpg"
+      ]
+    },
+    "REF-SPECIES-13-HIRUNDO-RUSTICA": {
+      "species": "Hirundo rustica",
+      "photos": [
+        "ANIMAL/Hirundo rustica/species-13-hirundo-rustica.jpg"
+      ]
+    },
+    "REF-SPECIES-14-EOPHONA-MIGRATORIA": {
+      "species": "Eophona migratoria",
+      "photos": [
+        "ANIMAL/Eophona migratoria/species-14-eophona-migratoria.jpg"
+      ]
+    },
+    "REF-SPECIES-15-PHASIANUS-COLCHICUS": {
+      "species": "Phasianus colchicus",
+      "photos": [
+        "ANIMAL/Phasianus colchicus/species-15-phasianus-colchicus.jpg"
+      ]
+    },
+    "REF-SPECIES-16-UPUPA-EPOPS": {
+      "species": "Upupa epops",
+      "photos": [
+        "ANIMAL/Upupa epops/species-16-upupa-epops.jpg"
+      ]
+    },
+    "REF-SPECIES-17-ALCEDO-ATTHIS": {
+      "species": "Alcedo atthis",
+      "photos": [
+        "ANIMAL/Alcedo atthis/species-17-alcedo-atthis.jpg"
+      ]
+    },
+    "REF-SPECIES-18-NYCTICORAX-NYCTICORAX": {
+      "species": "Nycticorax nycticorax",
+      "photos": [
+        "ANIMAL/Nycticorax nycticorax/species-18-nycticorax-nycticorax.jpg"
+      ]
+    },
+    "REF-SPECIES-19-LEPUS-TOLAI": {
+      "species": "Lepus tolai",
+      "photos": [
+        "ANIMAL/Lepus tolai/species-19-lepus-tolai.jpg"
+      ]
+    },
+    "REF-SPECIES-20-MUSTELA-SIBIRICA": {
+      "species": "Mustela sibirica",
+      "photos": [
+        "ANIMAL/Mustela sibirica/species-20-mustela-sibirica.jpg"
+      ]
+    }
+  },
+  "scenes": [
+    "SCENE/drone-plot-1.jpg"
+  ]
+}

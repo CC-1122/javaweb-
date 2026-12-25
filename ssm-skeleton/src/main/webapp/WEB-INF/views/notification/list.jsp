@@ -1,4 +1,10 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：通知中心
+    路由：GET /page/notification/list（PageController.notificationList）
+    数据：无服务端属性，列表由 /api/notification/my 异步加载
+    交互：单条已读（.../read）跳转目标页；全部已读（.../read-all）；未读数来自 /api/notification/unread-count
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -83,6 +89,7 @@
 <body>
     <%@ include file="/WEB-INF/views/common/nav.jsp" %>
 
+    <%-- 页面主体：标题栏（含未读数）+ 通知列表 + 分页 --%>
     <main id="mainContent" role="main" class="app-main page-shell">
         <div class="page-heading">
             <div>
@@ -96,12 +103,14 @@
             </div>
         </div>
 
+        <%-- 通知列表容器（脚本渲染每条通知） --%>
         <div class="notice-list" id="noticeList"><div class="empty">加载中...</div></div>
         <div class="pager" id="pager"></div>
     </main>
 
     <div class="toast" id="toast"></div>
 
+<%-- 内联脚本：加载通知、未读数、标记已读、生成分页 --%>
 <script>
 var ctx = '${pageContext.request.contextPath}';
 var PAGE = 1, PAGESIZE = 10;

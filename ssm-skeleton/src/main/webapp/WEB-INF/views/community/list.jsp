@@ -1,10 +1,17 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：生态社区帖子列表
+    路由：GET /page/community/list（PageController.communityList）
+    数据：scriptlet 取 session 的 LOGIN_USER 判断是否登录（未登录提示先登录）
+    交互：输入框搜索、分类页签切换 → fetch /api/community/post/list；点击卡片进入 detail
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8"/>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>生态社区</title>
+    <%-- 内联样式：搜索栏、分类页签、帖子卡片、分页 --%>
     <style>
         .search-bar { display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
         .search-bar input { flex:1; padding:9px 12px; border:1px solid var(--line); border-radius:6px; font-size:13px; background:var(--paper); }
@@ -49,6 +56,14 @@
         }
         .post-card .meta .author { color:var(--ink); }
         .post-card .meta span { display:flex; align-items:center; gap:4px; }
+        .report-btn { margin-left:auto; padding:4px 12px; border:1px solid var(--line); border-radius:14px; background:var(--paper); color:var(--muted); cursor:pointer; font-size:12px; }
+        .report-btn:hover { color:#9c2f2f; border-color:#9c2f2f; }
+        .report-mask { position:fixed; inset:0; background:rgba(18,45,36,.35); display:none; align-items:center; justify-content:center; z-index:40; }
+        .report-dialog { width:min(440px,92vw); background:var(--paper); border-radius:10px; padding:18px 20px; }
+        .report-dialog h2 { font-size:16px; margin:0 0 10px; }
+        .report-dialog textarea { width:100%; min-height:110px; padding:10px; border:1px solid var(--line); border-radius:6px; font-family:inherit; }
+        .report-dialog .actions { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
+        .report-dialog .field-error { color:#9c2f2f; min-height:1.2em; font-size:13px; margin-top:6px; }
         .post-card .meta svg, .page-heading h1 svg, .btn-app svg, .loading svg { width:16px; height:16px; }
         .post-photo { width:100%; max-height:220px; object-fit:cover; border-radius:8px; margin:0 0 12px; display:block; background:var(--canvas); }
 
@@ -64,7 +79,9 @@
 <body>
     <%@ include file="/WEB-INF/views/common/nav.jsp" %>
     <% Object u = session.getAttribute("LOGIN_USER"); %>
+    <script>document.body.setAttribute('data-login', '<%= u != null ? "1" : "0" %>');</script>
 
+    <%-- 页面主体：标题栏 + 搜索 + 分类 + 帖子列表 + 分页 --%>
     <main id="mainContent" role="main" class="app-main page-shell">
         <div class="page-heading">
             <div>
@@ -81,11 +98,13 @@
             </div>
         </div>
 
+        <%-- 关键词搜索栏 --%>
         <div class="search-bar">
             <input type="text" id="keyword" placeholder="搜索帖子标题/内容..." onkeydown="if(event.key==='Enter') loadList()"/>
             <button class="btn-app" onclick="loadList()"><i data-lucide="search"></i> 搜索</button>
         </div>
 
+        <%-- 分类页签：全部 / 观察笔记 / 科普分享 / 求鉴定 --%>
         <div class="cat-tabs" id="catTabs">
             <button data-cat="" class="active" onclick="switchCat(this,'')">全部</button>
             <button data-cat="NOTE" onclick="switchCat(this,'NOTE')">观察笔记</button>
@@ -93,14 +112,30 @@
             <button data-cat="IDENTIFY_REQUEST" onclick="switchCat(this,'IDENTIFY_REQUEST')">求鉴定</button>
         </div>
 
+        <%-- 帖子列表容器（脚本渲染） --%>
         <div class="post-list" id="list"><div class="loading"><i data-lucide="loader"></i> 加载中...</div></div>
         <div class="pager" id="pager"></div>
     </main>
+    <div class="report-mask" id="reportMask">
+        <form class="report-dialog" id="reportForm">
+            <h2>举报这条分享</h2>
+            <p>请写明举报原因。提交后由管理员在内容审核页处理。</p>
+            <textarea id="reportReason" maxlength="500" placeholder="例如：内容与自然观察无关，或包含不实信息"></textarea>
+            <div class="field-error" id="reportError"></div>
+            <div class="actions">
+                <button class="btn-app secondary" type="button" id="reportCancel">取消</button>
+                <button class="btn-app" type="submit">提交举报</button>
+            </div>
+        </form>
+    </div>
 
+<%-- 内联脚本：加载列表、渲染卡片、生成分页 --%>
 <script>
 var ctx = '${pageContext.request.contextPath}';
 var CATEGORY = '';
 var PAGE = 1, PAGESIZE = 10;
+var IS_LOGIN = document.body.getAttribute('data-login') === '1';
+var reportPostId = null;
 
 function switchCat(btn, cat) {
     CATEGORY = cat; PAGE = 1;
@@ -159,10 +194,10 @@ function renderList(data) {
             '<div class="excerpt">' + esc((p.content || '').slice(0, 160)) + '</div>' +
             '<div class="meta">' +
                 '<span class="author">' + icon('user') + esc(p.authorName || '匿名') + '</span>' +
-                '<span>' + icon('eye') + (p.viewCount||0) + '</span>' +
                 '<span>' + icon('message-circle') + (p.commentCount||0) + '</span>' +
                 '<span>' + icon('thumbs-up') + (p.likeCount||0) + '</span>' +
                 '<span>' + icon('clock') + Senzhi.dateText(p.createdAt) + '</span>' +
+                '<button type="button" class="report-btn" onclick="reportPost(event,' + Number(p.postId) + ')">举报</button>' +
             '</div>' +
         '</div>';
     }).join('');
@@ -180,6 +215,32 @@ function renderPager(data) {
     h += '<button '+(data.pageNum>=data.pages?'disabled':'')+' onclick="PAGE='+(data.pageNum+1)+';loadList()">下一页</button>';
     p.innerHTML = h;
 }
+
+function reportPost(event, postId) {
+    if (event) { event.stopPropagation(); event.preventDefault(); }
+    if (!/^\d+$/.test(String(postId))) return;
+    if (!IS_LOGIN) {
+        location.href = ctx + '/page/login?returnUrl=' + encodeURIComponent(location.pathname + location.search);
+        return;
+    }
+    reportPostId = postId;
+    document.getElementById('reportReason').value = '';
+    document.getElementById('reportError').textContent = '';
+    document.getElementById('reportMask').style.display = 'flex';
+}
+function closeReport() { document.getElementById('reportMask').style.display = 'none'; }
+document.getElementById('reportCancel').addEventListener('click', closeReport);
+document.getElementById('reportMask').addEventListener('click', function (event) {
+    if (event.target.id === 'reportMask') closeReport();
+});
+document.getElementById('reportForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var reason = document.getElementById('reportReason').value.trim();
+    if (!reason) { document.getElementById('reportError').textContent = '请填写举报原因'; return; }
+    Senzhi.api('/api/community/post/report', { method:'POST', data:{ targetType:'POST', targetId:reportPostId, reason:reason } })
+        .then(function () { closeReport(); Senzhi.toast('举报已提交，等待管理员处理'); })
+        .catch(function (e) { document.getElementById('reportError').textContent = e.message; });
+});
 
 paintIcons();
 loadList();

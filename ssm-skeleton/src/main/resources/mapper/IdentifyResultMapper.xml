@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.IdentifyResultMapper">
+    <!--
+      IdentifyResultMapper —— 识别结果表 identify_result 的 SQL 映射。
+      主要语句：结果列表、详情、加锁读取、反查匹配的观察记录、插入、更新、删除、计数、按任务清空。
+      调用方：com.senzhi.mapper.IdentifyResultMapper 接口。
+    -->
 
+    <!-- identify_result 表字段与 IdentifyResult 实体的映射（结果主键、任务、物种、个体、置信度、排名、标注 JSON、复核状态） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.IdentifyResult">
         <id     column="result_id"     property="resultId"/>
         <result column="task_id"       property="taskId"/>
@@ -18,6 +24,7 @@
         <result column="review_requested_at" property="reviewRequestedAt"/>
     </resultMap>
 
+    <!-- 识别结果列表：按 taskId、speciesId 过滤，task_id、rank_num 升序，返回 List<IdentifyResult> -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM identify_result
         <where>
@@ -27,16 +34,50 @@
         ORDER BY task_id ASC, rank_num ASC
     </select>
 
+    <!-- 按主键 result_id 查询识别结果，返回 IdentifyResult -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM identify_result WHERE result_id = #{resultId}
     </select>
 
+    <!-- 加锁（FOR UPDATE）读取识别结果，联查 identify_task 与 biz_file，供采纳/复核时串行化 -->
+    <select id="lockResult" resultMap="BaseMap">
+        SELECT r.* FROM identify_result r
+        JOIN identify_task t ON t.task_id = r.task_id
+        JOIN biz_file f ON f.file_id = t.file_id
+        WHERE r.result_id = #{id} FOR UPDATE
+    </select>
+
+    <!-- 由识别结果反查唯一匹配的观察（同提交人 + 同物种，按时间与样本关联排除歧义，HAVING 保证唯一），返回 obs_id -->
+    <select id="findObservation" resultType="int">
+        SELECT MIN(o.obs_id) FROM identify_result r
+        JOIN identify_task t ON t.task_id = r.task_id
+        JOIN biz_sample s ON s.file_id = t.file_id AND s.deleted_flag = 0
+        JOIN biz_observation o ON o.observer_id = t.submitter_id AND o.species_id = r.species_id
+        WHERE r.result_id = #{id} AND o.deleted_flag = 0
+        <choose>
+            <when test="obsId != null">AND o.obs_id = #{obsId}</when>
+            <otherwise>
+                AND o.created_at &gt;= r.created_at
+                AND NOT EXISTS (
+                    SELECT 1 FROM identify_result r2 JOIN identify_task t2 ON t2.task_id = r2.task_id
+                    WHERE t2.file_id = t.file_id AND t2.submitter_id = t.submitter_id
+                      AND r2.species_id = r.species_id AND r2.result_id != r.result_id
+                      AND r2.created_at &lt;= o.created_at)
+            </otherwise>
+        </choose>
+          AND (o.obs_id = s.source_obs_id OR EXISTS (
+              SELECT 1 FROM biz_sample_relation l WHERE l.sample_id = s.sample_id AND l.obs_id = o.obs_id))
+        HAVING COUNT(DISTINCT o.obs_id) = 1
+    </select>
+
+    <!-- 插入识别结果（任务、物种、个体、置信度、排名、标注 JSON、来源），自增主键回填 resultId -->
     <insert id="insert" parameterType="com.senzhi.entity.IdentifyResult"
             useGeneratedKeys="true" keyProperty="resultId">
         INSERT INTO identify_result (task_id, species_id, individual_id, score, rank_num, annot_json, source)
         VALUES (#{taskId}, #{speciesId}, #{individualId}, #{score}, #{rankNum}, #{annotJson}, #{source})
     </insert>
 
+    <!-- 动态更新结果的物种、置信度、个体、标注、复核状态等非空字段，条件 result_id -->
     <update id="update">
         UPDATE identify_result
         <set>
@@ -51,10 +92,12 @@
         WHERE result_id = #{resultId}
     </update>
 
+    <!-- 按 result_id 物理删除识别结果 -->
     <delete id="deleteById">
         DELETE FROM identify_result WHERE result_id = #{resultId}
     </delete>
 
+    <!-- 按 taskId 统计识别结果条数，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM identify_result
         <where>
@@ -62,6 +105,7 @@
         </where>
     </select>
 
+    <!-- 按 task_id 删除该任务的全部识别结果（重跑识别前清理） -->
     <delete id="deleteByTaskId">
         DELETE FROM identify_result WHERE task_id = #{taskId}
     </delete>

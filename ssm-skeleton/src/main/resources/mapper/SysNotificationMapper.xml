@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.SysNotificationMapper">
+    <!--
+      SysNotificationMapper —— 站内通知表 sys_notification 的 SQL 映射。
+      主要语句：通知列表、详情、推送插入、置已读、删除、计数（未读数）。
+      调用方：com.senzhi.mapper.SysNotificationMapper 接口。
+    -->
 
+    <!-- sys_notification 表字段与 SysNotification 实体的映射（通知主键、接收人、目标类型/ID、内容、是否已读、时间） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.SysNotification">
         <id     column="notif_id"    property="notifId"/>
         <result column="receiver_id" property="receiverId"/>
@@ -13,6 +19,7 @@
         <result column="created_at"  property="createdAt"/>
     </resultMap>
 
+    <!-- 通知列表：按 receiverId、isRead、targetType 过滤，created_at、notif_id 倒序，返回 List<SysNotification> -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM sys_notification
         <where>
@@ -23,16 +30,19 @@
         ORDER BY created_at DESC, notif_id DESC
     </select>
 
+    <!-- 按主键 notif_id 查询通知，返回 SysNotification -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM sys_notification WHERE notif_id = #{notifId}
     </select>
 
+    <!-- 推送一条通知（接收人、目标类型、目标 ID、内容），自增主键回填 notifId -->
     <insert id="insert" parameterType="com.senzhi.entity.SysNotification"
             useGeneratedKeys="true" keyProperty="notifId">
         INSERT INTO sys_notification (receiver_id, target_type, target_id, content)
         VALUES (#{receiverId}, #{targetType}, #{targetId}, #{content})
     </insert>
 
+    <!-- 更新通知已读状态 is_read（只写非空字段），条件 notif_id -->
     <update id="update">
         UPDATE sys_notification
         <set>
@@ -41,10 +51,12 @@
         WHERE notif_id = #{notifId}
     </update>
 
+    <!-- 按 notif_id 物理删除通知 -->
     <delete id="deleteById">
         DELETE FROM sys_notification WHERE notif_id = #{notifId}
     </delete>
 
+    <!-- 按 receiverId、isRead 统计通知数（常用于未读角标），返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM sys_notification
         <where>

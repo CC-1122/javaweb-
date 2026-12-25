@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.BizObservationMapper">
+    <!--
+      BizObservationMapper —— 观察记录表 biz_observation 的 SQL 映射。
+      主要语句：观察列表、详情、两种插入（识别落库/完整录入）、更新、逻辑删除、待审批补位、计数、我的观察。
+      调用方：com.senzhi.mapper.BizObservationMapper 接口。
+    -->
 
+    <!-- biz_observation 表字段与 BizObservation 实体的映射（观察主键、观察人、任务、物种、经纬度、审核状态、删除标记） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.BizObservation">
         <id     column="obs_id"        property="obsId"/>
         <result column="observer_id"   property="observerId"/>
@@ -34,6 +40,7 @@
         <result column="updated_at"    property="updatedAt"/>
     </resultMap>
 
+    <!-- 观察列表：仅 deleted_flag = 0，可按 observerId/orgId/taskId/speciesId/auditStatus 过滤，obs_id 倒序 -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM biz_observation
         <where>
@@ -47,10 +54,20 @@
         ORDER BY obs_id DESC
     </select>
 
+    <!-- 按主键 obs_id 查询未删除的单条观察，返回 BizObservation -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM biz_observation WHERE obs_id = #{obsId} AND deleted_flag = 0
     </select>
 
+    <!-- 识别流程落库：只写观察人、物种、日期、生境、经纬度、发布范围等核心列，自增主键回填 obsId -->
+    <insert id="insertFromIdentification" useGeneratedKeys="true" keyProperty="obsId">
+        INSERT INTO biz_observation
+        (observer_id, species_id, obs_date, habitat, lng, lat, loc_source, loc_precision, description, public_scope, audit_status)
+        VALUES (#{observerId}, #{speciesId}, #{obsDate}, #{habitat}, #{lng}, #{lat}, #{locSource},
+                #{locPrecision}, #{description}, #{publicScope}, #{auditStatus})
+    </insert>
+
+    <!-- 完整插入观察记录（任务、点位、物种、数量、生境、原始/修正坐标、补位原因、审核状态），自增主键回填 obsId -->
     <insert id="insert" parameterType="com.senzhi.entity.BizObservation"
             useGeneratedKeys="true" keyProperty="obsId">
         INSERT INTO biz_observation
@@ -63,6 +80,7 @@
          #{manualReason}, #{fixStatus}, #{description}, #{publicScope}, #{auditStatus})
     </insert>
 
+    <!-- 动态更新观察的物种、数量、生境、坐标、补位原因、审核状态等非空字段，并刷新 updated_at，条件 obs_id -->
     <update id="update">
         UPDATE biz_observation
         <set>
@@ -88,6 +106,7 @@
         WHERE obs_id = #{obsId}
     </update>
 
+    <!-- 逻辑删除：把 deleted_flag 置 1，条件 obs_id -->
     <update id="logicDelete">
         UPDATE biz_observation SET deleted_flag = 1 WHERE obs_id = #{obsId}
     </update>
@@ -104,6 +123,7 @@
         ORDER BY obs_id DESC
     </select>
 
+    <!-- 统计未删除观察条数，可按 observerId、taskId 过滤，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM biz_observation
         <where>

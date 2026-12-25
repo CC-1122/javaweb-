@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.KnowledgeRelationMapper">
+    <!--
+      KnowledgeRelationMapper —— 知识关系表 knowledge_relation 的 SQL 映射。
+      主要语句：关系列表（按主体/关系类型/审核状态过滤）、详情、插入、更新、删除、计数。
+      调用方：com.senzhi.mapper.KnowledgeRelationMapper 接口。
+    -->
 
+    <!-- knowledge_relation 表字段与 KnowledgeRelation 实体的映射（关系主键、主体、关系类型、客体、来源、审核状态） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.KnowledgeRelation">
         <id     column="relation_id"   property="relationId"/>
         <result column="subject_id"    property="subjectId"/>
@@ -15,6 +21,7 @@
         <result column="created_at"    property="createdAt"/>
     </resultMap>
 
+    <!-- 关系列表：按 subjectId、subjectType、relationType、auditStatus 过滤，relation_id 倒序 -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM knowledge_relation
         <where>
@@ -26,16 +33,19 @@
         ORDER BY relation_id DESC
     </select>
 
+    <!-- 按主键 relation_id 查询关系，返回 KnowledgeRelation -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM knowledge_relation WHERE relation_id = #{relationId}
     </select>
 
+    <!-- 新增三元组关系（主体及其类型、关系类型、客体及其类型、来源、审核状态），自增回填 relationId -->
     <insert id="insert" parameterType="com.senzhi.entity.KnowledgeRelation"
             useGeneratedKeys="true" keyProperty="relationId">
         INSERT INTO knowledge_relation (subject_id, subject_type, relation_type, object_id, object_type, source, audit_status)
         VALUES (#{subjectId}, #{subjectType}, #{relationType}, #{objectId}, #{objectType}, #{source}, #{auditStatus})
     </insert>
 
+    <!-- 动态更新关系的主体/客体/类型/来源/审核状态（只写非空字段），条件 relation_id -->
     <update id="update">
         UPDATE knowledge_relation
         <set>
@@ -50,10 +60,12 @@
         WHERE relation_id = #{relationId}
     </update>
 
+    <!-- 按 relation_id 物理删除关系 -->
     <delete id="deleteById">
         DELETE FROM knowledge_relation WHERE relation_id = #{relationId}
     </delete>
 
+    <!-- 按 subjectId、subjectType 统计关系数，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM knowledge_relation
         <where>

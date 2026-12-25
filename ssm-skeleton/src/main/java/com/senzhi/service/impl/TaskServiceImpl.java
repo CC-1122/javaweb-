@@ -29,6 +29,10 @@ import java.util.Map;
 import java.util.Set;
 
 /** 野外调查任务全流程 Service 实现 */
+// 职责：TaskService 的实现，也是本系统最大的业务类。覆盖任务建/改/删、发布与计划快照、分派、接单流转、样点维护、到点核验、异常审批、无人机架次、验收、观察采集与导出。
+// 调用方：TaskController、TaskPlanController、TaskExceptionController、ExportController、OverviewStatsService；依赖：FieldTask、FieldSurveySite、计划快照/分派/异常/验收/架次/观察等 Mapper，以及 NotificationService、SampleService、OrgMemberMapper、SysUserRoleService。
+// 关键规则：类上有 @Transactional，所有写方法在同一事务内完成；任务状态机 DRAFT→TO_ACCEPT→TO_START→IN_PROGRESS→TO_ACCEPTANCE→COMPLETED（NEED_FIX 返工、CANCELLED 取消）；发布时冻结计划快照并升版，之后改点位必须 reopenPlan；权限分三档（管理员/本单位管理者/本人）。
+// 作者：森知团队
 @Service
 @Transactional
 public class TaskServiceImpl implements TaskService {
@@ -74,6 +78,8 @@ public class TaskServiceImpl implements TaskService {
     // ==================== 基础 CRUD ====================
 
     @Override
+    // 关键步骤：1. 校验项目存在且操作者是该项目所属单位的管理者；2. 校验作业区存在未删除、与项目同单位、分区归属正确；
+    // 3. 校验任务编号与执行方式必填；4. 补默认值（FULL_AREA、planVersion=1、priority=2、status=DRAFT）后插入。
     public FieldTask create(FieldTask task, Integer userId) {
         // 校验项目
         FieldProject project = projectMapper.selectById(task.getProjectId());
@@ -111,6 +117,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 关键步骤：1. 纠正每页条数并分页；2. 单位过滤下推到 SQL 的 EXISTS 子查询，保证 PageInfo.total 与实际结果一致。
     public PageInfo<FieldTask> list(Integer orgId, Integer executorId, String status,
                                     int pageNum, int pageSize) {
         if (pageSize <= 0 || pageSize > 100) pageSize = 10;
@@ -121,6 +128,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 关键步骤：1. 判断是否管理员/单位管理者；2. 非管理者则强制把 executorId 改成自己（只能看自己的任务）；
+    // 3. 分页后调用 selectAccessibleList，由 SQL 再按单位与角色裁剪。
     public PageInfo<FieldTask> listForUser(Integer orgId, Integer executorId, String status,
                                            int pageNum, int pageSize, Integer userId) {
         boolean admin = isAdmin(userId);
@@ -134,6 +143,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 查任务并做存在性兜底，不存在抛"任务不存在"。
     public FieldTask getById(Integer taskId) {
         FieldTask t = taskMapper.selectById(taskId);
         if (t == null) {
@@ -143,6 +153,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 关键步骤：1. 取原任务并校验管理权限；2. 仅 DRAFT 可改（已发布的要先 reopenPlan）；3. 校验分区归属；
+    // 4. 更新主表（不允许改 projectId/areaId 等核心关联）；5. 分区单独更新，支持改回"不分区"。
     public void update(FieldTask task, Integer userId) {
         FieldTask existing = getById(task.getTaskId());
         checkTaskAccess(existing.getTaskId(), userId, true);
@@ -166,6 +178,9 @@ public class TaskServiceImpl implements TaskService {
     /**
      * 发布任务：校验作业区和计划点，生成计划快照，状态改为待接收。
      */
+    // 关键步骤：1. 校验状态（DRAFT/TO_ACCEPT）、作业区已启用且有边界、起止时间不倒挂；2. 校验分区归属；
+    // 3. 逐个校验计划点（类型、经纬度范围、到达半径 30–300m、最低照片数 0–20）；4. 按执行方式校验（GROUND 要有点位，DRONE 要有起降点+样线）；
+    // 5. 若该版本已有快照则自动升版；6. 写快照头（冻结边界/范围/材料要求）；7. 复制计划点到快照明细；8. 回写任务版本号与状态 TO_ACCEPT。
     @Override
     public void publish(Integer taskId, Integer operatorId) {
         FieldTask t = getById(taskId);
@@ -306,6 +321,7 @@ public class TaskServiceImpl implements TaskService {
      * 重开计划：已发布但尚未开始执行的任务退回草稿。
      * 再次发布时 publish() 检测到当前版本已有快照，会自动升版并生成新快照。
      */
+    // 关键步骤：1. 取任务并校验管理权限；2. 只有 TO_ACCEPT（还没人接单/开始）才允许退回；3. 状态改回 DRAFT。
     @Override
     public void reopenPlan(Integer taskId, Integer userId) {
         FieldTask t = getById(taskId);
@@ -318,12 +334,14 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 查询任务最新一次发布的计划快照。 */
+    // 简单委托：直接按任务查最新一版快照，未发布过时返回 null。
     @Override
     public FieldTaskPlanSnapshot getLatestPlan(Integer taskId) {
         return snapshotMapper.selectLatestByTask(taskId);
     }
 
     /** 查询某个计划快照下的所有计划点。 */
+    // snapshotId 为空时返回空列表（而不是抛异常），方便前端首屏渲染未发布任务。
     @Override
     public List<FieldTaskPlanPoint> listPlanPoints(Integer snapshotId) {
         if (snapshotId == null) {
@@ -333,6 +351,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 关键步骤：1. 校验操作人权限（执行人自接单要求是本单位成员，管理员代接单要求单位管理者）；2. 校验执行人是本单位成员；
+    // 3. 校验任务状态为 TO_ACCEPT；4. 状态改为 TO_START 并写入执行人；5. 通知执行人任务待开始。
     public void accept(Integer taskId, Integer executorId, Integer userId) {
         FieldTask t = getById(taskId);
         FieldProject project = projectMapper.selectById(t.getProjectId());
@@ -360,6 +380,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 关键步骤：1. 校验当前用户就是该任务的执行人；2. 校验状态为 TO_START；3. 状态改为 IN_PROGRESS 并记录实际开始时间。
     public void start(Integer taskId, Integer userId) {
         FieldTask t = getById(taskId);
         requireExecutor(t, userId);
@@ -372,6 +393,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 关键步骤：1. 校验执行人身份与状态（IN_PROGRESS/NEED_FIX）；2. 至少要有一条观察记录；3. 逐个必到点检查是否有对应观察；
+    // 4. 全部满足后状态改为 TO_ACCEPTANCE（等待验收）。
     public void submit(Integer taskId, Integer userId) {
         FieldTask t = getById(taskId);
         requireExecutor(t, userId);
@@ -405,6 +428,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 关键步骤：1. 校验管理权限；2. 已完成/已取消的终态任务不可取消；3. 状态置 CANCELLED 并记录取消原因。
     public void cancel(Integer taskId, String reason, Integer userId) {
         FieldTask t = getById(taskId);
         checkTaskAccess(taskId, userId, true);
@@ -418,6 +442,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 验收通过：先检查成果，写 PASS 记录，任务改为已完成。 */
+    // 关键步骤：1. 只有 TO_ACCEPTANCE 可验收；2. 先跑 buildAcceptanceCheck，缺必到点或照片不足则拼出问题清单直接拒绝；
+    // 3. 通过则写 PASS 验收记录（含点数、异常数等依据）；4. 任务置 COMPLETED、记录结束时间并通知执行人。
     @Override
     public void acceptResult(Integer taskId, Integer userId) {
         FieldTask t = getById(taskId);
@@ -467,6 +493,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 验收驳回：写 REJECT 记录，任务退回需补正。 */
+    // 关键步骤：1. 只有 TO_ACCEPTANCE 可驳回，且必须填原因；2. 跑一次验收检查留作依据，写 REJECT 验收记录；
+    // 3. 任务置 NEED_FIX 并记录退回原因；4. 通知执行人补正。
     @Override
     public void rejectResult(Integer taskId, String reason, Integer userId) {
         FieldTask t = getById(taskId);
@@ -508,6 +536,8 @@ public class TaskServiceImpl implements TaskService {
     // ==================== 分派 ====================
 
     /** 分派任务：记录分派历史，更新负责人/执行人并通知。 */
+    // 关键步骤：1. 校验管理权限与状态（DRAFT/TO_ACCEPT）；2. 执行人必填，且执行人/负责人必须都是项目所属单位成员；
+    // 3. 写一条分派历史并把任务上的负责人/执行人更新；4. 通知执行人。
     @Override
     public void assign(Integer taskId, Integer leaderId, Integer executorId, String note, Integer operatorId) {
         FieldTask t = getById(taskId);
@@ -539,6 +569,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 查询任务的分派历史。 */
+    // 先 getById 做一次存在性校验，再按任务查分派记录。
     @Override
     public List<FieldTaskAssignment> listAssignments(Integer taskId) {
         getById(taskId);
@@ -562,6 +593,8 @@ public class TaskServiceImpl implements TaskService {
     // ==================== 异常审批 ====================
 
     /** 执行人提交异常/补位申请。 */
+    // 关键步骤：1. 校验当前用户是执行人且任务处于 IN_PROGRESS/NEED_FIX；2. 校验原因必填、关联点位属于本任务；
+    // 3. 填了经纬度则校验范围；4. 写入 PENDING 状态的异常申请，等管理员审批。
     @Override
     public FieldTaskException submitException(Integer taskId, Integer siteId, Integer userId,
                                               String exceptionType, String reason,
@@ -602,6 +635,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 管理员审批异常申请。 */
+    // 关键步骤：1. 查申请并校验该任务的管理权限，已处理的不能重复审批；2. 回写状态（APPROVED/REJECTED）、审批人、意见与时间；3. 通知执行人。
     @Override
     public void approveException(Integer exceptionId, boolean approved, String reason, Integer approverId) {
         // 1. 找到申请并校验管理权限；已处理的申请不能重复审批
@@ -622,6 +656,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 查询任务的异常申请列表。 */
+    // 先做任务存在性校验，再按任务 + 可选状态查异常申请。
     @Override
     public List<FieldTaskException> listExceptions(Integer taskId, String status) {
         getById(taskId);
@@ -631,6 +666,7 @@ public class TaskServiceImpl implements TaskService {
     // ==================== 验收检查 / 统计 ====================
 
     /** 验收前检查：返回缺必到点、照片不足等问题。 */
+    // 先校验管理权限，再委托 buildAcceptanceCheck 计算，只读不落库。
     @Override
     public Map<String, Object> acceptanceCheck(Integer taskId, Integer userId) {
         checkTaskAccess(taskId, userId, true);
@@ -638,6 +674,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 查询任务的验收历史（PASS/REJECT 记录）。 */
+    // 只要求"能看这个任务"（manage=false），不要求管理权限。
     @Override
     public List<FieldTaskAcceptance> listAcceptances(Integer taskId, Integer userId) {
         checkTaskAccess(taskId, userId, false);
@@ -645,6 +682,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 验收检查核心：按快照逐点核对观察记录和照片数。 */
+    // 关键步骤：1. 取最新快照与快照计划点（没有快照直接判定无法验收）；2. 取全部观察记录与已批准异常；
+    // 3. 建两个集合标记"哪些点有观察/有批准异常"；4. 逐必到点判断覆盖率与照片数（用异常抵扣的视同到点）；5. 汇总 pass/缺项/照片不足等明细返回。
     private Map<String, Object> buildAcceptanceCheck(Integer taskId) {
         getById(taskId);
         // 1. 取最新计划快照和快照里的计划点；没有快照就无法验收
@@ -720,6 +759,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 任务统计：按状态、作业区、日期汇总。 */
+    // 关键步骤：1. 按作业区取任务，再在内存里按开始日期过滤；2. 初始化全部状态计数器（保证结果里每个状态都有值）；
+    // 3. 逐任务累加状态数量、计划点数、已采集点数，并按作业区聚合总数/完成数；4. 组装总数、完成率、按作业区明细返回。
     @Override
     public Map<String, Object> taskStats(Integer areaId, String startDate, String endDate) {
         // 1. 先按作业区和日期范围筛选任务
@@ -793,6 +834,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 解析 yyyy-MM-dd 日期，空值返回 null。 */
+    // 格式不合法时抛业务异常并回显原始入参，便于前端定位。
     private LocalDate parseDate(String value) {
         if (value == null || value.trim().isEmpty()) return null;
         try {
@@ -803,6 +845,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 查询任务采集进度。 */
+    // 先校验"能看这个任务"，再委托 buildCollectionStatus 逐点计算进度（只读）。
     @Override
     public Map<String, Object> collectionStatus(Integer taskId, Integer userId) {
         checkTaskAccess(taskId, userId, false);
@@ -810,6 +853,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 登记无人机架次。 */
+    // 关键步骤：1. 校验是无人机任务且未处于终态；2. 执行人本人或管理员可登记（其他人要求管理权限）；
+    // 3. 校验架次编号必填、起止时间不倒挂；4. 补 taskId/操作人/创建时间后入库。
     @Override
     @Transactional(rollbackFor = Exception.class)
     public FieldDroneFlight addDroneFlight(Integer taskId, FieldDroneFlight flight, Integer userId) {
@@ -841,6 +886,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 查询无人机架次列表。 */
+    // 先做任务存在性校验与可见性校验，再查该任务下全部架次。
     @Override
     public List<FieldDroneFlight> listDroneFlights(Integer taskId, Integer userId) {
         getById(taskId);
@@ -849,6 +895,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 修改无人机架次。 */
+    // 关键步骤：1. 查原架次（不存在抛异常）并取所属任务；2. checkFlightEditable 校验可改；
+    // 3. 未传的字段用原值补齐；4. 校验编号与起止时间；5. 强制 taskId 为原值后更新并回读最新数据。
     @Override
     @Transactional(rollbackFor = Exception.class)
     public FieldDroneFlight updateDroneFlight(Integer flightId, FieldDroneFlight flight, Integer userId) {
@@ -875,6 +923,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 删除无人机架次。 */
+    // 查架次 → 取任务 → 校验可改 → 物理删除。
     @Override
     public void deleteDroneFlight(Integer flightId, Integer userId) {
         FieldDroneFlight existing = flightMapper.selectById(flightId);
@@ -886,6 +935,7 @@ public class TaskServiceImpl implements TaskService {
         flightMapper.deleteById(flightId);
     }
 
+    // 架次可编辑性校验：必须是无人机任务、不能是终态，且操作人是管理员/执行人本人/具备管理权限的人。
     private void checkFlightEditable(FieldTask t, Integer userId) {
         if (!"DRONE".equals(t.getExecMethod())) {
             throw new BusinessException("只有无人机任务可以管理架次");
@@ -897,6 +947,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 采集进度核心：逐点计算观察、照片和异常抵扣情况。 */
+    // 关键步骤：1. 取最新快照、计划点、观察记录、已批准异常；2. 建"已观察点/异常批准点"集合；
+    // 3. 逐点算照片数、是否必到、是否达标，并组装每个点的明细行；4. 汇总必到数/到点数/照片不足清单与逐点明细。
     private Map<String, Object> buildCollectionStatus(Integer taskId) {
         // 1. 取最新计划快照、计划点、观察记录和已批准的异常
         FieldTaskPlanSnapshot snapshot = snapshotMapper.selectLatestByTask(taskId);
@@ -970,6 +1022,8 @@ public class TaskServiceImpl implements TaskService {
     // ==================== 样点 / 样线 ====================
 
     @Override
+    // 关键步骤：1. 取任务并校验管理权限；2. 仅 DRAFT 可加点位；3. 补默认值（必到、最低 1 张、半径 30m、类型 POINT、序号顺延）；
+    // 4. 校验点位字段后插入。
     public FieldSurveySite addSite(FieldSurveySite site, Integer userId) {
         FieldTask t = getById(site.getTaskId());
         checkTaskAccess(t.getTaskId(), userId, true);
@@ -990,6 +1044,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 关键步骤：1. 校验点位存在且属于目标任务；2. 校验管理权限与 DRAFT 状态；3. 未传字段用原值补齐（避免动态 SQL 只改一半）；
+    // 4. 校验字段后更新并回读。
     public FieldSurveySite updateSite(FieldSurveySite site, Integer userId) {
         if (site == null || site.getSiteId() == null) {
             throw new BusinessException("缺少点位 ID");
@@ -1023,6 +1079,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 关键步骤：1. 查点位；2. 取任务并校验管理权限；3. 仅 DRAFT 可删点位；4. 物理删除。
     public void deleteSite(Integer siteId, Integer userId) {
         FieldSurveySite existing = siteMapper.selectById(siteId);
         if (existing == null) {
@@ -1037,11 +1094,13 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 简单委托：查任务下全部样点/样线（keyword、status 不过滤）。
     public List<FieldSurveySite> listSites(Integer taskId) {
         return siteMapper.selectList(taskId, null, null);
     }
 
     /** 计划点位的公共校验：坐标、名称、半径、照片数、顺序和必到规则。 */
+    // 实现要点：类型只能是 POINT/SAMPLE_POINT/TAKEOFF/TRANSECT_LINE；样线允许不填单点坐标；必到点至少 1 张照片；半径 30–300m、照片数 0–20、顺序 1–999。
     private void validateSiteFields(FieldSurveySite site) {
         if (site.getSiteType() == null) site.setSiteType("POINT");
         if (!"POINT".equals(site.getSiteType()) && !"SAMPLE_POINT".equals(site.getSiteType())
@@ -1072,6 +1131,7 @@ public class TaskServiceImpl implements TaskService {
 
     // ==================== GPS 校验 ====================
 
+    // Haversine 公式算两点球面距离（米）：把经纬度转弧度后代入公式，用于到点半径与作业区范围判定。
     private double haversineM(BigDecimal lng1, BigDecimal lat1, BigDecimal lng2, BigDecimal lat2) {
         double rlng1 = Math.toRadians(lng1.doubleValue());
         double rlat1 = Math.toRadians(lat1.doubleValue());
@@ -1087,11 +1147,15 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 简单封装：调用 verifyPoint 取 inRange 结果（作业区内 且 命中某计划点到达半径）。
     public boolean checkGps(Integer taskId, BigDecimal lng, BigDecimal lat) {
         return Boolean.TRUE.equals(verifyPoint(taskId, null, lng, lat, null, null, null).get("inRange"));
     }
 
     @Override
+    // 关键步骤：1. 校验坐标合法，必要时校验任务可见性；2. 算坐标到作业区中心的距离（5km 内算在范围内）；
+    // 3. 指定了 siteId 就算到该点的距离与半径，否则遍历所有点位找最近点并判断是否命中任一到达半径；
+    // 4. 再叠加计划版本是否一致、定位精度是否达标、是否执行人本人，统一放进 Map 返回给前端展示。
     public Map<String, Object> verifyPoint(Integer taskId, Integer siteId, BigDecimal lng, BigDecimal lat,
                                            Integer planVersion, BigDecimal locPrecision, Integer userId) {
         validateCoordinate(lng, lat);
@@ -1162,6 +1226,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 关键步骤：1. 校验坐标与任务存在；2. 用 checkGps 判断是否在范围内；3. 遍历点位找最近点，带出名称、距离与半径；
+    // 4. 返回"是否在半径内 + 精度阈值 + 最近点信息"的明细（只读，不落库）。
     public Map<String, Object> locate(Integer taskId, BigDecimal lng, BigDecimal lat) {
         validateCoordinate(lng, lat);
         FieldTask t = getById(taskId);
@@ -1193,6 +1259,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 关键步骤：1. 校验登录、观察记录存在、是本人或管理员；2. 取观察所属任务（用于带出作业区）；3. 逐个附件调 sampleService.save 建样本并关联观察，
+    // 成功的计数、失败的记录原因，最终返回 BatchResult 供前端提示重传。
     public BatchResult attachFiles(Integer obsId, List<Integer> fileIds, SysUser user) {
         if (user == null) throw new BusinessException(401, "未登录");
         BizObservation obs = obsMapper.selectById(obsId);
@@ -1227,6 +1295,7 @@ public class TaskServiceImpl implements TaskService {
     // ==================== 我的任务 / 观察记录 ====================
 
     @Override
+    // 关键步骤：纠正每页条数后分页，按"执行人 = 当前用户"查我的任务，支持状态过滤。
     public PageInfo<FieldTask> listMyTasks(Integer userId, String status, int pageNum, int pageSize) {
         if (pageSize <= 0 || pageSize > 100) pageSize = 10;
         PageHelper.startPage(pageNum, pageSize);
@@ -1235,6 +1304,9 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 关键步骤：1. 校验登录、是执行人、任务处于 IN_PROGRESS/NEED_FIX；2. 核对前端提交的计划版本号，防止按旧点位采集；
+    // 3. 校验坐标、定位来源、GPS 精度（超 50m 必须手工补位）、手工补位原因与各文本字段长度；4. 校验是否落在作业区与点位半径内；
+    // 5. 组装并插入观察记录（PRIVATE、待审核）；6. 逐个附件转样本并关联观察，失败不阻断（由 attachFiles 补传）。
     public BizObservation submitObservation(Integer taskId, SysUser user, BizObservation input, List<Integer> fileIds) {
         if (user == null) throw new BusinessException(401, "未登录");
         FieldTask task = getById(taskId);
@@ -1355,6 +1427,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 简单委托：按任务查全部观察记录（不做权限校验，调用方已鉴权）。
     public List<BizObservation> listObservationsByTask(Integer taskId) {
         return obsMapper.selectList(null, null, taskId, null, null);
     }
@@ -1362,6 +1435,7 @@ public class TaskServiceImpl implements TaskService {
     // ==================== 导出 ====================
 
     /** 查询导出用的任务列表（多条件过滤）。 */
+    // 关键步骤：1. 先确定数据范围（普通用户强制只查自己的任务）；2. 用 selectAccessibleList 取任务；3. 再按日期区间等条件在内存里二次过滤。
     @Override
     public List<FieldTask> listForExport(Integer orgId, Integer areaId, Integer subAreaId, String execMethod,
                                          Integer executorId, String status, String startDate, String endDate,
@@ -1395,6 +1469,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 把任务列表写成 CSV。 */
+    // 关键步骤：1. 先写 UTF-8 表头；2. 逐行拼接字段（空值输出空串，文本走 safe() 转义）；3. 每行以 \n 结尾写出，IO 异常转成业务异常。
     @Override
     public void writeTaskCsv(OutputStream os, List<FieldTask> tasks) {
         try {
@@ -1426,6 +1501,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 查询导出用的观察记录（多条件过滤）。 */
+    // 关键步骤：1. 先按"指定任务 / 管理员 / 指定单位管理者 / 单位管理者遍历所属单位 / 普通用户本人"确定基础数据集；
+    // 2. 再在内存里按执行方式、作业区、分区、观察人、观察日期做二次过滤后返回。
     @Override
     public List<BizObservation> listObservationsForExport(Integer taskId, Integer orgId, Integer areaId,
                                                           Integer subAreaId, String execMethod, Integer executorId,
@@ -1474,6 +1551,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 数据范围校验：管理员放行；manage=true 要求本单位管理者；否则任务执行人本人、或本单位管理者也可访问，其余抛 403。
     public void checkTaskAccess(Integer taskId, Integer userId, boolean manage) {
         FieldTask task = getById(taskId);
         if (isAdmin(userId)) return;
@@ -1489,6 +1567,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    // 关键步骤：1. 校验管理权限；2. 只允许删除 DRAFT/CANCELLED 任务；3. 已有观察成果的任务禁止删除（只能归档）；
+    // 4. 走 logicDelete 置删除标记，保留历史数据。
     public void deleteTask(Integer taskId, Integer userId) {
         FieldTask task = getById(taskId);
         checkTaskAccess(taskId, userId, true);
@@ -1501,6 +1581,7 @@ public class TaskServiceImpl implements TaskService {
         taskMapper.logicDelete(taskId);
     }
 
+    // 断言"执行人"身份：必须是纯 WORKER 账号且是该任务的 executorId，否则抛 403。
     private void requireExecutor(FieldTask task, Integer userId) {
         if (!isPureWorker(userId)) {
             throw new BusinessException(403, "只有纯作业人员（WORKER）账号可以执行任务");
@@ -1527,6 +1608,7 @@ public class TaskServiceImpl implements TaskService {
         }
     }
 
+    // 断言"本单位管理者"：管理员放行，否则要求 ORG_MGR 角色且是该单位在册成员。
     private void assertOrgManager(Integer orgId, Integer userId) {
         if (isAdmin(userId)) return;
         if (!hasRole(userId, "ORG_MGR") || !isMember(orgId, userId)) {
@@ -1534,27 +1616,32 @@ public class TaskServiceImpl implements TaskService {
         }
     }
 
+    // 断言"本单位有效成员"：分派/接单时用，管理员不受限。
     private void requireMember(Integer orgId, Integer userId) {
         if (!isAdmin(userId) && !isMember(orgId, userId)) {
             throw new BusinessException(403, "执行人必须是本单位的有效成员");
         }
     }
 
+    // 判断用户是否为该单位的在册成员（status=1）。
     private boolean isMember(Integer orgId, Integer userId) {
         return orgId != null && userId != null
                 && !memberMapper.selectList(orgId, userId, 1).isEmpty();
     }
 
+    // 判断是否平台管理员（ADMIN 或 SUPER_ADMIN）。
     private boolean isAdmin(Integer userId) {
         return hasRole(userId, "ADMIN") || hasRole(userId, "SUPER_ADMIN");
     }
 
+    // 通用角色判断：取用户角色编码列表做 contains，列表为空返回 false。
     private boolean hasRole(Integer userId, String role) {
         List<String> roles = userRoleService.getRoleCodesByUserId(userId);
         return roles != null && roles.contains(role);
     }
 
     /** 校验分区存在、启用、边界有效，并且属于当前作业区。 */
+    // subAreaId 为空表示"不分区"，直接返回；否则要求分区存在、属于该作业区、status=1 且边界非空。
     private void validateSubArea(Integer areaId, Integer subAreaId) {
         if (subAreaId == null) return;
         FieldSubArea sub = subAreaMapper.selectById(subAreaId);
@@ -1567,6 +1654,7 @@ public class TaskServiceImpl implements TaskService {
         }
     }
 
+    // 经纬度范围校验：任一为空，或经度超 ±180、纬度超 ±90 都抛异常。
     private void validateCoordinate(BigDecimal lng, BigDecimal lat) {
         if (lng == null || lat == null
                 || lng.abs().compareTo(BigDecimal.valueOf(180)) > 0
@@ -1576,6 +1664,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     /** 把观察记录写成 CSV。 */
+    // 关键步骤：先写表头，再逐行拼接观察字段（文本统一走 safe() 转义），IO 异常转成业务异常。
     @Override
     public void writeObservationCsv(OutputStream os, List<BizObservation> obsList) {
         try {
@@ -1608,6 +1697,7 @@ public class TaskServiceImpl implements TaskService {
         }
     }
 
+    // CSV 字段安全处理：null 输出空串；以 = + @ - 开头的文本前置单引号防公式注入；整体用双引号包裹并转义内部引号。
     private String safe(String s) {
         if (s == null) return "";
         // 避免电子表格把用户文本当作公式执行。

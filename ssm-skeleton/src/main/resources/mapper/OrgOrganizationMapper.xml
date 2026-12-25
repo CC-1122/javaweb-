@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.OrgOrganizationMapper">
+    <!--
+      OrgOrganizationMapper —— 单位/机构表 org_organization 的 SQL 映射。
+      主要语句：按权限查可访问单位、单位列表、详情、插入、更新、逻辑删除、计数。
+      调用方：com.senzhi.mapper.OrgOrganizationMapper 接口。
+    -->
 
+    <!-- 按数据权限查可访问单位：仅未删除；非 admin 只返回其所属且 status = 1 的单位，org_id 倒序，resultType 直接映射实体 -->
     <select id="selectAccessible" resultType="com.senzhi.entity.OrgOrganization">
         SELECT o.* FROM org_organization o
         <where>
@@ -17,6 +23,7 @@
         ORDER BY o.org_id DESC
     </select>
 
+    <!-- org_organization 表字段与 OrgOrganization 实体的映射（单位主键、名称、描述、联系人/电话、状态、删除标记） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.OrgOrganization">
         <id     column="org_id"        property="orgId"/>
         <result column="name"          property="name"/>
@@ -28,6 +35,7 @@
         <result column="deleted_flag"  property="deletedFlag"/>
     </resultMap>
 
+    <!-- 单位列表：仅 deleted_flag = 0，可按 name 模糊、status 过滤，org_id 倒序 -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM org_organization
         <where>
@@ -40,16 +48,19 @@
         ORDER BY org_id DESC
     </select>
 
+    <!-- 按 org_id 查询未删除单位，返回 OrgOrganization -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM org_organization WHERE org_id = #{orgId} AND deleted_flag = 0
     </select>
 
+    <!-- 新增单位（名称、描述、联系人、联系电话、状态），自增主键回填 orgId -->
     <insert id="insert" parameterType="com.senzhi.entity.OrgOrganization"
             useGeneratedKeys="true" keyProperty="orgId">
         INSERT INTO org_organization (name, description, contact_name, contact_phone, status)
         VALUES (#{name}, #{description}, #{contactName}, #{contactPhone}, #{status})
     </insert>
 
+    <!-- 动态更新单位名称、描述、联系人、电话、状态（只写非空字段），条件 org_id -->
     <update id="update">
         UPDATE org_organization
         <set>
@@ -62,10 +73,12 @@
         WHERE org_id = #{orgId}
     </update>
 
+    <!-- 逻辑删除单位：deleted_flag 置 1，条件 org_id -->
     <update id="logicDelete">
         UPDATE org_organization SET deleted_flag = 1 WHERE org_id = #{orgId}
     </update>
 
+    <!-- 统计未删除单位数，可按 name 模糊、status 过滤，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM org_organization
         <where>

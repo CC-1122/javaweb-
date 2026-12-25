@@ -6,6 +6,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.SysUserMapper">
+    <!--
+      SysUserMapper —— 用户表 sys_user 的 SQL 映射（示例 Mapper：条件查询、一对一关联）。
+      主要语句：条件列表（Service 层配合 PageHelper 分页）、按 ID 查、按登录名查、注册插入、资料更新、改密、逻辑删除。
+      调用方：com.senzhi.mapper.SysUserMapper 接口。
+    -->
 
     <!-- 结果映射 -->
     <resultMap id="BaseMap" type="com.senzhi.entity.SysUser">

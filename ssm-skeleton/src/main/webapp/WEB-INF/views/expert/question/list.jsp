@@ -1,10 +1,17 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%--
+    页面：专家问答列表（公开问答 + 我的提问）
+    路由：GET /page/expert/question（PageController.expertQuestionList）
+    数据：JSTL 用 sessionScope.LOGIN_USER 控制提交表单与「我的提问」页签；URL 参数 speciesId 可预填提问
+    交互：/api/expert/question/list、/api/expert/question/my 加载列表；POST /api/expert/question 提交问题
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>专家问答 - 森知平台</title></head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：标题栏 + 提问表单（登录可见） + 筛选栏 + 列表 --%>
 <main id="mainContent" class="app-main page-shell narrow">
     <div class="page-heading"><div><span class="eyebrow">EXPERT CONSULTATION</span><h1>专家问答</h1><p>公开问答供游客学习；你的私密问题仅对本人、受理专家和授权管理员可见。</p></div><c:if test="${not empty sessionScope.LOGIN_USER}"><button class="btn-app" id="toggleAsk" type="button"><i data-lucide="plus"></i>提交问题</button></c:if></div>
     <c:if test="${not empty sessionScope.LOGIN_USER}">
@@ -16,14 +23,17 @@
             <div class="field-error" id="askError"></div><button class="btn-app" type="submit"><i data-lucide="send"></i>提交问题</button>
         </form>
     </c:if>
+    <%-- 筛选栏：问答范围页签、状态筛选、关键词 --%>
     <div class="filter-bar">
         <div class="btn-group" role="group" aria-label="问答范围"><button class="btn btn-success" id="publicTab" type="button">公开问答</button><c:if test="${not empty sessionScope.LOGIN_USER}"><button class="btn btn-outline-success" id="myTab" type="button">我的提问</button></c:if></div>
         <select id="questionStatus" class="form-select" style="width:160px"><option value="">全部状态</option><option value="PENDING_ASSIGN">待分配</option><option value="TO_ACCEPT">待接收</option><option value="PROCESSING">处理中</option><option value="NEED_SUPPLY">待补充</option><option value="ANSWERED">已答复</option><option value="CLOSED">已关闭</option></select>
         <input id="questionKeyword" class="form-control" style="width:200px" placeholder="标题 / 背景 / 编号" aria-label="问答关键词"/>
         <button class="btn-app secondary" id="filterButton" type="button"><i data-lucide="filter"></i>筛选</button>
     </div>
+    <%-- 问答列表容器（脚本渲染卡片） --%>
     <div id="questionList"><div class="loading-state">正在读取问答...</div></div><div id="pagination"></div>
 </main>
+<%-- 内联脚本：切换公开/我的、加载列表、提交新问题 --%>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var ctx = window.APP_CONTEXT || '', mode = 'public', page = 1, pageSize = 10;

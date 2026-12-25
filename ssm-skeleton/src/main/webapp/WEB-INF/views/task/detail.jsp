@@ -1,13 +1,22 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：野外任务详情（计划点位、现场观察、验收）
+    路由：GET /page/task/detail（PageController.taskDetail）
+    数据：URL 参数 taskId；session 用户 ID 与角色标志位注入脚本，决定可执行的操作
+    交互：/api/task/{id} 及 sites/observations/acceptances 等子接口加载；发布、接收、开始、提交验收等按状态流转
+    说明：head 额外 include common/map-config.jspf 与 Leaflet，用于计划点位地图
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><link rel="stylesheet" href="${pageContext.request.contextPath}/static/vendor/leaflet/leaflet.css"/><script src="${pageContext.request.contextPath}/static/vendor/leaflet/leaflet.js"></script><%@ include file="/WEB-INF/views/common/map-config.jspf" %><title>任务详情 - 森知平台</title></head>
 <body>
 <%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：返回链接 + 详情容器（标题、操作按钮、地图、观察列表均由脚本渲染） --%>
 <main id="mainContent" class="app-main page-shell">
     <a class="btn-app secondary" href="${pageContext.request.contextPath}/page/task/list" style="margin-bottom:18px"><i data-lucide="arrow-left"></i>返回任务列表</a>
     <div id="taskDetail"><div class="loading-state">正在读取任务、计划和成果...</div></div>
 </main>
+<%-- 内联脚本：并行加载任务及其子资源，按角色与状态渲染区块 --%>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
     var ctx=window.APP_CONTEXT||'',taskId=new URLSearchParams(location.search).get('taskId'),task=null,sites=[],observations=[],exceptions=[],assignments=[],acceptances=[],flights=[],area=null,siteMap=null,draftMarker=null;

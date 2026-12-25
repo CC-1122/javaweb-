@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.ObservationQueryMapper">
+    <!--
+      ObservationQueryMapper —— 观察视图查询 Mapper，主表 biz_observation，联查 sys_user / field_task / biz_species。
+      主要语句：视图列表、视图详情；公共列由 <sql id="viewColumns"> 片段复用，返回 ObservationView。
+      调用方：com.senzhi.mapper.ObservationQueryMapper 接口。
+    -->
 
+    <!-- SQL 片段：观察视图公共列（含观察人、任务、物种名称等联查别名），供下方 select 用 include 引用 -->
     <sql id="viewColumns">
         o.obs_id, o.observer_id, o.org_id, u.real_name AS observer_name,
         o.task_id, t.name AS task_name,
@@ -13,6 +19,7 @@
         o.audit_status, o.description, o.created_at
     </sql>
 
+    <!-- 观察视图列表：未删除观察，可按 observerId/taskId/orgId/auditStatus/keyword 过滤，obs_id 倒序，返回 List<ObservationView> -->
     <select id="selectViewList" resultType="com.senzhi.entity.ObservationView">
         SELECT <include refid="viewColumns"/>
         FROM biz_observation o
@@ -32,6 +39,7 @@
         ORDER BY o.obs_id DESC
     </select>
 
+    <!-- 按 obs_id 查询单条观察视图（仅未删除），返回 ObservationView -->
     <select id="selectViewById" resultType="com.senzhi.entity.ObservationView">
         SELECT <include refid="viewColumns"/>
         FROM biz_observation o

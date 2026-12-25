@@ -1,11 +1,21 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：专家审核与问题分派（管理后台）
+    路由：GET /page/admin/expert（AdminPageController.expertAdmin，服务端校验 ADMIN/SUPER_ADMIN）
+    数据：无服务端属性；申请与待分派问题由 /api/expert/** 异步加载
+    交互：专家申请通过/驳回（PUT /api/expert/{id}/audit）、把问题分派给已认证专家
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"/><%@ include file="/WEB-INF/views/common/head.jspf" %><title>专家审核与分派 - 森知平台</title></head>
 <body><%@ include file="/WEB-INF/views/common/nav.jsp" %>
+<%-- 页面主体：标题 + 申请审核区 + 待分派问题区 --%>
 <main id="mainContent" class="app-main page-shell"><div class="page-heading"><div><span class="eyebrow">EXPERT GOVERNANCE</span><h1>专家审核与问题分派</h1><p>认证审核、角色权限和问题分派分开处理；每个操作使用实际登录管理员账号。</p></div></div>
+<%-- 区块一：待审核专家申请（通过/驳回需填意见） --%>
 <section class="detail-section" style="margin-top:0"><div class="section-heading"><div><h2>待审核专家申请</h2><p>通过后授予 EXPERT 角色，驳回必须填写具体原因。</p></div></div><div class="data-panel"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>申请人</th><th>专业方向</th><th>简介</th><th>证明</th><th>审核意见</th><th>操作</th></tr></thead><tbody id="applicationBody"><tr><td colspan="6" class="loading-state">正在读取申请...</td></tr></tbody></table></div></div></section>
+<%-- 区块二：待分派问题（下拉选择已认证专家后分派） --%>
 <section class="detail-section"><div class="section-heading"><div><h2>待分派问题</h2><p>仅可分配给已通过认证的专家。</p></div></div><div class="data-panel"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>问题</th><th>背景</th><th>提交时间</th><th>受理专家</th><th>操作</th></tr></thead><tbody id="questionBody"><tr><td colspan="5" class="loading-state">正在读取问题...</td></tr></tbody></table></div></div><div id="pagination"></div></section></main>
+<%-- 内联脚本：加载申请与专家列表、审核、分派问题 --%>
 <script>
 document.addEventListener('DOMContentLoaded',function(){var ctx=window.APP_CONTEXT||'',experts=[],page=1,pageSize=10;
 function loadApplications(){Senzhi.api('/api/expert/pending-audit?pageNum=1&pageSize=100').then(function(list){var body=document.getElementById('applicationBody');body.innerHTML='';if(!list||!list.length){emptyRow(body,6,'暂无待审核申请');return;}list.forEach(function(p){var tr=document.createElement('tr');addText(tr,(p.realName||p.username||'用户 #'+p.userId));addText(tr,p.fieldDirection);addText(tr,p.bio||'-');var proof=document.createElement('td');if(p.certFileId){var a=document.createElement('a');a.href=ctx+'/api/file/'+p.certFileId+'/content';a.target='_blank';a.textContent='查看证明';proof.appendChild(a);}else proof.textContent='未上传';tr.appendChild(proof);var commentTd=document.createElement('td'),input=document.createElement('input');input.className='form-control form-control-sm';input.placeholder='审核意见';commentTd.appendChild(input);tr.appendChild(commentTd);var actions=document.createElement('td');actions.appendChild(actionButton('通过','btn-outline-success',function(){audit(p.expertId,1,input.value);}));actions.appendChild(actionButton('驳回','btn-outline-danger',function(){audit(p.expertId,2,input.value);}));tr.appendChild(actions);body.appendChild(tr);});}).catch(function(e){emptyRow(document.getElementById('applicationBody'),6,e.message);});}

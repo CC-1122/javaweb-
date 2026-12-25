@@ -1,10 +1,17 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%--
+    页面：社区帖子详情
+    路由：GET /page/community/detail（PageController.communityDetail）
+    数据：scriptlet 取 session 的 LOGIN_USER，把登录态输出给脚本（IS_LOGIN）
+    交互：/api/community/post/{id} 取帖子；点赞 POST/DELETE .../like；评论 .../comments、.../comment
+--%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8"/>
     <%@ include file="/WEB-INF/views/common/head.jspf" %>
     <title>帖子详情</title>
+    <%-- 内联样式：帖子卡片、点赞、评论区 --%>
     <style>
         .post-card {
             background:var(--paper); border:1px solid var(--line); border-radius:10px; box-shadow:0 2px 12px rgba(18,45,36,.06); padding:28px; margin-bottom:20px;
@@ -22,7 +29,15 @@
         }
         .post-photo { width:100%; max-height:460px; object-fit:cover; border-radius:8px; margin:0 0 16px; display:block; background:var(--canvas); }
         .post-card .meta svg, .stat-tags svg, .like-btn svg, .cmt-author svg, .page-heading h1 svg, .comments-panel h3 svg, .loading svg { width:16px; height:16px; }
-        .status-pill { margin-left:auto; padding:2px 10px; border-radius:10px; background:var(--canvas); color:var(--forest-700); font-size:12px; }
+        .status-pill { padding:2px 10px; border-radius:10px; background:var(--canvas); color:var(--forest-700); font-size:12px; }
+        .report-btn { margin-left:auto; padding:4px 12px; border:1px solid var(--line); border-radius:14px; background:var(--paper); color:var(--muted); cursor:pointer; font-size:12px; }
+        .report-btn:hover { color:#9c2f2f; border-color:#9c2f2f; }
+        .report-mask { position:fixed; inset:0; background:rgba(18,45,36,.35); display:none; align-items:center; justify-content:center; z-index:40; }
+        .report-dialog { width:min(440px,92vw); background:var(--paper); border-radius:10px; padding:18px 20px; }
+        .report-dialog h2 { font-size:16px; margin:0 0 10px; }
+        .report-dialog textarea { width:100%; min-height:110px; padding:10px; border:1px solid var(--line); border-radius:6px; font-family:inherit; }
+        .report-dialog .actions { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
+        .report-dialog .field-error { color:#9c2f2f; min-height:1.2em; font-size:13px; margin-top:6px; }
 
         .like-row {
             margin-top:22px; display:flex; align-items:center; gap:14px; padding-top:14px;
@@ -74,6 +89,7 @@
     <%@ include file="/WEB-INF/views/common/nav.jsp" %>
     <% Object u = session.getAttribute("LOGIN_USER"); %>
 
+    <%-- 页面主体：标题栏 + 帖子容器 + 评论面板 --%>
     <main id="mainContent" role="main" class="app-main page-shell">
         <div class="page-heading">
             <div>
@@ -86,8 +102,10 @@
             </div>
         </div>
 
+        <%-- 帖子主体容器（脚本渲染标题、作者、正文、点赞数） --%>
         <div id="postArea"><div class="loading"><i data-lucide="loader"></i> 加载中...</div></div>
 
+        <%-- 评论面板：登录才显示输入框，否则提示登录 --%>
         <div class="comments-panel" id="commentsPanel">
             <h3><i data-lucide="message-circle"></i> 评论 <span id="cmtCount" style="color:var(--muted);font-size:13px;font-weight:normal"></span></h3>
 
@@ -112,7 +130,20 @@
             <div class="comment-list" id="cmtList"><div class="loading">加载评论...</div></div>
         </div>
     </main>
+    <div class="report-mask" id="reportMask">
+        <form class="report-dialog" id="reportForm">
+            <h2>举报这条分享</h2>
+            <p>请写明举报原因。提交后由管理员在内容审核页处理。</p>
+            <textarea id="reportReason" maxlength="500" placeholder="例如：内容与自然观察无关，或包含不实信息"></textarea>
+            <div class="field-error" id="reportError"></div>
+            <div class="actions">
+                <button class="btn-app secondary" type="button" id="reportCancel">取消</button>
+                <button class="btn-app" type="submit">提交举报</button>
+            </div>
+        </form>
+    </div>
 
+<%-- 内联脚本：加载帖子与评论、点赞、发表评论、按状态控制入口 --%>
 <script>
 var ctx = '${pageContext.request.contextPath}';
 var POST_ID = null;
@@ -204,6 +235,7 @@ function renderPost(post) {
                 '<span>' + icon('user') + esc(post.authorName || '匿名') + '</span>' +
                 '<span>' + icon('clock') + Senzhi.dateText(post.createdAt) + '</span>' +
                 pending +
+                '<button type="button" class="report-btn" onclick="reportPost(' + Number(post.postId) + ')">举报</button>' +
             '</div>' +
             photo +
             '<div class="content">' + esc(post.content || '') + '</div>' +
@@ -212,7 +244,6 @@ function renderPost(post) {
                     icon(post.liked ? 'heart' : 'heart') + ' 点赞' +
                 '</button>' +
                 '<div class="stat-tags">' +
-                    '<span>' + icon('eye') + (post.viewCount||0) + '</span>' +
                     '<span>' + icon('message-circle') + (post.commentCount||0) + '</span>' +
                     '<span>' + icon('thumbs-up') + (post.likeCount||0) + '</span>' +
                 '</div>' +
@@ -302,6 +333,35 @@ function postComment() {
         Senzhi.toast('网络错误', 'error');
     });
 }
+
+function reportPost(postId) {
+    if (!/^\d+$/.test(String(postId))) return;
+    if (!IS_LOGIN) {
+        location.href = ctx + '/page/login?returnUrl=' + encodeURIComponent(location.pathname + location.search);
+        return;
+    }
+    window.reportPostId = postId;
+    document.getElementById('reportReason').value = '';
+    document.getElementById('reportError').textContent = '';
+    document.getElementById('reportMask').style.display = 'flex';
+}
+document.getElementById('reportCancel').addEventListener('click', function () {
+    document.getElementById('reportMask').style.display = 'none';
+});
+document.getElementById('reportMask').addEventListener('click', function (event) {
+    if (event.target.id === 'reportMask') document.getElementById('reportMask').style.display = 'none';
+});
+document.getElementById('reportForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var reason = document.getElementById('reportReason').value.trim();
+    if (!reason) { document.getElementById('reportError').textContent = '请填写举报原因'; return; }
+    Senzhi.api('/api/community/post/report', { method:'POST', data:{ targetType:'POST', targetId:window.reportPostId, reason:reason } })
+        .then(function () {
+            document.getElementById('reportMask').style.display = 'none';
+            Senzhi.toast('举报已提交，等待管理员处理');
+        })
+        .catch(function (e) { document.getElementById('reportError').textContent = e.message; });
+});
 </script>
 </body>
 </html>

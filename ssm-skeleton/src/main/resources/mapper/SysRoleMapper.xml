@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.SysRoleMapper">
+    <!--
+      SysRoleMapper —— 角色表 sys_role 的 SQL 映射。
+      主要语句：角色列表、按 ID/编码查询、按用户查角色、新增、更新、删除。
+      调用方：com.senzhi.mapper.SysRoleMapper 接口。
+    -->
 
+    <!-- sys_role 表字段与 SysRole 实体的映射（角色主键、角色编码、名称、描述、是否超管） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.SysRole">
         <id     column="role_id"   property="roleId"/>
         <result column="role_code" property="roleCode"/>
@@ -11,14 +17,17 @@
         <result column="is_super"  property="isSuper"/>
     </resultMap>
 
+    <!-- 查询全部角色，按 role_id 升序，返回 List<SysRole> -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM sys_role ORDER BY role_id
     </select>
 
+    <!-- 按主键 role_id 查询角色，返回 SysRole -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM sys_role WHERE role_id = #{roleId}
     </select>
 
+    <!-- 按角色编码 role_code 查询角色（登录后取角色用），返回 SysRole -->
     <select id="selectByCode" resultMap="BaseMap">
         SELECT * FROM sys_role WHERE role_code = #{roleCode}
     </select>
@@ -30,12 +39,14 @@
         WHERE ur.user_id = #{userId}
     </select>
 
+    <!-- 新增角色（编码、名称、描述、是否超管），自增主键回填 roleId -->
     <insert id="insert" parameterType="com.senzhi.entity.SysRole"
             useGeneratedKeys="true" keyProperty="roleId">
         INSERT INTO sys_role (role_code, role_name, description, is_super)
         VALUES (#{roleCode}, #{roleName}, #{description}, #{isSuper})
     </insert>
 
+    <!-- 更新角色名称与描述（只写非空字段），条件 role_id -->
     <update id="update">
         UPDATE sys_role
         <set>
@@ -45,6 +56,7 @@
         WHERE role_id = #{roleId}
     </update>
 
+    <!-- 按 role_id 物理删除角色 -->
     <delete id="deleteById">
         DELETE FROM sys_role WHERE role_id = #{roleId}
     </delete>

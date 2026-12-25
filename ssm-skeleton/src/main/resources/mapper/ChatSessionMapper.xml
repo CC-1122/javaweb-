@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.ChatSessionMapper">
+    <!--
+      ChatSessionMapper —— 智能问答会话表 chat_session 的 SQL 映射。
+      主要语句：会话列表、详情、新建会话、改标题（顺带刷新 updated_at）、删除、计数。
+      调用方：com.senzhi.mapper.ChatSessionMapper 接口。
+    -->
 
+    <!-- chat_session 表字段与 ChatSession 实体的映射（会话主键、所属用户、标题、创建/更新时间） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.ChatSession">
         <id     column="session_id" property="sessionId"/>
         <result column="user_id"    property="userId"/>
@@ -11,6 +17,7 @@
         <result column="updated_at" property="updatedAt"/>
     </resultMap>
 
+    <!-- 会话列表：按 userId、keyword（标题模糊）过滤，updated_at、session_id 倒序，返回 List<ChatSession> -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM chat_session
         <where>
@@ -22,16 +29,19 @@
         ORDER BY updated_at DESC, session_id DESC
     </select>
 
+    <!-- 按主键 session_id 查询会话，返回 ChatSession -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM chat_session WHERE session_id = #{sessionId}
     </select>
 
+    <!-- 新建会话（所属用户、标题），自增主键回填 sessionId -->
     <insert id="insert" parameterType="com.senzhi.entity.ChatSession"
             useGeneratedKeys="true" keyProperty="sessionId">
         INSERT INTO chat_session (user_id, title)
         VALUES (#{userId}, #{title})
     </insert>
 
+    <!-- 更新会话标题并把 updated_at 置为当前时间，条件 session_id -->
     <update id="update">
         UPDATE chat_session
         <set>
@@ -41,10 +51,12 @@
         WHERE session_id = #{sessionId}
     </update>
 
+    <!-- 按 session_id 物理删除会话 -->
     <delete id="deleteById">
         DELETE FROM chat_session WHERE session_id = #{sessionId}
     </delete>
 
+    <!-- 按 userId 统计会话数量，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM chat_session
         <where>

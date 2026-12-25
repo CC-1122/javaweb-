@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.BizFileMapper">
+    <!--
+      BizFileMapper —— 文件表 biz_file 的 SQL 映射。
+      主要语句：文件列表、详情、插入、更新、删除、计数、按业务对象统计文件数（联查 biz_file_relation）。
+      调用方：com.senzhi.mapper.BizFileMapper 接口。
+    -->
 
+    <!-- biz_file 表字段与 BizFile 实体的映射（文件主键、原文件名、存储路径、类型、大小、上传人） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.BizFile">
         <id     column="file_id"       property="fileId"/>
         <result column="original_name" property="originalName"/>
@@ -14,6 +20,7 @@
         <result column="created_at"    property="createdAt"/>
     </resultMap>
 
+    <!-- 文件列表：按 originalName 模糊、fileType、uploaderId 过滤，file_id 倒序，返回 List<BizFile> -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM biz_file
         <where>
@@ -26,16 +33,19 @@
         ORDER BY file_id DESC
     </select>
 
+    <!-- 按主键 file_id 查询文件元数据，返回 BizFile -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM biz_file WHERE file_id = #{fileId}
     </select>
 
+    <!-- 插入文件记录（原名、存储路径、类型、MIME、大小、上传人），自增主键回填 fileId -->
     <insert id="insert" parameterType="com.senzhi.entity.BizFile"
             useGeneratedKeys="true" keyProperty="fileId">
         INSERT INTO biz_file (original_name, stored_path, file_type, mime_type, file_size, uploader_id)
         VALUES (#{originalName}, #{storedPath}, #{fileType}, #{mimeType}, #{fileSize}, #{uploaderId})
     </insert>
 
+    <!-- 动态更新文件原名与存储路径（只写非空字段），条件 file_id -->
     <update id="update">
         UPDATE biz_file
         <set>
@@ -45,10 +55,12 @@
         WHERE file_id = #{fileId}
     </update>
 
+    <!-- 按 file_id 物理删除文件记录 -->
     <delete id="deleteById">
         DELETE FROM biz_file WHERE file_id = #{fileId}
     </delete>
 
+    <!-- 按 fileType、uploaderId 统计文件数量，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM biz_file
         <where>
@@ -57,6 +69,7 @@
         </where>
     </select>
 
+    <!-- 统计某业务对象（target_type + target_id）关联的文件数，可选按 fileType 过滤，返回 int -->
     <select id="countByTargetAndType" resultType="int">
         SELECT COUNT(*)
         FROM biz_file_relation r

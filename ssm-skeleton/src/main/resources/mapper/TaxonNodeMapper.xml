@@ -2,7 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.senzhi.mapper.TaxonNodeMapper">
+    <!--
+      TaxonNodeMapper —— 分类树节点表 taxon_node 的 SQL 映射。
+      主要语句：分类列表、详情、插入、更新、删除、计数、子节点懒加载、物种叶节点、名称模糊搜索。
+      调用方：com.senzhi.mapper.TaxonNodeMapper 接口。
+    -->
 
+    <!-- taxon_node 表字段与 TaxonNode 实体的映射（分类主键、父节点、中文名/拉丁名、分类等级 rank、类别、排序） -->
     <resultMap id="BaseMap" type="com.senzhi.entity.TaxonNode">
         <id     column="taxon_id"   property="taxonId"/>
         <result column="parent_id"  property="parentId"/>
@@ -15,6 +21,7 @@
         <result column="has_species" property="hasSpecies"/>
     </resultMap>
 
+    <!-- 分类列表：按 parentId、rank（关键字需反引号）、category、cnName 模糊过滤，sort_order 升序 -->
     <select id="selectList" resultMap="BaseMap">
         SELECT * FROM taxon_node
         <where>
@@ -28,16 +35,19 @@
         ORDER BY sort_order ASC, taxon_id ASC
     </select>
 
+    <!-- 按主键 taxon_id 查询分类节点，返回 TaxonNode -->
     <select id="selectById" resultMap="BaseMap">
         SELECT * FROM taxon_node WHERE taxon_id = #{taxonId}
     </select>
 
+    <!-- 新增分类节点（父节点、中文名、拉丁名、等级、类别、来源、排序、是否含物种），自增主键回填 taxonId -->
     <insert id="insert" parameterType="com.senzhi.entity.TaxonNode"
             useGeneratedKeys="true" keyProperty="taxonId">
         INSERT INTO taxon_node (parent_id, cn_name, latin_name, `rank`, category, source, sort_order, has_species)
         VALUES (#{parentId}, #{cnName}, #{latinName}, #{rank}, #{category}, #{source}, #{sortOrder}, #{hasSpecies})
     </insert>
 
+    <!-- 动态更新分类节点父级、名称、等级、类别、来源、排序等非空字段，条件 taxon_id -->
     <update id="update">
         UPDATE taxon_node
         <set>
@@ -53,10 +63,12 @@
         WHERE taxon_id = #{taxonId}
     </update>
 
+    <!-- 按 taxon_id 物理删除分类节点 -->
     <delete id="deleteById">
         DELETE FROM taxon_node WHERE taxon_id = #{taxonId}
     </delete>
 
+    <!-- 按 parentId、rank 统计分类节点数，返回 int -->
     <select id="count" resultType="int">
         SELECT COUNT(*) FROM taxon_node
         <where>

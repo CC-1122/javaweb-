@@ -3,15 +3,27 @@ package com.senzhi.entity;
 import java.time.LocalDateTime;
 
 /** 任务分派记录 —— 对应 field_task_assignment 表 */
+// 用途：任务分派与被分派人接单的过程记录。
+// 注意：无展示扩展字段，所有字段均对应 field_task_assignment 表列。
+// 作者：森知团队
 public class FieldTaskAssignment {
+    // 分派记录主键，自增
     private Integer assignId;
+    // 被分派任务 ID，对应 field_task.task_id
     private Integer taskId;
+    // 分派时的任务负责人 ID，对应 sys_user.user_id
     private Integer leaderId;
+    // 被分派的执行人 ID，对应 sys_user.user_id
     private Integer executorId;
+    // 执行分派操作的人 ID，对应 sys_user.user_id
     private Integer assignedBy;
+    // 分派时间（LocalDateTime）
     private LocalDateTime assignedAt;
+    // 接单状态：ASSIGNED（已分派待接单）/ ACCEPTED（已接单）/ REJECTED（已拒接）
     private String  status;
+    // 接单或拒接的时间，未响应时为空
     private LocalDateTime acceptedAt;
+    // 分派备注
     private String  note;
 
     public FieldTaskAssignment() {}
