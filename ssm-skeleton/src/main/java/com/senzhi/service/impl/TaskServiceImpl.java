@@ -96,6 +96,9 @@ public class TaskServiceImpl implements TaskService {
             throw new BusinessException("项目和作业区不属于同一单位");
         }
         validateSubArea(area.getAreaId(), task.getSubAreaId());
+        if (task.getExecutorId() != null) {
+            requireWorkerExecutor(project.getOrgId(), task.getExecutorId());
+        }
         if (task.getTaskNo() == null || task.getTaskNo().trim().isEmpty()) {
             throw new BusinessException("任务编号不能为空");
         }
@@ -158,6 +161,11 @@ public class TaskServiceImpl implements TaskService {
         if (!STATUS_DRAFT.equals(existing.getStatus())) {
             throw new BusinessException("仅 DRAFT 状态的任务可修改，当前状态: " + existing.getStatus());
         }
+        if (task.getExecutorId() != null) {
+            FieldProject project = projectMapper.selectById(existing.getProjectId());
+            if (project == null) throw new BusinessException("任务所属项目不存在");
+            requireWorkerExecutor(project.getOrgId(), task.getExecutorId());
+        }
         validateSubArea(existing.getAreaId(), task.getSubAreaId());
         // 不允许修改 projectId/areaId 等核心关联字段
         taskMapper.update(task);
@@ -177,6 +185,11 @@ public class TaskServiceImpl implements TaskService {
     public void publish(Integer taskId, Integer operatorId) {
         FieldTask t = getById(taskId);
         checkTaskAccess(taskId, operatorId, true);
+        if (t.getExecutorId() != null) {
+            FieldProject project = projectMapper.selectById(t.getProjectId());
+            if (project == null) throw new BusinessException("任务所属项目不存在");
+            requireWorkerExecutor(project.getOrgId(), t.getExecutorId());
+        }
         String cur = t.getStatus();
         // 1. 发布前基础校验：只有草稿/待接收能发布；作业区必须启用且有边界；起止时间不能倒挂
         if (!STATUS_DRAFT.equals(cur) && !STATUS_TO_ACCEPT.equals(cur)) {
@@ -343,22 +356,27 @@ public class TaskServiceImpl implements TaskService {
     public void accept(Integer taskId, Integer executorId, Integer userId) {
         FieldTask t = getById(taskId);
         FieldProject project = projectMapper.selectById(t.getProjectId());
-        boolean selfAccept = userId.equals(executorId) && !hasRole(userId, "ORG_MGR") && !isAdmin(userId);
-        if (selfAccept) requireMember(project.getOrgId(), userId);
-        else assertOrgManager(project.getOrgId(), userId);
-        requireMember(project.getOrgId(), executorId);
+        if (project == null) throw new BusinessException("任务所属项目不存在");
+        if (!isPureWorker(userId)) {
+            throw new BusinessException(403, "只有纯作业人员（WORKER）账号可以接收任务");
+        }
+        if (executorId != null && !executorId.equals(userId)) {
+            throw new BusinessException(403, "只能由本人接收任务");
+        }
+        requireWorkerExecutor(project.getOrgId(), userId);
+        if (t.getExecutorId() != null && !t.getExecutorId().equals(userId)) {
+            throw new BusinessException(403, "该任务未分派给当前账号");
+        }
         if (!STATUS_TO_ACCEPT.equals(t.getStatus())) {
             throw new BusinessException("当前状态 [" + t.getStatus() + "] 不允许接单，需 TO_ACCEPT");
         }
         t.setStatus(STATUS_TO_START);
-        t.setExecutorId(executorId);
+        t.setExecutorId(userId);
         taskMapper.update(t);
 
         // 站内通知：提醒执行人接收任务
-        if (executorId != null) {
-            notificationService.send(executorId,
-                    "您有新的野外任务待开始：" + t.getName(), "TASK", taskId);
-        }
+        notificationService.send(userId,
+                "您有新的野外任务待开始：" + t.getName(), "TASK", taskId);
     }
 
     @Override
@@ -385,16 +403,24 @@ public class TaskServiceImpl implements TaskService {
             throw new BusinessException("当前状态 [" + cur + "] 不允许提交，需 IN_PROGRESS 或 NEED_FIX");
         }
         List<BizObservation> observations = obsMapper.selectList(null, null, taskId, null, null);
-        if (observations.isEmpty()) throw new BusinessException("至少提交一条现场观察后才能申请验收");
+        List<FieldTaskException> approvedExceptions = exceptionMapper.selectByTaskId(taskId, "APPROVED");
+        if (observations.isEmpty() && approvedExceptions.isEmpty()) {
+            throw new BusinessException("至少提交一条现场观察或已批准异常后才能申请验收");
+        }
+        Set<Integer> approvedSites = new HashSet<Integer>();
+        for (FieldTaskException e : approvedExceptions) {
+            if (e.getSiteId() != null) approvedSites.add(e.getSiteId());
+        }
         List<FieldSurveySite> sites = siteMapper.selectList(taskId, null, null);
         for (FieldSurveySite site : sites) {
             if ("TRANSECT_LINE".equals(site.getSiteType())) continue;
             if (site.getRequired() != null && site.getRequired() == 1) {
+                if (approvedSites.contains(site.getSiteId())) continue;
                 boolean reached = false;
                 for (BizObservation observation : observations) {
                     if (site.getSiteId().equals(observation.getSiteId())) { reached = true; break; }
                 }
-                if (!reached) throw new BusinessException("必到点 " + site.getName() + " 尚无关联观察记录");
+                if (!reached) throw new BusinessException("必到点 " + site.getName() + " 尚无关联观察记录或已批准异常");
             }
         }
         t.setStatus(STATUS_TO_ACCEPTANCE);
@@ -520,11 +546,11 @@ public class TaskServiceImpl implements TaskService {
         if (!STATUS_DRAFT.equals(t.getStatus()) && !STATUS_TO_ACCEPT.equals(t.getStatus())) {
             throw new BusinessException("只有草稿或待接收任务可以分派");
         }
-        // 2. 执行人和负责人必须是项目所属单位的成员
+        // 2. 执行人必须是项目所属单位的纯作业人员，负责人必须是单位成员
         if (executorId == null) throw new BusinessException("请选择执行人");
         FieldProject project = projectMapper.selectById(t.getProjectId());
         if (project == null) throw new BusinessException("任务所属项目不存在");
-        requireMember(project.getOrgId(), executorId);
+        requireWorkerExecutor(project.getOrgId(), executorId);
         if (leaderId != null) requireMember(project.getOrgId(), leaderId);
         // 3. 写一条分派历史，并更新任务当前的负责人/执行人
         FieldTaskAssignment a = new FieldTaskAssignment();
@@ -548,6 +574,20 @@ public class TaskServiceImpl implements TaskService {
     public List<FieldTaskAssignment> listAssignments(Integer taskId) {
         getById(taskId);
         return assignmentMapper.selectByTaskId(taskId);
+    }
+
+    @Override
+    public List<OrgMember> listEligibleExecutors(Integer taskId, Integer operatorId) {
+        FieldTask task = getById(taskId);
+        checkTaskAccess(taskId, operatorId, true);
+        FieldProject project = projectMapper.selectById(task.getProjectId());
+        if (project == null) return java.util.Collections.emptyList();
+        List<OrgMember> members = memberMapper.selectList(project.getOrgId(), null, 1);
+        List<OrgMember> result = new ArrayList<OrgMember>();
+        for (OrgMember member : members) {
+            if (isPureWorker(member.getUserId())) result.add(member);
+        }
+        return result;
     }
 
     // ==================== 异常审批 ====================
@@ -673,10 +713,16 @@ public class TaskServiceImpl implements TaskService {
             if (p.getRequired() == null || p.getRequired() != 1) continue;
             if ("TRANSECT_LINE".equals(p.getSiteType())) continue;
             required++;
-            boolean covered = observedSites.contains(p.getSiteId()) || exceptionSites.contains(p.getSiteId());
+            boolean exceptionOk = exceptionSites.contains(p.getSiteId());
+            boolean covered = observedSites.contains(p.getSiteId()) || exceptionOk;
             // 没观察且没有批准异常：记为缺必到点
             if (!covered) {
                 missing.add(p.getName());
+                continue;
+            }
+            // 已批准异常抵扣：不要求照片
+            if (exceptionOk) {
+                visited++;
                 continue;
             }
             if (p.getMinPhoto() == null || p.getMinPhoto() <= 0) {
@@ -820,10 +866,8 @@ public class TaskServiceImpl implements TaskService {
         if (STATUS_COMPLETED.equals(t.getStatus()) || STATUS_CANCELLED.equals(t.getStatus())) {
             throw new BusinessException("终态任务不能再登记架次");
         }
-        // 2. 执行人本人或管理员可以登记
-        if (!isAdmin(userId) && !userId.equals(t.getExecutorId())) {
-            checkTaskAccess(taskId, userId, true);
-        }
+        // 2. 只有任务执行人本人（纯作业人员）可以登记
+        requireExecutor(t, userId);
         // 3. 架次编号必填，开始时间不能晚于结束时间
         if (flight.getFlightNo() == null || flight.getFlightNo().trim().isEmpty()) {
             throw new BusinessException("架次编号不能为空");
@@ -899,9 +943,7 @@ public class TaskServiceImpl implements TaskService {
         if (STATUS_COMPLETED.equals(t.getStatus()) || STATUS_CANCELLED.equals(t.getStatus())) {
             throw new BusinessException("终态任务不能修改或删除架次");
         }
-        if (!isAdmin(userId) && !userId.equals(t.getExecutorId())) {
-            checkTaskAccess(t.getTaskId(), userId, true);
-        }
+        requireExecutor(t, userId);
     }
 
     /** 采集进度核心：逐点计算观察、照片和异常抵扣情况。 */
@@ -1119,7 +1161,12 @@ public class TaskServiceImpl implements TaskService {
         validateCoordinate(lng, lat);
         FieldTask t = getById(taskId);
         if (userId != null) {
-            checkTaskAccess(taskId, userId, false);
+            if (!isPureWorker(userId)) {
+                throw new BusinessException(403, "到点核验只能由纯作业人员账号操作");
+            }
+            if (!userId.equals(t.getExecutorId())) {
+                throw new BusinessException(403, "只有任务执行人可以进行到点核验");
+            }
         }
 
         FieldWorkArea area = areaMapper.selectById(t.getAreaId());
@@ -1160,7 +1207,7 @@ public class TaskServiceImpl implements TaskService {
 
         boolean versionMatch = planVersion == null || planVersion.equals(t.getPlanVersion());
         boolean precisionOk = locPrecision == null || locPrecision.doubleValue() <= GPS_ACCURACY_LIMIT_M;
-        boolean executorMatch = userId == null || isAdmin(userId) || userId.equals(t.getExecutorId());
+        boolean executorMatch = userId == null || (isPureWorker(userId) && userId.equals(t.getExecutorId()));
         Map<String, Object> result = new LinkedHashMap<String, Object>();
         result.put("inRange", inArea && inPoint);
         result.put("inArea", inArea);
@@ -1218,7 +1265,10 @@ public class TaskServiceImpl implements TaskService {
         if (user == null) throw new BusinessException(401, "未登录");
         BizObservation obs = obsMapper.selectById(obsId);
         if (obs == null) throw new BusinessException(404, "观察记录不存在");
-        if (!user.getUserId().equals(obs.getObserverId()) && !isAdmin(user.getUserId())) {
+        if (!isPureWorker(user.getUserId())) {
+            throw new BusinessException(403, "只有纯作业人员账号可以补充现场附件");
+        }
+        if (!user.getUserId().equals(obs.getObserverId())) {
             throw new BusinessException(403, "只能为自己的观察记录补充附件");
         }
         FieldTask task = obs.getTaskId() == null ? null : taskMapper.selectById(obs.getTaskId());
@@ -1531,11 +1581,30 @@ public class TaskServiceImpl implements TaskService {
         taskMapper.logicDelete(taskId);
     }
 
-    // 断言"执行人"身份：管理员放行，否则必须是该任务的 executorId，否则抛 403。
+    // 断言"执行人"身份：必须是纯 WORKER 账号且是该任务的 executorId，否则抛 403。
     private void requireExecutor(FieldTask task, Integer userId) {
-        if (isAdmin(userId)) return;
+        if (!isPureWorker(userId)) {
+            throw new BusinessException(403, "只有纯作业人员（WORKER）账号可以执行任务");
+        }
         if (!userId.equals(task.getExecutorId())) {
             throw new BusinessException(403, "只有任务执行人可以执行此操作");
+        }
+    }
+
+    /** 纯作业人员：拥有 WORKER 角色，且没有发布/管理类角色。 */
+    private boolean isPureWorker(Integer userId) {
+        if (userId == null) return false;
+        List<String> roles = userRoleService.getRoleCodesByUserId(userId);
+        if (roles == null || !roles.contains("WORKER")) return false;
+        return !roles.contains("ORG_MGR") && !roles.contains("ADMIN") && !roles.contains("SUPER_ADMIN");
+    }
+
+    private void requireWorkerExecutor(Integer orgId, Integer userId) {
+        if (!isPureWorker(userId)) {
+            throw new BusinessException(400, "执行人必须为纯作业人员（WORKER）角色账号");
+        }
+        if (!isMember(orgId, userId)) {
+            throw new BusinessException(403, "执行人必须是本单位的有效成员");
         }
     }
 

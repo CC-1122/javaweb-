@@ -76,4 +76,10 @@ public interface BizFileMapper {
     int countByTargetAndType(@Param("targetType") String targetType,
                              @Param("targetId") Integer targetId,
                              @Param("fileType") String fileType);
+
+    /** 记录文件与业务对象的关联（如观察记录附件），已存在时不重复插入 */
+    int insertRelation(@Param("fileId") Integer fileId,
+                       @Param("targetType") String targetType,
+                       @Param("targetId") Integer targetId,
+                       @Param("purpose") String purpose);
 }

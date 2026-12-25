@@ -15,6 +15,7 @@ import com.senzhi.entity.FieldTaskAcceptance;
 import com.senzhi.entity.FieldTaskAssignment;
 import com.senzhi.entity.FieldTaskException;
 import com.senzhi.entity.FieldTaskPlanSnapshot;
+import com.senzhi.entity.OrgMember;
 import com.senzhi.entity.SysUser;
 import com.senzhi.service.TaskService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,7 +48,7 @@ import java.util.Map;
  * field_drone_flight、biz_observation 等表。</p>
  * <p>权限：所有接口都要求已登录；查询类接口在方法内用 checkTaskAccess 按“本人任务 / 本单位任务 / 管理员”收敛数据；
  * 计划类写操作（创建、修改、发布、重开、取消、验收、分派、异常审批、样点增删改、统计与导出）需 ORG_MGR/ADMIN/SUPER_ADMIN；
- * 执行类操作（接单、开始、提交、提交观察、登记架次、到点核验）需 WORKER 及更高级角色。游客无法访问。</p>
+ * 执行类操作（接单、开始、提交、提交异常、登记/修改/删除架次、提交观察、到点核验）仅限纯 WORKER 作业人员账号。游客无法访问。</p>
  * <p>作者：森知团队</p>
  */
 /** 野外调查任务 Controller —— 任务全流程 + 样点 + 验收 + 导出 */
@@ -174,9 +175,9 @@ public class TaskController extends BaseController {
      * @param req 当前请求，用于从 Session 取登录用户
      * @return Result.data 为提示文案“已分配执行人”
      */
-    /** 执行人接单/指派（TO_ACCEPT → TO_START） */
+    /** 执行人本人接单（TO_ACCEPT → TO_START） */
     @PostMapping("/{taskId}/accept")
-    @RequireRole({"WORKER", "ORG_MGR", "ADMIN", "SUPER_ADMIN"})
+    @RequireRole({"WORKER"})
     public Result<?> accept(@PathVariable Integer taskId,
                              @RequestParam(required = false) Integer executorId,
                              HttpServletRequest req) {
@@ -194,7 +195,7 @@ public class TaskController extends BaseController {
      */
     /** 开始执行（TO_START → IN_PROGRESS） */
     @PostMapping("/{taskId}/start")
-    @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
+    @RequireRole({"WORKER"})
     public Result<?> start(@PathVariable Integer taskId, HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
         taskService.start(taskId, user.getUserId());
@@ -209,7 +210,7 @@ public class TaskController extends BaseController {
      */
     /** 提交成果（IN_PROGRESS / NEED_FIX → TO_ACCEPTANCE） */
     @PostMapping("/{taskId}/submit")
-    @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
+    @RequireRole({"WORKER"})
     public Result<?> submit(@PathVariable Integer taskId, HttpServletRequest req) {
         SysUser user = SessionUtil.requireUser(req);
         taskService.submit(taskId, user.getUserId());
@@ -293,6 +294,20 @@ public class TaskController extends BaseController {
     }
 
     /**
+     * GET /api/task/{taskId}/executors 查询任务所属单位内可选执行人（纯 WORKER 账号）。
+     * @param taskId 任务 ID（路径参数）
+     * @param req 当前请求，用于从 Session 取登录用户（先做权限校验）
+     * @return Result.data 为 List&lt;OrgMember&gt; 可选执行人列表
+     */
+    @GetMapping("/{taskId}/executors")
+    @RequireRole({"ORG_MGR", "ADMIN", "SUPER_ADMIN"})
+    public Result<List<OrgMember>> executors(@PathVariable Integer taskId,
+                                              HttpServletRequest req) {
+        SysUser user = SessionUtil.requireUser(req);
+        return Result.ok(taskService.listEligibleExecutors(taskId, user.getUserId()));
+    }
+
+    /**
      * GET /api/task/{taskId}/assignments 查看任务的分派历史（谁在什么时候把任务派给了谁）。
      * @param taskId 任务 ID（路径参数）
      * @param req 当前请求，用于从 Session 取登录用户（先做权限校验）
@@ -326,7 +341,7 @@ public class TaskController extends BaseController {
     /** 作业人员提交手工补位/漏点申请 */
     // 触发：任务进行中/需补正时，作业人员在详情页点击【提交异常申请】
     @PostMapping("/{taskId}/exception")
-    @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
+    @RequireRole({"WORKER"})
     public Result<FieldTaskException> submitException(@PathVariable Integer taskId,
                                                        @RequestParam(required = false) Integer siteId,
                                                        @RequestParam(defaultValue = "LOCATION_REPAIR") String exceptionType,
@@ -450,7 +465,7 @@ public class TaskController extends BaseController {
     /** 无人机架次：登记 */
     // 触发：无人机任务详情页点击【保存架次】
     @PostMapping("/{taskId}/flight")
-    @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
+    @RequireRole({"WORKER"})
     public Result<FieldDroneFlight> addFlight(@PathVariable Integer taskId,
                                                @RequestBody FieldDroneFlight flight,
                                                HttpServletRequest req) {
@@ -469,7 +484,7 @@ public class TaskController extends BaseController {
     /** 无人机架次：修改 */
     // 触发：无人机任务详情页点击架次【编辑】时调用
     @PutMapping("/{taskId}/flight/{flightId}")
-    @RequireRole({"WORKER", "ORG_MGR", "ADMIN", "SUPER_ADMIN"})
+    @RequireRole({"WORKER"})
     public Result<FieldDroneFlight> updateFlight(@PathVariable Integer taskId,
                                                   @PathVariable Integer flightId,
                                                   @RequestBody FieldDroneFlight flight,
@@ -488,7 +503,7 @@ public class TaskController extends BaseController {
     /** 无人机架次：删除 */
     // 触发：无人机任务详情页点击架次【删除】时调用
     @DeleteMapping("/{taskId}/flight/{flightId}")
-    @RequireRole({"WORKER", "ORG_MGR", "ADMIN", "SUPER_ADMIN"})
+    @RequireRole({"WORKER"})
     public Result<?> deleteFlight(@PathVariable Integer taskId,
                                   @PathVariable Integer flightId,
                                   HttpServletRequest req) {
@@ -595,7 +610,7 @@ public class TaskController extends BaseController {
      */
     /** 提交观察记录（现场采集：日期、数量、生境、行为、定位与手工补位） */
     @PostMapping("/{taskId}/observe")
-    @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
+    @RequireRole({"WORKER"})
     public Result<BizObservation> observe(@PathVariable Integer taskId,
                                            @RequestParam BigDecimal lng,
                                            @RequestParam BigDecimal lat,
@@ -804,7 +819,7 @@ public class TaskController extends BaseController {
      */
     /** 8 号到点核验：返回范围、点位距离、半径、任务版本和定位精度明细 */
     @PostMapping("/{taskId}/check-gps")
-    @RequireRole({"WORKER", "ORG_MGR", "ADMIN", "SUPER_ADMIN"})
+    @RequireRole({"WORKER"})
     public Result<Map<String, Object>> checkGps(@PathVariable Integer taskId,
                                                   @RequestParam BigDecimal lng,
                                                   @RequestParam BigDecimal lat,

@@ -161,7 +161,7 @@ public class ObservationController extends BaseController {
      */
     /** 补传附件：建立样本并关联观察，返回逐项成功/失败，便于前端重试 */
     @PostMapping("/{obsId}/attach")
-    @RequireRole({"WORKER", "ADMIN", "SUPER_ADMIN"})
+    @RequireRole({"WORKER"})
     public Result<BatchResult> attach(@PathVariable Integer obsId,
                                       @RequestParam(required = false) String fileIds,
                                       HttpServletRequest req) {

@@ -134,7 +134,10 @@ public class SampleServiceImpl implements SampleService {
             }
             if (changed) sampleMapper.updateSample(exist);
             // 复用已有样本时，若带来源观察，一并建立关联（同一事务）
-            if (sourceObsId != null) insertRelationSafe(exist.getSampleId(), sourceObsId);
+            if (sourceObsId != null) {
+                insertRelationSafe(exist.getSampleId(), sourceObsId);
+                insertFileRelationSafe(fileId, sourceObsId);
+            }
             return exist.getSampleId();
         }
 
@@ -151,7 +154,10 @@ public class SampleServiceImpl implements SampleService {
         entity.setDeletedFlag(0);
         sampleMapper.insert(entity);
         // 保存样本与来源观察的关联（同一事务），满足“事务中保存样本与观察关联”
-        if (sourceObsId != null) insertRelationSafe(entity.getSampleId(), sourceObsId);
+        if (sourceObsId != null) {
+            insertRelationSafe(entity.getSampleId(), sourceObsId);
+            insertFileRelationSafe(fileId, sourceObsId);
+        }
         return entity.getSampleId();
     }
 
@@ -316,6 +322,16 @@ public class SampleServiceImpl implements SampleService {
             sampleMapper.insertRelation(sampleId, obsId);
         } catch (Exception e) {
             log.warn("样本-观察关联写入失败 sampleId={} obsId={}", sampleId, obsId, e);
+        }
+    }
+
+    /** 记录文件与观察记录的关联，供验收统计照片数使用 */
+    private void insertFileRelationSafe(Integer fileId, Integer obsId) {
+        if (fileId == null || obsId == null) return;
+        try {
+            fileMapper.insertRelation(fileId, "OBSERVATION", obsId, "ATTACH");
+        } catch (Exception e) {
+            log.warn("文件-观察关联写入失败 fileId={} obsId={}", fileId, obsId, e);
         }
     }
 
