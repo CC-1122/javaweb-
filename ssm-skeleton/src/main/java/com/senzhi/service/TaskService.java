@@ -4,6 +4,7 @@ import com.github.pagehelper.PageInfo;
 import com.senzhi.common.result.BatchResult;
 import com.senzhi.entity.BizObservation;
 import com.senzhi.entity.FieldDroneFlight;
+import com.senzhi.entity.OrgMember;
 import com.senzhi.entity.SysUser;
 import com.senzhi.entity.FieldSurveySite;
 import com.senzhi.entity.FieldTask;
@@ -66,6 +67,9 @@ public interface TaskService {
 
     /** 查询分派历史 */
     List<FieldTaskAssignment> listAssignments(Integer taskId);
+
+    /** 查询任务所属单位内可选执行人（纯 WORKER 账号） */
+    List<OrgMember> listEligibleExecutors(Integer taskId, Integer operatorId);
 
     // ==================== 异常审批 ====================
 

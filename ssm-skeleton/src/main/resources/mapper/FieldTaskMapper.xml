@@ -41,7 +41,6 @@
         ORDER BY task_id DESC
     </select>
 
-    <!-- 按单位过滤（项目归属），SQL 内完成，避免内存分页错乱 -->
     <select id="selectListByOrg" resultMap="BaseMap">
         SELECT * FROM field_task
         <where>
